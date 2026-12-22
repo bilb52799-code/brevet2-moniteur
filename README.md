@@ -1,6 +1,6 @@
 # Brevet II moniteur
 
-Fichiers de mise à jour de l'application « Brevet II moniteur ». L'application les télécharge toute seule : il n'y a rien à ouvrir ici.
+Fichiers de mise à jour de l'application « Brevet II moniteur ». L'application les télécharge toute seule. Pour l'installer : https://bilb52799-code.github.io/brevet2-moniteur/
 
 ## Crédits des images
 

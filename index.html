@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Installer Brevet II moniteur</title>
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(polices/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;src:url(polices/barlow-600.woff2) format("woff2")}
+:root{--bg:#edf4f3;--card:#fff;--ink:#0c2b33;--muted:#4f6b74;--soft:#dfecec;--corail:#ff7557}
+@media(prefers-color-scheme:dark){:root{--bg:#071a20;--card:#0f2a32;--ink:#e9f3f3;--muted:#9bb5bb;--soft:#173841}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif}
+header{background:#0c2b33;color:#fff;border-radius:0 0 28px 28px;overflow:hidden}
+header div{max-width:620px;margin:auto;padding:30px 20px 0}
+h1{font-size:36px;line-height:1.1;margin:0 0 6px}header p{margin:0;color:#cfe0e2;max-width:34em}
+header svg{display:block;width:620px;height:170px;margin-left:calc(50% - 310px);overflow:visible}
+main{max-width:620px;margin:auto;padding:22px 20px 40px;display:flex;flex-direction:column;gap:16px}
+section{background:var(--card);border-radius:22px;padding:22px}
+h2{font-size:23px;line-height:1.2;margin:0 0 14px}
+.b{display:grid;place-items:center;min-height:60px;padding:12px 18px;background:var(--corail);color:#0c2b33;font-weight:600;font-size:19px;text-align:center;text-decoration:none;border-radius:18px}
+.b:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+ol{padding-left:1.3em;margin:18px 0 0}li{margin:8px 0}li::marker{font-weight:600}
+.m{color:var(--muted);margin:10px 0 0;font-size:15px}
+section p:last-child{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Brevet II moniteur</h1><p>Les questions d’examen, le cours, les panneaux, des maquettes 3D et des jeux. L’appli marche sans internet.</p></div>
+  <svg viewBox="0 0 620 170" aria-hidden="true"><path d="M-1080 112c80-60 150-60 240-14 90-54 170-54 300 14 c80-60 150-60 240-14 90-54 170-54 300 14 c80-60 150-60 240-14 90-54 170-54 300 14 c80-60 150-60 240-14 90-54 170-54 300 14 c80-60 150-60 240-14 90-54 170-54 300 14v70H-1080Z" fill="#1b4c55"/><path d="M-1080 128h2700v42h-2700z" fill="#33474d"/><path d="M-1080 149h2700" stroke="#fff" stroke-width="3" stroke-dasharray="20 18" opacity=".75"/><g transform="translate(236 78) scale(1.700)"><path d="M3 33c-1-9 2-13 12-14l11-11c2-2 5-3 8-3h17c4 0 7 1 10 4l10 10c10 1 13 5 13 11v3c0 2-1 3-3 3H6c-2 0-3-1-3-3Z" fill="#ff7557"/><path d="M21 19 29 10.500c1.200-1.200 3-2 5-2h7V19ZM45 8.500h6c3 0 5 .8 7 3l7 7.500H45Z" fill="#0c2b33"/><rect x="36" y="-7" width="14" height="13" rx="2.500" fill="#1f5fbf" stroke="#fff" stroke-width="1.200"/><path d="M41-4v7h4.500" stroke="#fff" stroke-width="2.200" fill="none"/><path d="M80 24.500c2 .6 3.600 2 4 4h-5Z" fill="#fff6d8"/><g fill="#0b1d23"><circle cx="19" cy="36" r="7.600"/><circle cx="68" cy="36" r="7.600"/></g><g fill="#cfdede"><circle cx="19" cy="36" r="3.800"/><circle cx="68" cy="36" r="3.800"/></g></g></svg>
+</header>
+<main>
+  <section id="android">
+    <h2>Sur un téléphone Android</h2>
+    <a class="b" href="Brevet2-Moniteur.apk" download>Télécharger pour Android</a>
+    <p class="m">Android 7 ou plus récent, environ 9 Mo.</p>
+    <ol>
+      <li>Appuie sur le bouton. Si le téléphone dit que le fichier peut être dangereux, choisis « Télécharger quand même ».</li>
+      <li>Ouvre le fichier téléchargé.</li>
+      <li>Si Android le demande, autorise l’installation depuis cette source, puis reviens en arrière.</li>
+      <li>Appuie sur « Installer ».</li>
+    </ol>
+    <p class="m">Ces messages apparaissent parce que l’appli ne vient pas du Play Store.</p>
+  </section>
+  <section id="windows">
+    <h2>Sur un PC Windows</h2>
+    <a class="b" href="Brevet2-Moniteur.exe" download>Télécharger pour Windows</a>
+    <p class="m">Windows 10 ou 11, environ 9 Mo.</p>
+    <ol>
+      <li>Clique sur le bouton. Si le navigateur hésite, choisis « Conserver ».</li>
+      <li>Ouvre le fichier téléchargé. Il n’y a rien à installer.</li>
+      <li>Si Windows affiche un écran bleu, clique sur « Informations complémentaires », puis sur « Exécuter quand même ».</li>
+    </ol>
+  </section>
+  <section id="iphone" hidden>
+    <h2>Sur un iPhone</h2>
+    <p>L’appli n’existe pas pour iPhone. Ouvre cette page sur un téléphone Android ou sur un PC.</p>
+  </section>
+  <section>
+    <h2>Les mises à jour</h2>
+    <p>Ouvre l’appli de temps en temps avec internet. Quand une nouveauté est prête, elle te propose « Mettre à jour maintenant ». Ta progression est gardée, et elle reste sur ton appareil.</p>
+  </section>
+</main>
+<script>
+/* montre d'abord ce qui va avec l'appareil */
+var u=navigator.userAgent,m=document.querySelector('main'),g=function(i){return document.getElementById(i)};
+if(/iPhone|iPad|iPod/.test(u)){g('iphone').hidden=false;m.prepend(g('iphone'))}
+else if(/Windows/.test(u))m.prepend(g('windows'));
+</script>
+</body>
+</html>
