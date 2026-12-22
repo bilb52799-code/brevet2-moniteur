@@ -1,0 +1,110 @@
+/* Le cours, carte par carte : une partie courte, son image, puis une question sans regarder.
+   Textes : D.meca et D.code. Images et questions : D.plus. Avancement : S.cours. */
+const COURS=(()=>{
+const GR={meca:[['Le moteur',[20,23,5,3]],['L’électricité',[1,2,7,22]],['La transmission',[6,8,15]],['Rouler et freiner',[13,14,4,9,10,11,12]],['L’échappement et la dépollution',[19,17,18,16,21]]],
+ code:[['Permis, sanctions et accident',[1,2,3,4]],['Les bases',[5,6,7]],['Se placer, rouler, céder le passage',[8,9,10,11,12]],['Dépasser et tourner',[13,14,15,16]],['Autoroutes et zones',[17,18,19,20,21,22,23,24,25]]]};
+const NOMJEU={temoins:'Jouer avec les témoins',panne:'Jouer à trouver la panne',freine:'Jouer à freiner à temps',chiffre:'Jouer au bon chiffre',feux:'Jouer aux feux et à l’agent',priorites:'Jouer à qui passe en premier',ordre:'Jouer à remettre dans l’ordre'};
+const cle=(w,c)=>w+':'+norm(c.titre),plus=(w,c)=>(D.plus&&D.plus[w][c.n])||{im:{},q:[]};
+const etat=(w,c)=>(S.cours||{})[cle(w,c)]||{e:[]};
+const melange=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+
+/* ---------- mise en forme d'un texte de cours ---------- */
+function ligne(t){
+  let n='',m=t.match(/^(\d[\d.\/°]*(?:bis|ter)?(?: \/ \d[\d.]*)?) (.+)$/);if(m&&/[.°]/.test(m[1])){n=`<span class="num">${esc(m[1].replace(/\.$/,''))}</span> `;t=m[2]}
+  m=t.match(/^([^:«]{2,44}?) ?: (.+)$/);return n+(m?`<b>${fmt(m[1])}</b> : ${fmt(m[2])}`:fmt(t));
+}
+function html(bl){
+  let h='',liste='',tab=null;const vide=()=>{if(liste){h+=`<ul class="pts">${liste}</ul>`;liste=''}if(tab){const[t,...l]=tab;h+=`<div class="fiches">${l.map(r=>`<div><b>${fmt(r[0])}</b>${r.slice(1).map((c,k)=>c==='–'?'':`<p>${t.length>2?`<span>${esc(t[k+1])}</span>`:''}${fmt(c)}</p>`).join('')}</div>`).join('')}</div>`;tab=null}};
+  bl.forEach(b=>{
+    if(b.startsWith('| ')){if(liste)vide();(tab=tab||[]).push(b.slice(2).split(' | '));return}
+    const c=b[0];
+    if('●▸✔⚠–'.includes(c)){if(tab)vide();liste+=`<li class="${{'✔':'ok','⚠':'att','–':'sous'}[c]||''}">${ligne(b.slice(1).trim())}</li>`;return}
+    vide();h+=b.startsWith('## ')?`<h4>${esc(b.slice(3))}</h4>`:`<p>${fmt(b)}</p>`;
+  });vide();return h;
+}
+
+/* ---------- découpe d'un chapitre en étapes courtes ---------- */
+function etapes(w,c){
+  const p=plus(w,c),G=[];let ref='';
+  c.blocs.forEach(b=>{if(b.startsWith('## '))G.push({t:b.slice(3),b:[]});else if(G.length)G[G.length-1].b.push(b);else ref=b});
+  let l=[];
+  G.forEach((g,h)=>{
+    if(g.t==='Sources')return;
+    const q=p.q.filter(x=>x.h===h),im=p.im[h]||[],m=[[]];let n=0;
+    g.b.forEach((b,i)=>{const long=n+b.length>850&&n>260&&!b.startsWith('–')&&!(b.startsWith('| ')&&g.b.filter(y=>y.startsWith('| ')).length<6);if(long&&g.b.length-i>1){m.push(b.startsWith('| ')&&g.b[0].startsWith('| ')?[g.b[0]]:[]);n=0}m[m.length-1].push(b);n+=b.length});
+    m.forEach((b,k)=>l.push({t:g.t,k:m.length>1?`${k+1} sur ${m.length}`:'',b,im:k?[]:im,q:[],nb:b.join('').length}));
+    q.forEach((x,k)=>l[l.length-m.length+Math.min(m.length-1,Math.ceil((k+1)*m.length/q.length)-1)].q.push(x));
+  });
+  /* une petite partie sans image ni question se lit avec la suivante */
+  for(let i=0;i<l.length-1;i++)if(!l[i].q.length&&!l[i].im.length&&l[i].nb<330&&!l[i].k){const a=l[i],s=l[i+1];s.b=[...a.b,...(s.t===a.t?[]:['## '+s.t]),...s.b];s.t=a.t;s.nb+=a.nb;l.splice(i--,1)}
+  l.forEach(s=>{if(s.t==='À savoir pour le moniteur')s.t='En voiture avec ton élève'});
+  return{ref,l};
+}
+
+/* ---------- images d'une étape ---------- */
+function images(l){
+  const g=l.filter(x=>'sm'.includes(x[0])),p=l.filter(x=>'pt'.includes(x[0]));
+  return(g.length?`<div class="c-im n${Math.min(g.length,4)}">${g.map(x=>{const id=x.slice(2);if(x[0]==='m')return`<button class="maq" data-m="${id}"><img src="trois/vignettes/${id}.jpg" alt=""><span>${ico('jouer')}Ouvrir en 3D</span></button>`;const s=D.schemas.find(y=>y.id===id);return`<button data-s1="${id}"><img src="schemas/${esc(s.file)}" alt="${esc(s.t||s.titre||'Schéma')}" loading="lazy"></button>`}).join('')}</div>`:'')
+  +(p.length?`<div class="c-pan">${p.map(x=>{const id=x.slice(2);if(x[0]==='p'){const s=D.signs.find(y=>y.code===id);return`<figure><img src="panneaux/${esc(s.fichier)}" alt=""><figcaption><b>${esc(s.code)}</b> ${esc(s.nom)}</figcaption></figure>`}const t=D.temoins.find(y=>y.id===id);return`<figure class="tem"><img src="${TEMOINS.src(t)}" alt=""><figcaption>${esc(t.nom)}</figcaption></figure>`}).join('')}</div>`:'');
+}
+const brancher=z=>{z.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>go('study',{tab:'d3',m3:b.dataset.m}));z.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>openSchema(b.dataset.s1))};
+
+/* ---------- liste des chapitres ---------- */
+function vignette(w,c){
+  const l=Object.values(plus(w,c).im).flat(),x=l.find(y=>y[0]==='m')||l.find(y=>y[0]==='s')||l.find(y=>y[0]==='p')||l[0];
+  if(!x)return`<span class="v">${ico(w==='meca'?(c.n===22?'eclair':'meca'):c.n<5?'loi':'study')}</span>`;const id=x.slice(2);
+  return x[0]==='m'?`<span class="v"><img class="plein" src="trois/vignettes/${id}.jpg" alt="" loading="lazy"></span>`:x[0]==='s'?`<span class="v"><img class="plein" src="schemas/${esc(D.schemas.find(s=>s.id===id).file)}" alt="" loading="lazy"></span>`:x[0]==='p'?`<span class="v bl"><img src="panneaux/${esc(D.signs.find(s=>s.code===id).fichier)}" alt="" loading="lazy"></span>`:`<span class="v"><img src="temoins/${id}.png" alt=""></span>`;
+}
+function avance(w,c){const s=etat(w,c),n=etapes(w,c).l.length,v=s.e.filter(x=>x!=null).length;return{n,v:Math.min(v,n),fini:!!s.fini}}
+function rang(w,c,i){const a=avance(w,c);
+  return`<button class="chap" data-o="${i}">${vignette(w,c)}<span class="t">${esc(c.titre)}<small>${a.fini?'Terminé':a.v?`${a.v} étape${a.v>1?'s':''} sur ${a.n}`:`${a.n} étapes`}</small></span>${a.fini?'<i class="fini" aria-hidden="true">✓</i>':`<i class="tour" style="--p:${a.v/a.n*100}"></i>`}</button>`}
+/* prochain chapitre conseillé : celui commencé en dernier, sinon le premier non lu */
+function suivant(w){
+  const tous=[];(w?[w]:['meca','code']).forEach(x=>GR[x].forEach(g=>g[1].forEach(n=>{const i=D[x].findIndex(c=>c.n===n);if(i>=0)tous.push({w:x,i,c:D[x][i],a:avance(x,D[x][i])})})));
+  const enc=tous.filter(x=>!x.a.fini&&x.a.v).sort((p,q)=>(etat(q.w,q.c).d||0)-(etat(p.w,p.c).d||0))[0];return enc||tous.find(x=>!x.a.fini)||null;
+}
+const carteSuite=(x,id)=>x?porte(id,'jouer',x.a.v?'Continue ton chapitre':'Commence un chapitre',`${esc(x.c.titre)}, ${x.a.v?`étape ${x.a.v+1} sur ${x.a.n}`:`${x.a.n} étapes courtes`}`,'','fort'):'';
+function liste(sb,w){
+  const n=D[w].filter(c=>etat(w,c).fini).length,s=suivant(w);
+  sb.innerHTML=`<p class="muted">${n?`${n} chapitre${n>1?'s':''} terminé${n>1?'s':''} sur ${D[w].length}.`:`${D[w].length} chapitres.`} Chaque étape se lit en une minute, puis tu réponds à une question.</p>${carteSuite(s,'suite')}`+GR[w].map(g=>`<h3>${g[0]}</h3>`+g[1].map(k=>{const i=D[w].findIndex(c=>c.n===k);return i<0?'':rang(w,D[w][i],i)}).join('')).join('');
+  if($('#suite'))$('#suite').onclick=()=>go('study',{tab:w,open:s.i});
+  sb.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>go('study',{tab:w,open:+b.dataset.o}));
+}
+
+/* ---------- un chapitre ---------- */
+function ouvrir(sb,w,i,debut){
+  const c=D[w][i],p=plus(w,c),{ref,l}=etapes(w,c),ancien=etat(w,c);let r=ancien.fini?[]:l.map((_,k)=>ancien.e[k]==null?null:ancien.e[k]),k=debut||r.findIndex(x=>x==null);if(k<0)k=0;
+  const vivant=()=>sb.isConnected,haut=()=>{$('#main').scrollTop=0};
+  const garder=fini=>{S.cours=S.cours||{};const o=S.cours[cle(w,c)]||{};S.cours[cle(w,c)]={e:fini?r:r,fini:o.fini||(fini?today():undefined),d:Date.now()};save()};
+  const cadre=h=>{sb.innerHTML=`<div class="retour"><button class="rond" id="back" aria-label="Retour aux chapitres">${ico('retour')}</button><h2>${esc(c.titre)}</h2></div><div class="mj-pts" role="img" aria-label="Étape ${Math.min(k+1,l.length)} sur ${l.length}">${l.map((_,j)=>`<i class="${r[j]===0?'ko':r[j]!=null?'ok':j===k?'ici':''}"></i>`).join('')}</div>${h}`;$('#back').onclick=()=>go('study',{tab:w});brancher(sb);haut()};
+  function lire(){
+    const s=l[k];cadre(`<article class="card etape">${images(s.im)}<h3>${esc(s.t)}${s.k?` <small>${s.k}</small>`:''}</h3>${html(s.b)}</article><button class="btn y big" id="suite">${s.q.length?'J’ai lu, pose-moi la question':k===l.length-1?'Terminer':'Continuer'}</button><button class="btn ghost big" id="tout" style="margin-top:9px">Lire tout le chapitre d’un coup</button>${ref&&!k?`<p class="muted">${esc(ref)}</p>`:''}`);
+    $('#suite').onclick=()=>s.q.length?question(0,true):passe(2);$('#tout').onclick=tout;
+  }
+  const passe=v=>{r[k]=v;k++;while(k<l.length&&r[k]!=null)k++;if(k>=l.length)return fin();garder();lire()};
+  function question(j,juste){
+    const s=l[k],x=s.q[j],o=melange(x.o.map((t,n)=>[t,n===0]));
+    cadre(`<div class="card etape"><p class="muted" style="margin:0">Sans regarder le texte</p><p class="q">${esc(x.q)}</p>${o.map((t,n)=>`<button class="opt" data-k="${n}">${esc(t[0])}</button>`).join('')}<div id="cfb" aria-live="polite"></div></div>`);
+    sb.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=o[b.dataset.k][1];sb.querySelectorAll('.opt').forEach((y,n)=>{y.disabled=true;if(o[n][1])y.classList.add('good')});if(!ok)b.classList.add('bad');RECO.evt(ok?'juste':'faux');
+      const dern=j===s.q.length-1,bon=juste&&ok;
+      $('#cfb').innerHTML=`<div class="mj-fb ${ok?'g':'r'}"><b>${ok?'Juste':'Pas tout à fait'}</b>${x.w?`<p>${esc(x.w)}</p>`:''}<button class="btn big" id="suite">${dern?(k===l.length-1?'Terminer':'Étape suivante'):'Question suivante'}</button>${ok?'':'<button class="btn ghost big" id="relire" style="margin-top:8px">Relire cette partie</button>'}</div>`;
+      $('#suite').onclick=()=>dern?passe(bon?1:0):question(j+1,bon);if($('#relire'))$('#relire').onclick=lire;$('#suite').focus({preventScroll:true});$('#cfb').scrollIntoView({block:'nearest'});
+    });
+  }
+  function tout(){
+    const im=Object.values(p.im).flat().filter((x,n,a)=>a.indexOf(x)===n);
+    cadre(`<article class="card etape">${ref?`<p class="muted">${esc(ref)}</p>`:''}${images(im)}${html(c.blocs)}</article><button class="btn y big" id="suite">Revenir aux étapes</button>`);$('#suite').onclick=lire;
+  }
+  function fin(){
+    const neuf=!etat(w,c).fini,n=r.filter(x=>x===1||x===0).length,ok=r.filter(x=>x===1).length,xp=neuf?15+ok*5:ok*2;k=l.length;garder(true);JEU.gain(xp);RECO.evt('cours');RECO.son('fin');if(ok===n&&n)RECO.confetti();if(D.meca.concat(D.code).filter(y=>etat(D.meca.includes(y)?'meca':'code',y).fini).length>=10)RECO.donner('c10');
+    const s=suivant(w),rates=l.map((e,j)=>r[j]===0?j:-1).filter(j=>j>=0);
+    cadre(`<div class="card mj-fin"><h2>Chapitre terminé</h2><p>${n?`${ok} partie${ok>1?'s':''} sur ${n} réussie${ok>1?'s':''} du premier coup.`:''}</p><p><b>+${xp} XP</b></p>${rates.length?`<button class="btn y big" id="refaire">Revoir ${rates.length>1?`les ${rates.length} parties ratées`:'la partie ratée'}</button>`:''}${s?`<button class="btn ${rates.length?'ghost':'y'} big" id="autre">Chapitre suivant : ${esc(s.c.titre)}</button>`:''}${p.jeu&&MINI.existe(p.jeu)?`<button class="btn ghost big" id="jeu">${NOMJEU[p.jeu]}</button>`:''}${p.th?`<button class="btn ghost big" id="theme">Voir les questions d’examen du thème</button>`:''}</div>`);
+    if($('#refaire'))$('#refaire').onclick=()=>{r=r.map(x=>x===0?null:x);k=rates[0];lire()};
+    if(s)$('#autre').onclick=()=>go('study',{tab:s.w,open:s.i});if($('#jeu'))$('#jeu').onclick=()=>MINI.ouvrir(p.jeu);if($('#theme'))$('#theme').onclick=()=>go('study',{tab:'theme',th:p.th});
+  }
+  if(vivant())lire();
+}
+const finis=()=>['meca','code'].reduce((n,w)=>n+D[w].filter(c=>etat(w,c).fini).length,0);
+return{liste,ouvrir,html,suivant,carteSuite,etapes,finis,GR};
+})();

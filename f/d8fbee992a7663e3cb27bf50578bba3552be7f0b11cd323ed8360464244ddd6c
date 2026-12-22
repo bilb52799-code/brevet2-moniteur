@@ -1,0 +1,281 @@
+/* Mini-jeux : panneaux, feux, priorités, éclairage, ordre des pièces.
+   Utilise les données de l'application (D, S, save, today) et RECO pour les points. */
+const MINI=(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),un=a=>a[Math.floor(Math.random()*a.length)];
+const img=(s,alt='Panneau')=>`<img src="panneaux/${esc(s.fichier)}" alt="${esc(alt)}">`;
+let Z=null,P=null,minuteur=0; // zone d'affichage, partie en cours
+
+/* ---------- cadre commun ---------- */
+const DURS=['eclair','tri','feux','temoins','phares','panne','freine','chiffre'],estDur=()=>!!RECO.E().dur;
+function debut(id,plus){clearInterval(minuteur);P={id,ok:0,faute:0,i:0,dur:estDur()&&DURS.includes(id),...plus};return P}
+/* mode difficile : temps limité pour chaque question. Au bout du temps, la réponse compte comme fausse. */
+function presser(p,s,sel,juste){if(!p.dur)return;const i=p.i,t=Z.querySelector('.mj-tete');t.insertAdjacentHTML('afterend','<div class="mj-temps" style="margin-bottom:10px"><i id="mj-t"></i></div>');p.presse=true;chrono(p,s,()=>{if(!encours(p)||p.i!==i||Z.querySelector('[data-suite]'))return;p.tard=true;const b=[...Z.querySelectorAll(sel)].find(x=>!x.disabled&&!juste(x));if(b)b.click()})}
+const encours=p=>P===p&&Z&&Z.isConnected;
+const tete=(p,milieu)=>`<div class="mj-tete"><button class="btn ghost sm" data-mj="">Quitter</button><div class="grow">${milieu}</div></div>`;
+const avance=(p,n)=>`<div class="mj-pts" role="img" aria-label="Étape ${p.i+1} sur ${n}">${[...Array(n)].map((_,k)=>`<i class="${p.res&&p.res[k]===1?'ok':p.res&&p.res[k]===0?'ko':k===p.i?'ici':''}"></i>`).join('')}</div>`;
+function note(p,ok,d){if(p.presse){clearInterval(minuteur);p.presse=false}if(ok){p.ok++;RECO.evt('juste',d)}else{p.faute++;RECO.evt('faux')}(p.res=p.res||[])[p.i]=ok?1:0}
+const verdict=(ok,titre,txt,suite)=>{if(P&&P.tard){titre='Trop tard. '+titre;P.tard=false}return`<div class="mj-fb ${ok?'g':'r'}"><b>${titre}</b><p>${txt}</p><button class="btn big" data-suite>${suite}</button></div>`};
+function suivant(f){const b=Z.querySelector('[data-suite]');b.onclick=f;b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}
+/* minuterie : appelle fini() une seule fois */
+function chrono(p,s,fini){const t0=Date.now();minuteur=setInterval(()=>{if(!encours(p)){clearInterval(minuteur);return}const r=s-(Date.now()-t0)/1000,b=$('#mj-t');if(b){b.style.width=Math.max(0,r/s*100)+'%';b.classList.toggle('vite',r<6)}const n=$('#mj-s');if(n)n.textContent=Math.max(0,Math.ceil(r))+' s';if(r<=0){clearInterval(minuteur);fini()}},100)}
+function fin(p,{score,record,etoiles,phrase,badge}){
+  clearInterval(minuteur);if(!encours(p))return;const e=RECO.E(),k=p.id+(p.dur?'-d':''),av=e.best[k]||0,neuf=score>av,xp=Math.round((p.ok*4+etoiles*10)*(p.dur?1.5:1));P=null;
+  if(neuf)e.best[k]=score;JEU.gain(xp);if(badge)RECO.donner(badge);RECO.evt('mini');RECO.son('fin');if(etoiles===3)RECO.confetti();
+  Z.innerHTML=`<div class="mj-fin">${p.dur?'<span class="tag warn">Mode difficile</span>':''}<div class="mj-et" aria-label="${etoiles} étoiles sur 3">${[0,1,2].map(k=>`<i class="${k<etoiles?'on':''}">★</i>`).join('')}</div><h2>${record}</h2><p>${phrase}</p><p><b>+${xp} XP</b>${neuf&&av?' et nouveau record.':av&&!neuf?`. Ton record : ${av}.`:'.'}</p><button class="btn y big" data-mj="${p.id}">Rejouer</button><button class="btn ghost big" data-mj="">Autres mini-jeux</button></div>`;haut();
+}
+const haut=()=>{const m=$('#main');if(m)m.scrollTop=0};
+const etoiles=(ok,n)=>ok===n?3:ok>=n*.75?2:ok>=n*.5?1:0;
+
+/* ============ Panneaux éclair (60 s) ============ */
+const autres=(s,l,n)=>{const v=new Set([s.nom]),r=[];for(const x of sh(l)){if(v.has(x.nom)||x.fichier===s.fichier)continue;v.add(x.nom);r.push(x);if(r.length===n)break}return r};
+function rate(s){const c=S.signs[s.code]||(S.signs[s.code]={n:0});c.miss=(c.miss||0)+1;if(c.n>=2)c.n=1;save()}
+function eclair(){
+  const p=debut('eclair',{combo:0,l:sh(D.signs)});
+  Z.innerHTML=tete(p,`<div class="mj-temps"><i id="mj-t"></i></div>`)+`<div class="mj-score"><b id="mj-n">0</b> trouvés <span id="mj-c"></span><span class="fin" id="mj-s">${p.dur?40:60} s</span></div><div id="mj-z"></div>`;
+  const tour=()=>{
+    if(!encours(p))return;const s=p.l[p.i++%p.l.length],m=D.signs.filter(x=>x.categorie===s.categorie),o=sh([s,...autres(s,m.length>5?m:D.signs,3)]),inv=p.i%2===0;
+    $('#mj-z').innerHTML=inv?`<div class="mj-pan">${img(s,'Panneau à reconnaître')}</div><div class="mj-noms">${o.map((x,k)=>`<button class="opt" data-k="${k}">${esc(x.nom)}</button>`).join('')}</div>`:`<p class="mj-q">${esc(s.nom)}</p><div class="mj-4">${o.map((x,k)=>`<button data-k="${k}" aria-label="Panneau ${k+1}">${img(x,'')}</button>`).join('')}</div>`;
+    let fait=false;$('#mj-z').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||fait||!encours(p))return;fait=true;const ok=o[b.dataset.k]===s;
+      if(ok){p.ok++;p.combo++;RECO.evt('juste',{panneau:1})}else{p.faute++;p.combo=0;RECO.evt('faux');rate(s)}
+      b.classList.add(ok?'good':'bad');if(!ok)$('#mj-z').querySelector(`[data-k="${o.indexOf(s)}"]`).classList.add('good');
+      $('#mj-n').textContent=p.ok;$('#mj-c').textContent=p.combo>2?p.combo+' de suite':'';setTimeout(tour,ok?220:1300)};
+  };tour();
+  chrono(p,p.dur?40:60,()=>fin(p,{score:p.ok,record:`${p.ok} panneau${p.ok>1?'x':''} en ${p.dur?'40 secondes':'une minute'}`,etoiles:p.ok>=20?3:p.ok>=12?2:p.ok>=6?1:0,badge:p.ok>=20?'ec':'',phrase:p.faute?`${p.faute} erreur${p.faute>1?'s':''} : ces panneaux t’attendent dans la rubrique Erreurs.`:'Aucune erreur.'}));
+}
+
+/* ============ Tri par catégorie (45 s) ============ */
+const CAT=[['Danger','<path d="M50 10 92 84H8Z" fill="#fff" stroke="#d62828" stroke-width="10" stroke-linejoin="round"/>'],['Priorité','<rect x="24" y="24" width="52" height="52" rx="4" transform="rotate(45 50 50)" fill="#ffc20e" stroke="#fff" stroke-width="7"/>'],['Interdiction','<circle cx="50" cy="50" r="39" fill="#fff" stroke="#d62828" stroke-width="12"/>'],['Obligation','<circle cx="50" cy="50" r="44" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 78V30M32 46l18-18 18 18" fill="none" stroke="#fff" stroke-width="9"/>'],['Indication','<rect x="9" y="9" width="82" height="82" rx="8" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 28v5M50 44v30" stroke="#fff" stroke-width="10"/>'],['Panneaux additionnels','<rect x="6" y="30" width="88" height="40" rx="5" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M24 50h52" stroke="#fff" stroke-width="8"/>']];
+function tri(){
+  const l=[];for(let r=0;r<16;r++)sh(CAT).forEach(c=>{const x=D.signs.filter(s=>s.categorie===c[0]);if(x.length)l.push(un(x))});
+  const p=debut('tri',{l});
+  Z.innerHTML=tete(p,`<div class="mj-temps"><i id="mj-t"></i></div>`)+`<div class="mj-score"><b id="mj-n">0</b> classés <span class="fin" id="mj-s">${p.dur?30:45} s</span></div><div class="mj-pan grand" id="mj-z"></div><p class="mj-info" id="mj-i">Dans quelle catégorie va ce panneau ?</p><div class="mj-cat">${CAT.map((c,k)=>`<button data-k="${k}"><svg viewBox="0 0 100 100" aria-hidden="true">${c[1]}</svg>${c[0]==='Panneaux additionnels'?'Additionnel':c[0]}</button>`).join('')}</div>`;
+  let bloque=false;const voir=()=>{if(!encours(p))return;bloque=false;$('#mj-z').innerHTML=img(p.l[p.i%p.l.length],'Panneau à classer');Z.querySelectorAll('.mj-cat button').forEach(b=>b.className='')};voir();
+  Z.querySelector('.mj-cat').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||bloque||!encours(p))return;bloque=true;const s=p.l[p.i%p.l.length],ok=CAT[b.dataset.k][0]===s.categorie;p.i++;
+    if(ok){p.ok++;RECO.evt('juste',{panneau:1})}else{p.faute++;RECO.evt('faux')}b.className=ok?'good':'bad';if(!ok)Z.querySelector(`.mj-cat [data-k="${CAT.findIndex(c=>c[0]===s.categorie)}"]`).className='good';
+    $('#mj-n').textContent=p.ok;$('#mj-i').textContent=s.code+' : '+s.nom;setTimeout(voir,ok?320:1500)};
+  chrono(p,p.dur?30:45,()=>fin(p,{score:p.ok,record:`${p.ok} panneau${p.ok>1?'x':''} bien classé${p.ok>1?'s':''}`,etoiles:p.ok>=20?3:p.ok>=12?2:p.ok>=6?1:0,badge:p.ok>=20?'tr':'',phrase:p.faute?`${p.faute} erreur${p.faute>1?'s':''} de catégorie.`:'Aucune erreur.'}));
+}
+
+/* ============ Paires ============ */
+function paires(){
+  const v=new Set(),l=sh(D.signs.filter(s=>s.nom.length<46)).filter(s=>!v.has(s.nom)&&v.add(s.nom)).slice(0,6),c=sh(l.flatMap((s,k)=>[{k,h:img(s,'Panneau')},{k,h:`<span>${esc(s.nom)}</span>`}])),p=debut('paires',{n:0,trouve:0});let o=[],att=false;
+  Z.innerHTML=tete(p,'Retrouve chaque panneau et son nom')+`<div class="mj-score"><b id="mj-n">0</b> essais</div><div class="mj-mem">${c.map((x,i)=>`<button data-i="${i}" aria-label="Carte ${i+1}"><div class="dos"></div><div class="face">${x.h}</div></button>`).join('')}</div>`;
+  Z.querySelector('.mj-mem').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||att||b.classList.contains('vu')||!encours(p))return;b.classList.add('vu');b.setAttribute('aria-label',c[b.dataset.i].h.replace(/<[^>]+>/g,'')||'Panneau '+l[c[b.dataset.i].k].code);o.push(b);RECO.son('tic');if(o.length<2)return;
+    p.n++;$('#mj-n').textContent=p.n;const[a,d]=o;o=[];if(c[a.dataset.i].k===c[d.dataset.i].k){[a,d].forEach(x=>x.classList.add('ok'));p.ok++;RECO.evt('juste',{panneau:1});if(++p.trouve===6)setTimeout(()=>fin(p,{score:Math.max(1,40-p.n),record:`Tout trouvé en ${p.n} essais`,etoiles:p.n<=12?3:p.n<=17?2:1,badge:p.n<=12?'pa':'',phrase:'Moins tu fais d’essais, plus tu gagnes d’étoiles.'}),700)}
+    else{att=true;setTimeout(()=>{[a,d].forEach((x,i)=>{x.classList.remove('vu');x.setAttribute('aria-label','Carte '+(+x.dataset.i+1))});att=false},1100)}};
+}
+
+/* ============ Feux et agent ============ */
+const lampe=(x,y,c,on,cl='')=>`<circle cx="${x}" cy="${y}" r="13" fill="${on?c:'#2b3038'}" class="${on?cl:''}"/>`;
+const FL={d:'M-8 0H6M0-7 8 0 0 7',g:'M8 0H-6M0-7-8 0 0 7'};
+const fleche=(x,y,s,c,cl='')=>`<g transform="translate(${x} ${y})" class="${cl}"><circle r="13" fill="#111"/><path d="${FL[s]}" fill="none" stroke="${c}" stroke-width="4.5"/></g>`;
+const R='#ff3b30',O='#ffae00',V='#2fd36b';
+function feu(q){const X=318;let h=`<path d="M${X} 128V268" stroke="#59626e" stroke-width="7"/>`;
+  if(q.pn)return h+`<g transform="translate(${X} 74)"><path d="M-34-30 34 8M34-30-34 8" stroke="#fff" stroke-width="13"/><path d="M-34-30 34 8M34-30-34 8" stroke="${'#d62828'}" stroke-width="4"/><rect x="-36" y="20" width="72" height="34" rx="9" fill="#15181d"/>${lampe(-17,37,R,1,'alt1')}${lampe(17,37,R,1,'alt2')}</g>`;
+  if(q.fl)return h+`<rect x="${X-20}" y="24" width="40" height="110" rx="10" fill="#15181d"/>${q.fl[1]==='r'?fleche(X,44,q.fl[0],R):lampe(X,44)}${q.fl[1]==='o'?fleche(X,79,q.fl[0],O):lampe(X,79)}${q.fl[1]==='v'?fleche(X,114,q.fl[0],V):lampe(X,114)}`;
+  h+=`<rect x="${X-20}" y="24" width="40" height="110" rx="10" fill="#15181d"/>${lampe(X,44,R,q.f==='r')}${lampe(X,79,O,q.f==='o'||q.f==='oc','oc'===q.f?'cli':'')}${lampe(X,114,V,q.f==='v')}`;
+  if(q.plus)h+=`<rect x="${X+20}" y="94" width="40" height="40" rx="8" fill="#15181d"/>${fleche(X+40,114,'d',q.plus==='v'?V:O,q.plus==='oc'?'cli':'')}`;return h}
+function agent(q){const b=q.agent,g=(x)=>`<g transform="translate(200 128)">${x}<path d="M-11 58h9v44h-11zM2 58h9l2 44H4z" fill="#16233c"/></g>`,cas='<path d="M-15-29h30l-3-11h-24z" fill="#10203f"/><path d="M-17-29h34v4h-34z" fill="#0a0f1a"/>';
+  const veste=(w)=>`<rect x="${-w}" y="-8" width="${w*2}" height="68" rx="8" fill="#e6ff3f"/><path d="M${-w} 20h${w*2}M${-w} 38h${w*2}" stroke="#aab4bf" stroke-width="6"/>`,bras=(a,c)=>`<path d="${a}" stroke="${c||'#e6ff3f'}" stroke-width="13" stroke-linecap="round" fill="none"/>`,main=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`;
+  if(b==='profil')return g(`${veste(12)}<circle cy="-20" r="13" fill="#d9a57c"/><path d="M12-20l6 4-6 3z" fill="#d9a57c"/>${cas}<path d="M11-29h11v4H11z" fill="#0a0f1a"/>${bras('M0 4 2 10','#c9e02c')}<circle cx="2" cy="10" r="9" fill="#fff"/>`);
+  const tete=b==='dos'?'<circle cy="-20" r="14" fill="#4a3324"/>':'<circle cy="-20" r="14" fill="#d9a57c"/><circle cx="-5" cy="-19" r="1.8"/><circle cx="5" cy="-19" r="1.8"/><path d="M-4-12h8" stroke="#7a4a33" stroke-width="2"/>';
+  return g((b==='leve'?bras('M16 0 20-44')+main(20,-52)+bras('M-16 2-20 40')+main(-20,46):bras('M-16 0H-66')+bras('M16 0H66')+main(-73,0)+main(73,0))+veste(19)+tete+cas)}
+function sceneFeu(q){
+  const v=(x,y,k,c)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-26" y="-20" width="52" height="30" rx="7" fill="${c}"/><path d="M-19-20l6-15h26l6 15z" fill="${c}"/><path d="M-14-20l4-11h20l4 11z" fill="#bcd8f2"/><rect x="-24" y="8" width="11" height="9" rx="2" fill="#111"/><rect x="13" y="8" width="11" height="9" rx="2" fill="#111"/><path d="M-22-8h8M14-8h8" stroke="#fff3b0" stroke-width="5"/></g>`;
+  const s=q.sig&&D.signs.find(x=>x.code===q.sig);
+  return `<svg viewBox="0 0 400 270" class="mj-scene" role="img" aria-label="${esc(q.t)}"><rect width="400" height="270" fill="#9fd0f5"/><path d="M0 128V78h38V50h44v40h34V66h40v62zM244 128V72h36V44h26v84zM340 128V60h60v68z" fill="#7d93ab"/><rect y="124" width="400" height="146" fill="#7fae6a"/><path d="M0 140h400v26H0z" fill="#565e69"/><path d="M168 124h64l150 146H18z" fill="#4a515c"/><path d="M200 172v14M200 198v20M200 232v30" stroke="#fff" stroke-width="5"/>${q.pn?'<path d="M0 146h400M0 159h400" stroke="#cbd3db" stroke-width="3"/>':q.loin||q.f||q.fl||q.agent?'<path d="M142 172h54v5h-59z" fill="#fff" transform="translate(66 0)"/>':''}${q.bouchon?v(186,140,.7,'#d62828')+v(224,144,.75,'#e8e8e8')+v(160,146,.75,'#2f7de0'):''}${q.droite?v(352,158,1,'#d62828'):''}${feu(q)}${s?`<path d="M80 150v84" stroke="#8b95a1" stroke-width="5"/><image href="panneaux/${esc(s.fichier)}" x="46" y="84" width="68" height="68"/>`:''}${q.agent?agent(q):''}<path d="M0 270V256q200-34 400 0v14z" fill="#12213a"/></svg>`}
+const FEUX=[
+ {f:'r',t:'Feu rouge. Tu vas tout droit.',a:0,w:'Rouge : interdiction de franchir le feu.'},
+ {f:'o',t:'Le feu passe à l’orange. Tu es encore loin.',a:0,w:'Orange : tu t’arrêtes, sauf si tu es trop près pour le faire en sécurité.'},
+ {f:'o',t:'Le feu passe à l’orange. Tu es à quelques mètres : impossible de t’arrêter en sécurité.',a:1,w:'C’est la seule exception à l’orange : trop près pour s’arrêter en sécurité, tu passes.'},
+ {f:'v',t:'Feu vert, le carrefour est libre.',a:1,w:'Vert et carrefour dégagé : tu passes.'},
+ {f:'v',bouchon:1,t:'Feu vert, mais le carrefour est bouché.',a:0,w:'Même au vert, on ne s’engage pas si on risque de rester bloqué dans le carrefour.'},
+ {f:'r',plus:'v',t:'Feu rouge avec une flèche verte à droite. Tu tournes à droite.',a:2,w:'La flèche verte à côté du rouge te laisse tourner, mais tu cèdes le passage aux autres usagers et aux piétons.'},
+ {f:'r',plus:'v',t:'Feu rouge avec une flèche verte à droite. Tu vas tout droit.',a:0,w:'La flèche ne vaut que pour sa direction. Tout droit, le feu reste rouge.'},
+ {f:'r',plus:'oc',t:'Flèche orange clignotante à droite. Tu tournes à droite.',a:2,w:'Flèche orange clignotante : tu passes en cédant aux piétons et aux cyclistes qui traversent.'},
+ {pn:1,t:'Passage à niveau, les feux rouges clignotent.',a:0,w:'Rouges clignotants : interdiction de passer. Le train est toujours prioritaire.'},
+ {f:'oc',droite:1,t:'Feu orange clignotant, aucun panneau. Une voiture arrive de droite.',a:2,w:'L’orange clignotant ne donne aucune priorité. Sans panneau, c’est la priorité de droite.'},
+ {f:'oc',sig:'B15',t:'Feu orange clignotant et ce panneau. Tu vas tout droit.',a:1,w:'On applique les panneaux. Le B15 te donne la priorité à ce carrefour : tu passes, avec prudence.'},
+ {f:'oc',sig:'B1',droite:1,t:'Feu orange clignotant et ce panneau. Une voiture arrive.',a:2,w:'Quand le feu clignote à l’orange, les panneaux de priorité s’appliquent : B1, tu cèdes le passage.'},
+ {f:'v',agent:'face',t:'Feu vert. L’agent est face à toi, bras tendus à l’horizontale.',a:0,w:'Tu arrives perpendiculairement à ses bras : arrêt. L’agent passe avant les feux.'},
+ {f:'v',agent:'dos',t:'Feu vert. L’agent te tourne le dos, bras tendus à l’horizontale.',a:0,w:'De face ou de dos, c’est pareil : tu es perpendiculaire à ses bras, tu t’arrêtes.'},
+ {f:'r',agent:'profil',t:'Feu rouge. L’agent est de profil, bras tendus dans ta direction.',a:1,w:'Tu arrives parallèlement à ses bras : tu peux passer. Son ordre prime sur le feu rouge.'},
+ {f:'v',agent:'leve',t:'Feu vert. L’agent lève le bras.',a:0,w:'Bras levé : arrêt pour tous, sauf pour ceux qui sont déjà engagés dans le carrefour.'},
+ {f:'v',agent:'leve',t:'L’agent lève le bras, mais tu es déjà engagé dans le carrefour.',a:1,w:'Bras levé : ceux qui sont déjà engagés dégagent le carrefour.'},
+ {fl:['g','r'],t:'Flèche rouge vers la gauche. Tu tournes à gauche.',a:0,w:'Flèche rouge : interdiction d’aller dans cette direction.'},
+ {fl:['g','v'],t:'Flèche verte vers la gauche. Tu tournes à gauche.',a:1,w:'Flèche verte seule : tu peux aller dans cette direction, le mouvement est en principe protégé.'}
+];
+function feux(){
+  const ag=sh(FEUX.filter(q=>q.agent)).slice(0,3),l=sh([...ag,...sh(FEUX.filter(q=>!q.agent)).slice(0,7)]),p=debut('feux',{l,res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=l.length)return fin(p,{score:p.ok,record:`${p.ok} sur ${l.length}`,etoiles:etoiles(p.ok,l.length),badge:p.ok===l.length?'fe':'',phrase:'Retiens l’ordre : agent, feux, panneaux, règles de priorité.'});
+    const q=l[p.i];Z.innerHTML=tete(p,avance(p,l.length))+sceneFeu(q)+`<p class="mj-q">${esc(q.t)}</p><div class="mj-3"><button class="btn red" data-k="0">Je m’arrête</button><button class="btn green" data-k="1">Je passe</button><button class="btn y" data-k="2">Je passe en cédant</button></div><div id="mj-f"></div>`;haut();presser(p,7,'.mj-3 button',x=>+x.dataset.k===q.a);
+    Z.querySelector('.mj-3').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;const ok=+b.dataset.k===q.a;note(p,ok);Z.querySelector('.mj-scene').classList.add(q.a?'passe':'arret');Z.querySelectorAll('.mj-3 button').forEach(x=>{x.disabled=true;x.classList.toggle('juste',+x.dataset.k===q.a)});
+      $('#mj-f').innerHTML=verdict(ok,ok?'Bien vu.':['Il fallait t’arrêter.','Tu pouvais passer.','Tu pouvais passer, mais en cédant.'][q.a],esc(q.w),'Suivant');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Qui passe en premier ? ============
+   Bras : 0 sud, 1 est, 2 nord, 3 ouest. Le bras à droite de i est i+1. dest : 1 droite, 2 tout droit, 3 gauche. */
+const tourne=(a,x,y)=>{let dx=x-200,dy=y-200;for(let i=0;i<a;i++)[dx,dy]=[dy,-dx];return[200+dx,200+dy]};
+const base=d=>d===2?[[228,304],[228,262],[228,138],[228,-70]]:d===1?[[228,304],[228,262],'Q',[228,228],[262,228],[470,228]]:[[228,304],[228,262],'Q',[228,172],[138,172],[-70,172]];
+const chemin=(v)=>{let s='',q=0;base(v.d).forEach((p,i)=>{if(p==='Q'){s+='Q';q=2;return}const[x,y]=tourne(v.a,...p);s+=(i===0?'M':q===2?'':q===1?' ':'L')+x+' '+y;if(q)q--});return s};
+const pts={};function trace(a,d){const k=a+'-'+d;if(pts[k])return pts[k];const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',chemin({a,d}));const L=e.getTotalLength(),r=[];for(let i=0;i<=80;i++){const q=e.getPointAtLength(42+(L-42)*i/80);r.push([q.x,q.y])}return pts[k]=r}
+function croise(u,v){if((u.a+2)%4===v.a&&u.d===3&&v.d===3)return false;const A=trace(u.a,u.d),B=trace(v.a,v.d);return A.some(p=>B.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<26))}
+/* Renvoie la raison pour laquelle u doit laisser passer v, ou '' */
+function cede(u,v,c){
+  if(!croise(u,v))return'';
+  if(v.k==='urgence')return'Un véhicule prioritaire avec sirène passe avant tout le monde : tu dégages le passage.';if(u.k==='urgence')return'';
+  if(v.k==='tram')return'Le tram est toujours prioritaire.';if(u.k==='tram')return'';
+  if(c.terre===u.a)return'Celui qui sort d’un chemin de terre cède le passage à tous.';if(c.terre===v.a)return'';
+  if(c.prio!=null){const pu=u.a%2===c.prio,pv=v.a%2===c.prio;if(!pu&&pv)return`${c.sig} : ce véhicule doit céder le passage à la route prioritaire.`;if(pu&&!pv)return''}
+  if((u.a+1)%4===v.a)return'Priorité de droite : un véhicule arrive à sa droite.';if((v.a+1)%4===u.a)return'';
+  if((u.a+2)%4===v.a&&u.d===3)return'Pour tourner à gauche, il cède le passage à ceux qui viennent d’en face.';
+  return'';
+}
+const bloqueur=(u,l,c)=>{for(const v of l)if(v!==u){const r=cede(u,v,c);if(r)return{v,r}}return null};
+function ordre(l,c){const r=l.slice(),o=[];while(r.length){const i=r.findIndex(u=>!bloqueur(u,r,c));if(i<0)return null;o.push(r.splice(i,1)[0])}return o}
+const TEINTE=[['rouge','#e23b3b'],['bleue','#2f7de0'],['blanche','#f4f6f8'],['verte','#28a35c']];
+function carrefour(niv){
+  for(let essai=0;essai<4000;essai++){
+    const n=niv<3?2:niv<6?3:un([3,4]),bras=sh([0,1,2,3]).slice(0,n),t=sh(TEINTE),c={},m=Math.random();
+    if(niv>=1&&m<.5){c.prio=un([0,1]);c.sig=un(['B1','B5']);c.maj=un(['B9','B15'])}else if(niv>=2&&m<.65)c.terre=un(bras);
+    const l=bras.map((a,i)=>({a,d:un([1,2,2,3]),k:'auto',nom:'voiture '+t[i][0],c:t[i][1]}));
+    if(niv>=2){const r=Math.random(),v=un(l);if(v.a!==c.terre){if(r<.3){v.k='tram';v.d=2;v.nom='tram';v.c='#ffc20e'}else if(r<.45){v.k='urgence';v.nom='ambulance';v.c='#ffe14a'}else if(r<.65){v.k='velo';v.nom='cycliste';v.c='#ff8a1f'}}}
+    const liens=l.filter(u=>bloqueur(u,l,c)).length;if(liens<Math.min(n-1,2)||!ordre(l,c))continue;return{l,c}}
+}
+function dessin(v){const cl=v.d===1?'d':v.d===3?'g':'';
+  const cg=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="#ffae00" class="cli"/>`;
+  if(v.k==='tram')return`<rect x="-15" y="-28" width="30" height="92" rx="7" fill="${v.c}"/><rect x="-11" y="-23" width="22" height="11" rx="3" fill="#22313f"/><path d="M-9 0h18M-9 18h18M-9 36h18" stroke="#8a6900" stroke-width="7"/>`;
+  if(v.k==='velo')return`<path d="M0-24V24" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M-10-12h20" stroke="#111" stroke-width="4"/><ellipse cy="2" rx="10" ry="13" fill="${v.c}"/><circle cy="-4" r="7" fill="#fff" stroke="#111"/>${cl?`<path d="M${cl==='d'?8:-8} 0H${cl==='d'?24:-24}" stroke="${v.c}" stroke-width="6" stroke-linecap="round"/>`:''}`;
+  return`<rect x="-16" y="-28" width="32" height="58" rx="9" fill="${v.c}" stroke="#0003"/><path d="M-12-10q12-7 24 0l-2 9h-20zM-10 20h20l2 6h-24z" fill="#22313f"/>${v.k==='urgence'?'<rect x="-13" y="3" width="26" height="8" rx="3" fill="#1d6dff" class="cli"/><path d="M-16-18h32" stroke="#d62828" stroke-width="4"/>':''}${cl?cg(cl==='d'?14:-14,-22)+cg(cl==='d'?14:-14,25):''}`}
+function plan(l,c){
+  let h='<rect width="400" height="400" fill="#7fae6a"/><path d="M144 0h112v144h144v112H256v144H144V256H0V144h144z" fill="#4a515c"/>';
+  if(c.terre!=null){const[x,y]=[144,256];h+=`<g transform="rotate(${-90*c.terre} 200 200)"><path d="M144 256h112v144H144z" fill="#a47c4f"/><path d="M160 280l8 6M230 300l9-4M180 340l10 5M215 370l8-6M165 385l9 3" stroke="#7c5a35" stroke-width="5" stroke-linecap="round"/></g>`}
+  for(let a=0;a<4;a++)h+=`<g transform="rotate(${-90*a} 200 200)">${a===c.terre?'':'<path d="M200 268v132" stroke="#fff" stroke-width="4" stroke-dasharray="16 13"/>'}${c.prio!=null&&a%2!==c.prio?(c.sig==='B5'?'<path d="M203 262h50" stroke="#fff" stroke-width="7"/>':'<path d="M204 266l8-11 8 11zM222 266l8-11 8 11zM240 266l8-11 8 11z" fill="#fff"/>'):''}</g>`;
+  l.filter(v=>v.k==='tram').forEach(v=>h+=`<g transform="rotate(${-90*v.a} 200 200)"><path d="M219 0v400M237 0v400" stroke="#cfd6de" stroke-width="2.5"/></g>`);
+  if(c.prio!=null)for(let a=0;a<4;a++){const s=D.signs.find(x=>x.code===(a%2===c.prio?c.maj:c.sig)),[x,y]=tourne(a,290,290);if(s)h+=`<image href="panneaux/${esc(s.fichier)}" x="${x-26}" y="${y-26}" width="52" height="52"/>`}
+  l.forEach((v,i)=>{h+=`<path d="${chemin(v)}" class="mj-ch" data-c="${i}"/>`});
+  l.forEach((v,i)=>{const[x,y]=tourne(v.a,228,304);h+=`<g class="mj-v" data-v="${i}" tabindex="0" role="button" aria-label="${v.nom}, ${['','tourne à droite','va tout droit','tourne à gauche'][v.d]}" transform="translate(${x} ${y}) rotate(${-90*v.a})"><rect x="-26" y="-36" width="52" height="${v.k==='tram'?108:76}" rx="14" class="halo"/>${dessin(v)}</g>`});
+  return`<svg viewBox="0 0 400 400" class="mj-plan">${h}</svg>`}
+function rouler(g,v,duree,fini){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',chemin(v));const L=e.getTotalLength();if(RECO.calme())return g.remove(),fini();const t0=performance.now();let f=0;
+  const pas=n=>{if(!g.isConnected)return;const k=Math.min(1,(n-t0)/duree),u=k*k*(1.6-.6*k),p=e.getPointAtLength(L*u),q=e.getPointAtLength(Math.min(L,L*u+3)),b=e.getPointAtLength(Math.max(0,L*u-3));g.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y-b.y,q.x-b.x)*180/Math.PI+90})`);if(!f&&k>.62){f=1;fini()}k<1?requestAnimationFrame(pas):g.remove()};requestAnimationFrame(pas)}
+function priorites(){
+  const N=8,p=debut('priorites',{res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} carrefour${p.ok>1?'s':''} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'pr':'',phrase:'Un carrefour compte quand tu trouves l’ordre du premier coup.'});
+    const{l,c}=carrefour(p.i),reste=l.slice();let faux=false,occupe=false;
+    Z.innerHTML=tete(p,avance(p,N))+plan(l,c)+`<p class="mj-q">Touche les véhicules dans l’ordre où ils passent.</p><p class="muted">Le trait en pointillés montre où va chaque véhicule. Si deux véhicules ne se gênent pas, l’ordre entre eux ne compte pas.</p><div id="mj-f" aria-live="polite"></div>`;haut();
+    const jouer=g=>{if(!g||occupe||!encours(p))return;const v=l[g.dataset.v];if(!reste.includes(v))return;const b=bloqueur(v,reste,c);
+      if(b){if(!faux){faux=true;RECO.evt('faux')}else RECO.son('ko');g.classList.add('non');setTimeout(()=>g.classList.remove('non'),500);const o=Z.querySelector(`[data-v="${l.indexOf(b.v)}"]`);o.classList.add('avant');setTimeout(()=>o.classList.remove('avant'),1800);$('#mj-f').innerHTML=`<div class="mj-fb r"><b>Pas encore : ${esc(v.nom)}.</b><p>${esc(b.r)} Regarde le véhicule encadré.</p></div>`;return}
+      occupe=true;reste.splice(reste.indexOf(v),1);g.classList.add('parti');Z.querySelector(`[data-c="${g.dataset.v}"]`).remove();if(!faux)$('#mj-f').innerHTML='';RECO.son('tic');
+      rouler(g,v,1300,()=>{occupe=false;if(reste.length)return;const ok=!faux;if(ok){p.ok++;RECO.evt('juste',{priorite:1})}p.res[p.i]=ok?1:0;if(!ok)p.faute++;
+        const r=ordre(l,c).map(x=>x.nom);$('#mj-f').innerHTML=verdict(ok,ok?'Carrefour résolu.':'Résolu, mais pas du premier coup.',`Ordre possible : ${esc(r.join(', puis '))}.`,p.i===N-1?'Voir le résultat':'Carrefour suivant');suivant(()=>{p.i++;tour()})})};
+    const s=Z.querySelector('.mj-plan');s.onclick=e=>jouer(e.target.closest('.mj-v'));s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jouer(e.target.closest('.mj-v'))}}};tour();
+}
+
+/* ============ Quels feux allumer ? ============ */
+const PH=[
+ {n:.88,t:'Nuit, route de campagne sans éclairage. Personne en vue.',b:'r',w:'Personne à éblouir et pas d’éclairage public : feux de route.'},
+ {n:.88,face:1,t:'Nuit, route sans éclairage. Une voiture arrive en face.',b:'c',w:'On passe en croisement assez tôt pour ne pas éblouir celui qui vient en face.'},
+ {n:.88,suit:1,t:'Nuit. Tu suis une voiture à 30 m, sans la dépasser.',b:'c',w:'À moins de 50 m derrière un véhicule : feux de croisement, sauf pendant un dépassement.'},
+ {n:.6,lamp:1,t:'Nuit. L’éclairage public est continu, tu vois à plus de 100 m.',b:'c',w:'Éclairage continu et suffisant pour voir à environ 100 m : feux de croisement.'},
+ {n:.88,tram:1,t:'Nuit. Un tram arrive en face.',b:'c',w:'On n’éblouit pas non plus le conducteur d’un tram, d’un train ou d’un bateau.'},
+ {n:.12,br:.8,av:1,ar:1,t:'Journée, brouillard épais. Tu vois à 70 m.',b:'c',w:'Visibilité sous 100 m : le feu de brouillard arrière est obligatoire. Les feux avant sont permis.'},
+ {n:.1,br:.48,av:1,ar:0,t:'Journée, brouillard léger. Tu vois à 150 m.',b:'c',w:'Sous 200 m, on allume ses feux. Au-dessus de 100 m dans le brouillard, le feu arrière de brouillard est interdit.'},
+ {n:.3,pl:1,av:1,ar:1,t:'Forte pluie en plein jour. Tu ne vois plus à 200 m.',b:'c',w:'Forte pluie : feu de brouillard arrière obligatoire, feux de brouillard avant permis.'},
+ {n:.15,nei:1,br:.4,av:1,ar:1,t:'Il neige fort. Tu vois à 80 m.',b:'c',w:'Neige avec une visibilité sous 100 m : le feu de brouillard arrière est obligatoire.'},
+ {n:.86,sec:1,t:'Nuit claire. La voiture devant toi est à 40 m, l’air est sec.',suit:1,b:'c',w:'Sans brouillard, neige ni forte pluie, les feux de brouillard sont interdits. À moins de 50 m : croisement.'},
+ {n:0,t:'Plein jour, grand soleil. Tu vois très loin.',b:'',w:'De jour, avec une bonne visibilité, une voiture n’est pas obligée d’allumer ses feux de croisement.'}
+];
+function scenePh(q,x){
+  const f=x.b==='r',c=x.b==='c',al=(n,g)=>[...Array(n)].map((_,i)=>g(i)).join('');
+  const lum=x.b?`<path d="${f?'M200 262 60 118h280z':'M200 262 84 176h232z'}" fill="url(#ph)" opacity="${q.n>.4?.95:.35}"/>`:'';
+  return`<svg viewBox="0 0 400 270" class="mj-scene" role="img" aria-label="${esc(q.t)}"><defs><linearGradient id="ph" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6cf" stop-opacity=".75"/><stop offset="1" stop-color="#fff6cf" stop-opacity=".08"/></linearGradient></defs>
+  <rect width="400" height="270" fill="#8ec9f5"/>${q.n<.05?'<circle cx="330" cy="42" r="22" fill="#ffd84a"/>':''}<rect y="120" width="400" height="150" fill="#74a562"/><path d="M190 120h20l190 150H0z" fill="#4a515c"/><path d="M200 132v8M200 150v14M200 178v22M200 216v34" stroke="#fff" stroke-width="5"/><path d="M60 120l18-52 18 52zM318 120l16-44 16 44zM22 124l14-40 14 40z" fill="#3e6b3c"/>
+  <rect width="400" height="270" fill="#050b1c" opacity="${q.n}"/>${q.lamp?al(4,i=>{const k=1-i*.22;return`<g transform="translate(${330-i*32} ${174-i*14}) scale(${k})"><path d="M0 0V-92H-26" stroke="#9aa5b1" stroke-width="5" fill="none"/><path d="M-26-90-66 16H14z" fill="#ffe9a0" opacity=".3"/><circle cx="-26" cy="-90" r="6" fill="#fff3b8"/></g>`}):''}
+  ${lum}${x.av?'<path d="M200 264 40 222h320z" fill="#fff6cf" opacity=".5"/>':''}
+  ${q.face?`<g transform="translate(168 146)"><rect x="-17" y="-14" width="34" height="20" rx="5" fill="#59636f"/><circle cx="-11" cy="-3" r="${f?13:5}" fill="#fffbe0"/><circle cx="11" cy="-3" r="${f?13:5}" fill="#fffbe0"/></g>`:''}${q.tram?'<g transform="translate(160 128)"><rect x="-17" y="-34" width="34" height="56" rx="6" fill="#ffc20e"/><rect x="-12" y="-28" width="24" height="18" rx="3" fill="#d8ecff"/><circle cx="-9" cy="12" r="4" fill="#fff"/><circle cx="9" cy="12" r="4" fill="#fff"/></g>':''}
+  ${q.suit?'<g transform="translate(222 178)"><rect x="-32" y="-16" width="64" height="30" rx="8" fill="#7b8794"/><path d="M-22-16l7-17h30l7 17z" fill="#5b6672"/><rect x="-29" y="-8" width="13" height="8" rx="2" fill="#ff3b30"/><rect x="16" y="-8" width="13" height="8" rx="2" fill="#ff3b30"/></g>':''}
+  ${q.br?`<rect width="400" height="230" fill="#dfe6ec" opacity="${q.br}"/>`:''}${q.pl?`<g stroke="#d8e8f8" stroke-width="2" opacity=".75">${al(60,i=>`<path d="M${(i*67)%400} ${(i*41)%230}l-6 20"/>`)}</g>`:''}${q.nei?`<g fill="#fff">${al(70,i=>`<circle cx="${(i*59)%400}" cy="${(i*37)%232}" r="${2+i%3}"/>`)}</g>`:''}
+  <path d="M0 270V248q200-30 400 0v22z" fill="#0d1626"/>${x.ar?'<g transform="translate(200 256)"><circle r="8" fill="#ffae00"/><path d="M-20-4h9M-20 0h9M-20 4h9" stroke="#ffae00" stroke-width="2"/></g>':''}</svg>`}
+function phares(){
+  const l=[...sh(PH.filter(q=>q.av)).slice(0,3),...sh(PH.filter(q=>!q.av)).slice(0,5)],p=debut('phares',{l:sh(l),res:[]});
+  const B=[['c','Croisement'],['r','Route'],['av','Brouillard avant'],['ar','Brouillard arrière']];
+  const tour=()=>{if(!encours(p))return;if(p.i>=p.l.length)return fin(p,{score:p.ok,record:`${p.ok} sur ${p.l.length}`,etoiles:etoiles(p.ok,p.l.length),badge:p.ok===p.l.length?'ph':'',phrase:'Le repère : 200 m pour allumer, 100 m pour le brouillard arrière, 50 m derrière un véhicule.'});
+    const q=p.l[p.i],x={b:'',av:false,ar:false};
+    Z.innerHTML=tete(p,avance(p,p.l.length))+`<div id="mj-s2">${scenePh(q,x)}</div><p class="mj-q">${esc(q.t)}</p><div class="mj-feux" role="group" aria-label="Commande des feux">${B.map(([k,n])=>`<button data-f="${k}" aria-pressed="false"><i></i>${n}</button>`).join('')}</div><button class="btn y big" id="mj-ok">Valider mes feux</button><div id="mj-f"></div>`;haut();presser(p,10,'#mj-ok',()=>false);
+    let fini=false;Z.querySelector('.mj-feux').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||fini)return;const k=b.dataset.f;if(k==='c'||k==='r')x.b=x.b===k?'':k;else x[k]=!x[k];RECO.son('tic');Z.querySelectorAll('[data-f]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.f==='c'||y.dataset.f==='r'?x.b===y.dataset.f:x[y.dataset.f]));$('#mj-s2').innerHTML=scenePh(q,x)};
+    $('#mj-ok').onclick=e=>{if(fini)return;fini=true;e.target.remove();const er=[];
+      if(x.b!==q.b)er.push(q.b?`il fallait les feux de ${q.b==='c'?'croisement':'route'}`:'pas besoin de feux ici');if(x.ar&&!q.ar)er.push('le brouillard arrière est interdit ici');if(!x.ar&&q.ar)er.push('il manquait le brouillard arrière');if(x.av&&!q.av)er.push('le brouillard avant est interdit ici');
+      const ok=!er.length,h=er.join(', ');note(p,ok);$('#mj-f').innerHTML=verdict(ok,ok?'Bon éclairage.':h[0].toUpperCase()+h.slice(1)+'.',esc(q.w),'Suivant');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Dans l'ordre ============ */
+const SUITES=[
+ ['Du piston à la roue',['Piston','Bielle','Vilebrequin','Volant moteur','Embrayage','Boîte de vitesses','Arbre de transmission','Différentiel','Arbres de roues','Roue']],
+ ['Le turbo, des gaz jusqu’au moteur',['Gaz d’échappement','Turbine','Arbre commun','Compresseur','Intercooler','Cylindres']],
+ ['Les 4 temps du moteur',['Admission','Compression','Combustion-détente','Échappement']],
+ ['De la pédale au disque de frein',['Pédale de frein','Servofrein','Maître-cylindre','Liquide sous pression','Étrier','Plaquettes','Disque']],
+ ['Le liquide de refroidissement, moteur chaud',['Pompe à eau','Moteur','Thermostat','Radiateur']],
+ ['Le trajet de l’huile',['Carter','Pompe à huile','Filtre à huile','Pièces en mouvement']],
+ ['Qui commande en premier sur la route ?',['Injonctions des agents','Signaux lumineux','Signaux routiers','Règles de priorité']],
+ ['En cas d’accident avec blessés',['Protéger les lieux','Alerter le 112','Secourir']],
+ ['Tourner à gauche',['Rétroviseurs et angle mort','Clignotant gauche','Se placer à gauche','Ralentir','Céder le passage','Tourner en virage large']],
+ ['La ligne d’échappement',['Moteur','Catalyseur','Filtre à particules','Silencieux']]
+];
+function ordreJeu(){
+  const N=5,l=sh(SUITES).slice(0,N),p=debut('ordre',{res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} sur ${N} sans erreur`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'or':'',phrase:'Une suite compte quand tu la remets dans l’ordre sans te tromper.'});
+    const[t,s]=l[p.i];let k=0,faux=0;Z.innerHTML=tete(p,avance(p,N))+`<p class="mj-q">${esc(t)}</p><p class="muted">Touche les étapes dans l’ordre.</p><ol class="mj-suite">${s.map(()=>'<li></li>').join('')}</ol><div class="mj-mots">${sh(s).map(x=>`<button data-m="${esc(x)}">${esc(x)}</button>`).join('')}</div><div id="mj-f"></div>`;haut();
+    const c=Z.querySelectorAll('.mj-suite li');c[0].className='ici';
+    Z.querySelector('.mj-mots').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||k>=s.length)return;
+      if(b.dataset.m!==s[k]){faux++;if(faux===1)RECO.evt('faux');else RECO.son('ko');b.classList.add('non');setTimeout(()=>b.classList.remove('non'),450);if(faux>2)Z.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('aide',x.dataset.m===s[k]));return}
+      RECO.son('tic');b.disabled=true;b.classList.remove('aide');c[k].textContent=s[k];c[k].className='ok';k++;if(k<s.length){c[k].className='ici';return}
+      const ok=!faux;if(ok){p.ok++;RECO.evt('juste')}else p.faute++;p.res[p.i]=ok?1:0;$('#mj-f').innerHTML=verdict(ok,ok?'Sans erreur.':`${faux} erreur${faux>1?'s':''}.`,'Relis la suite une fois avant de continuer.','Suivant');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Témoins du tableau de bord ============ */
+const FAIRE=[['stop','Je m’arrête en sécurité'],['garage','Je roule calmement et je fais contrôler'],['info','Pas de panne : je fais le nécessaire']];
+function temoins(){
+  const N=8,l=sh(D.temoins).slice(0,N),p=debut('temoins',{l,res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'te':'',phrase:p.ok===N?'Tu connais ton tableau de bord.':'Un témoin compte quand le nom et la réaction sont justes. Relis-les dans Cours, Témoins.'});
+    const t=p.l[p.i],m=D.temoins.filter(x=>x!==t&&x.coul===t.coul),o=sh([t,...[...sh(m),...sh(D.temoins.filter(x=>x!==t&&!m.includes(x)))].slice(0,3)]);
+    Z.innerHTML=tete(p,avance(p,N))+`<div class="mj-pan"><img src="${TEMOINS.src(t)}" alt="Témoin à reconnaître"></div><p class="mj-q" id="mj-q">Que veut dire ce témoin ?</p><div class="mj-noms">${o.map((x,k)=>`<button class="opt" data-k="${k}">${esc(x.nom)}</button>`).join('')}</div><div id="mj-f"></div>`;haut();presser(p,12,'.mj-noms button',x=>isNaN(x.dataset.k)?t.act.includes(x.dataset.k):x.textContent===t.nom);
+    const z=Z.querySelector('.mj-noms'),bilan=(ok,titre)=>{note(p,ok);const b=Z.querySelector('.mj-pts');if(b)b.outerHTML=avance(p,N);$('#mj-f').innerHTML=verdict(ok,titre,`<b>${esc(t.nom)}.</b> ${esc(t.sens)} ${esc(t.faire)}`,p.i+1<N?'Suivant':'Voir le résultat');suivant(()=>{p.i++;tour()})};
+    let etape=0;z.onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled||!encours(p))return;const tous=[...z.querySelectorAll('[data-k]')];
+      if(etape===0){const ok=o[b.dataset.k]===t;etape=1;if(!ok){tous.forEach((x,k)=>{x.disabled=true;if(o[k]===t)x.classList.add('good')});b.classList.add('bad');return bilan(false,'Ce n’est pas ce témoin.')}
+        RECO.son('tic');$('#mj-q').innerHTML=`${esc(t.nom)}. Il s’allume pendant que tu roules : que fais-tu ?`;z.innerHTML=FAIRE.map(([k,x])=>`<button class="opt" data-k="${k}">${x}</button>`).join('');return}
+      const ok=t.act.includes(b.dataset.k);tous.forEach(x=>{x.disabled=true;if(t.act.includes(x.dataset.k))x.classList.add('good')});if(!ok)b.classList.add('bad');bilan(ok,ok?'Bonne réaction.':'Bon nom, mais pas la bonne réaction.')}};tour();
+}
+
+/* ---------- liste ---------- */
+const JX=[
+ ['priorites','Qui passe en premier ?','Carrefours toujours différents : tram, vélo, sirène, B1, B9…',priorites,n=>n+' sur 8'],
+ ['feux','Feux et agent','Feu, flèche ou bras tendu : tu passes ou tu t’arrêtes ?',feux,n=>n+' sur 10'],
+ ['temoins','Les témoins','Un témoin s’allume : que veut-il dire, et que fais-tu ?',temoins,n=>n+' sur 8'],
+ ['eclair','Panneaux éclair','Un maximum de panneaux en 60 secondes.',eclair,n=>n+' panneaux'],
+ ['tri','Le tri','Classe chaque panneau dans sa catégorie en 45 secondes.',tri,n=>n+' panneaux'],
+ ['phares','Quels feux allumer ?','Nuit, brouillard, pluie : règle ton éclairage.',phares,n=>n+' sur 8'],
+ ['paires','Les paires','Retrouve le panneau et son nom.',paires,n=>(40-n)+' essais'],
+ ['ordre','Dans l’ordre','Remets les pièces et les étapes à leur place.',ordreJeu,n=>n+' sur 5']
+];
+let demo=null;
+function image(id){
+  const y=JX.find(x=>x[0]===id);if(y&&y[5])return y[5]();
+  if(id==='priorites'){demo=demo||{l:[{a:0,d:2,k:'auto',c:'#e23b3b',nom:''},{a:1,d:2,k:'tram',c:'#ffc20e',nom:''},{a:3,d:3,k:'auto',c:'#2f7de0',nom:''}],c:{}};return plan(demo.l,demo.c).replace(/ (tabindex="0"|role="button")/g,'').replace('viewBox="0 0 400 400"','viewBox="0 70 400 260" aria-hidden="true"').replace('mj-plan','')}
+  if(id==='feux')return sceneFeu({f:'v',agent:'face',t:''}).replace('mj-scene','').replace('role="img"','aria-hidden="true"');
+  if(id==='phares')return scenePh(PH[1],{b:'c'}).replace('mj-scene','').replace('role="img"','aria-hidden="true"');
+  if(id==='temoins')return`<div class="mj-ap mj-bord">${['huile','moteur','temperature'].map(k=>`<img src="temoins/${k}.png" alt="">`).join('')}</div>`;
+  if(id==='ordre')return`<div class="mj-ap">${['Piston','Bielle','Vilebrequin'].map((x,i)=>`<b>${i+1}. ${x}</b>`).join('')}</div>`;
+  const c={eclair:['B1','C43','A51','D5'],tri:['A23','C1','F49'],paires:['B5','B9','E1']}[id],l=c.map(k=>D.signs.find(s=>s.code===k)).filter(Boolean);while(l.length<3)l.push(D.signs[l.length*20]);return`<div class="mj-ap">${l.map(s=>img(s,'')).join('')}</div>`}
+function liste(z){Z=z;P=null;clearInterval(minuteur);const e=RECO.E();
+  const d=estDur();
+  z.innerHTML=`<button class="interr" role="switch" aria-checked="${d}" id="mj-dur"><span><b>Mode difficile</b>Moins de temps pour répondre, 50 % d’XP en plus</span><i></i></button><div class="mj-liste">${JX.map(j=>`<button data-mj="${j[0]}"><div class="vue">${image(j[0]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div><b>${j[1]}</b><span>${j[2]}</span>${(k=>e.best[k]?`<small>Record : ${j[4](+e.best[k])}</small>`:'')(j[0]+(d&&DURS.includes(j[0])?'-d':''))}</button>`).join('')}</div>`;
+  z.onclick=ev=>{if(ev.target.closest('#mj-dur')){ev.stopPropagation();RECO.E().dur=!d;JEU.garder();return liste(z)}const b=ev.target.closest('[data-mj]');if(!b||!z.contains(b))return;ev.stopPropagation();lancer(z,b.dataset.mj)}}
+function lancer(z,id){const j=JX.find(x=>x[0]===id);if(!j){liste(z);haut();return}Z=z;if(!z.onclick)z.onclick=ev=>{const b=ev.target.closest('[data-mj]');if(b){ev.stopPropagation();lancer(z,b.dataset.mj)}};j[3]();haut()}
+const apercus=()=>JX.map(j=>({id:j[0],nom:j[1],txt:j[2],im:image(j[0]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}));
+/* ouvre un jeu depuis une autre rubrique */
+function ouvrir(id){JEU.aller('mini');go('game');lancer(document.getElementById('mj'),id)}
+const existe=id=>JX.some(j=>j[0]===id);
+const outils={debut,encours,tete,avance,note,verdict,suivant,chrono,presser,fin,haut,etoiles,sh,un,esc,get Z(){return Z}},ajouter=l=>JX.unshift(...l);
+return{liste,lancer,apercus,ouvrir,existe,outils,ajouter,enCours:()=>!!P,arreter(){P=null;clearInterval(minuteur)},_:{carrefour,ordre,bloqueur,cede,croise,FEUX,PH,SUITES,partie:()=>P,JX}};
+})();

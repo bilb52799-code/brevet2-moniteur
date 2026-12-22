@@ -1,0 +1,96 @@
+/* Atelier 3D : liste des maquettes, visionneuse, défi « Trouve la pièce ». */
+import {T,V,rendu,scene,vider} from './kit.js';
+import {OrbitControls} from './OrbitControls.js';
+import {MODELES as BASE} from './modeles.js';
+import {MODELES2} from './modeles2.js';
+import {MODELES3} from './modeles3.js';
+const MODELES=[...BASE,...MODELES2,...MODELES3];
+export {MODELES};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const melanger=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+/* recule la caméra juste assez pour voir toutes les pièces */
+export function cadrer(c,o,marge=1.04){
+  const b=new T.Box3(),q=V(0,0,0);o.maq.pieces.forEach(p=>b.expandByObject(p.g));marge*=o.serre||1;const m=b.getCenter(V(0,0,0)),d=V(...o.cam).sub(V(...o.cible)).normalize();
+  c.position.copy(m).add(d);c.lookAt(m);c.updateMatrixWorld();const inv=c.quaternion.clone().invert(),ty=Math.tan(c.fov*Math.PI/360),tx=ty*c.aspect;let l=0;
+  for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).sub(m).applyQuaternion(inv);l=Math.max(l,q.z+Math.abs(q.x)/tx,q.z+Math.abs(q.y)/ty)}
+  c.position.copy(m).addScaledVector(d,l*marge*.93);c.lookAt(m);c.updateProjectionMatrix();return{m,l:l*marge*.93};
+}
+
+/* ---------- liste ---------- */
+export function liste(el,ouvrir){
+  el.innerHTML=`<p class="muted">Tourne les maquettes avec le doigt ou la souris, ouvre-les, règle-les et provoque des pannes.</p><div class="m3-liste">${MODELES.map(m=>`<button class="m3-carte" data-m3="${m.id}"><img alt="" loading="lazy" src="trois/vignettes/${m.id}.jpg"><b>${esc(m.nom)}</b><span>${esc(m.accroche)}</span></button>`).join('')}</div>`;
+  el.querySelectorAll('[data-m3]').forEach(b=>b.onclick=()=>ouvrir(b.dataset.m3));
+}
+export const valeurs=o=>{const r={};o.reglages.forEach(x=>r[x.id]=x.val);return r};
+
+/* ---------- visionneuse ---------- */
+let VUE=null;
+export function fermer(){if(!VUE)return;const v=VUE;VUE=null;cancelAnimationFrame(v.raf);v.obs.disconnect();v.ctl.dispose();vider(v.s);v.r.domElement.remove()}
+export function ouvrir(el,id,{retour,cours,evt}){
+  fermer();const def=MODELES.find(m=>m.id===id);
+  el.innerHTML=`<div class="m3d"><div class="m3-tete"><button class="rond" id="m3r" aria-label="Retour aux maquettes"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(def.nom)}</h2></div>
+  <div class="m3-corps"><div class="m3-scene"><div class="m3-reperes"></div><div class="m3-aide">Glisse pour tourner, pince ou molette pour zoomer</div><div class="m3-consigne" hidden></div></div>
+  <div class="m3-cote"><div class="m3-etat" aria-live="off"><b></b><p></p><dl></dl></div><div class="m3-reglages"></div>
+  <div class="row"><button class="btn y grow" id="m3q">Défi : trouve la pièce</button><button class="btn ghost" id="m3n" aria-pressed="true">Numéros</button></div>
+  <div class="m3-fiche" hidden></div><ol class="m3-pieces"></ol>
+  <button class="btn ghost big" id="m3c">Lire le cours</button><p class="muted">Maquette simplifiée : les proportions et les chiffres servent à comprendre, pas à réparer.</p></div></div></div>`;
+  const q=s=>el.querySelector(s),zone=q('.m3-scene');
+  let r,o;try{r=rendu();o=def.creer()}catch(e){console.error(e);zone.innerHTML='<p style="padding:20px;color:#fff">La 3D ne fonctionne pas sur cet appareil. Mets à jour « Android System WebView » ou ton navigateur, puis réessaie. Les schémas restent disponibles.</p>';q('#m3r').onclick=retour;return}
+  const M=o.maq,s=scene(),cam=new T.PerspectiveCamera(36,1,.1,120),rg=valeurs(o);s.add(M.racine);
+  const sol=new T.GridHelper(26,26,0x4f9aa3,0x1f525c);sol.material.transparent=true;sol.material.opacity=.45;
+  const bas=new T.Box3().setFromObject(M.racine).min.y;sol.position.y=bas-.5;s.add(sol);
+  zone.prepend(r.domElement);r.domElement.setAttribute('aria-label','Maquette 3D : '+def.nom);r.domElement.style.touchAction='none';
+  const ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=3;ctl.maxDistance=60;
+  let pret=0;const dim=()=>{const w=zone.clientWidth,h=zone.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+    if(Math.abs(w/h-pret)>.05){const ouv0=M.pieces.map(p=>p.g.position.clone());M.ouvrir(0);const k=cadrer(cam,o);ctl.target.copy(k.m);M.pieces.forEach((p,i)=>p.g.position.copy(ouv0[i]));pret=w/h}};
+  const obs=new ResizeObserver(dim);obs.observe(zone);dim();
+
+  /* réglages */
+  const zr=q('.m3-reglages'),tous=[...o.reglages,{type:'glis',id:'_ouvre',nom:'Ouvrir la maquette',val:0,min:'Assemblée',max:'Éclatée'}];rg._ouvre=0;
+  zr.innerHTML=tous.map(x=>x.type==='glis'?`<label class="m3-g"><span>${esc(x.nom)}</span><input type="range" min="0" max="100" value="${x.val}" data-r="${x.id}"><small><i>${esc(x.min)}</i><i>${esc(x.max)}</i></small></label>`:x.type==='choix'?`<div class="m3-c" role="group" aria-label="${esc(x.nom)}"><span>${esc(x.nom)}</span><div>${x.opts.map(([v,t],i)=>`<button data-r="${x.id}" data-v="${v}" aria-pressed="${!i}">${esc(t)}</button>`).join('')}</div></div>`:`<button class="btn ghost" data-r="${x.id}">${esc(x.nom)}</button>`).join('');
+  zr.oninput=e=>{const i=e.target.dataset.r;if(i){rg[i]=+e.target.value;rg._touche=i}};
+  zr.onclick=e=>{const b=e.target.closest('button[data-r]');if(!b)return;if(b.dataset.v!=null){rg[b.dataset.r]=b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}else rg[b.dataset.r]=true};
+  const vifs=tous.filter(x=>x.vif).map(x=>zr.querySelector(`[data-r="${x.id}"]`));
+
+  /* pièces et repères */
+  const fiche=q('.m3-fiche'),ol=q('.m3-pieces'),zp=q('.m3-reperes');let choisie=null,nums=true,defi=null;
+  ol.innerHTML=M.pieces.map((p,i)=>`<li><button data-p="${i}"><i>${p.n}</i>${esc(p.nom)}</button></li>`).join('');
+  zp.innerHTML=M.pieces.map((p,i)=>`<button data-p="${i}" tabindex="-1" aria-label="${esc(p.nom)}">${p.n}</button>`).join('');
+  const choisir=p=>{choisie=p===choisie?null:p;M.allumer(choisie);fiche.hidden=!choisie;if(choisie)fiche.innerHTML=`<b>${choisie.n}. ${esc(choisie.nom)}</b><p>${esc(choisie.role)}</p>`;
+    [ol,zp].forEach(z=>z.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',M.pieces[b.dataset.p]===choisie)))};
+  [ol,zp].forEach(z=>z.onclick=e=>{const b=e.target.closest('[data-p]');if(b&&!defi)choisir(M.pieces[b.dataset.p])});
+  const montrer=()=>{zp.hidden=!nums||!!defi};q('#m3n').onclick=e=>{nums=!nums;e.target.setAttribute('aria-pressed',nums);montrer()};
+
+  /* toucher une pièce dans la scène */
+  const ray=new T.Raycaster(),pt=new T.Vector2();let bx=0,by=0;
+  const vise=e=>{const b=r.domElement.getBoundingClientRect();pt.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(pt,cam);
+    const l=[];l.plein=null;ray.intersectObjects(M.pieces.map(p=>p.g),true).forEach(h=>{let x=h.object;while(x&&!x.userData.piece)x=x.parent;const p=x&&x.userData.piece;if(!p)return;if(!l.includes(p))l.push(p);if(!l.plein&&!h.object.material.transparent)l.plein=p});return l};
+  r.domElement.onpointerdown=e=>{bx=e.clientX;by=e.clientY;q('.m3-aide').hidden=true};
+  r.domElement.onpointerup=e=>{if(Math.hypot(e.clientX-bx,e.clientY-by)>7)return;const l=vise(e);if(!l.length)return;const plein=l.plein||l[0];defi?repondre(l,plein):choisir(plein)};
+
+  /* défi */
+  const cons=q('.m3-consigne'),etape=()=>{const d=defi;if(d.i>=d.l.length){const parfait=d.ok===d.l.length;evt('quiz3d',{id,ok:d.ok,total:d.l.length,parfait});cons.innerHTML=`<b>${d.ok} sur ${d.l.length}</b> ${parfait?'Sans faute !':'Recommence pour tout trouver.'} <button data-d="fin">Fermer</button>`;defi={fini:true};return}
+      cons.innerHTML=`<small>${d.i+1} / ${d.l.length}</small> Touche : <b>${esc(d.l[d.i].nom)}</b> <button data-d="fin" aria-label="Arrêter le défi">✕</button>`};
+  const repondre=(l,plein)=>{const d=defi;if(d.fini||d.att)return;const c=d.l[d.i],ok=plein===c||l[0]===c;d.att=true;if(ok)d.ok++;evt(ok?'juste':'faux');
+      M.allumer(c);cons.innerHTML=ok?`<b class="bon">Oui.</b> ${esc(c.role)}`:`<b class="rate">Non, ça c’est : ${esc(plein.nom)}.</b> La bonne pièce est allumée en orange.`;
+      setTimeout(()=>{if(VUE!==moi||defi!==d)return;M.allumer(null);d.att=false;d.i++;etape()},ok?1700:2600)};
+  const fin=()=>{defi=null;cons.hidden=true;M.allumer(null);montrer()};
+  cons.onclick=e=>{if(e.target.dataset.d==='fin')fin()};
+  q('#m3q').onclick=()=>{if(choisie)choisir(choisie);defi={l:melanger(M.pieces).slice(0,6),i:0,ok:0};cons.hidden=false;montrer();etape();zone.scrollIntoView({block:'nearest'})};
+  q('#m3r').onclick=()=>{fermer();retour()};q('#m3c').onclick=()=>{fermer();cours(def.cours)};
+
+  /* boucle */
+  const te=q('.m3-etat b'),tx=q('.m3-etat p'),dl=q('.m3-etat dl'),et=q('.m3-etat'),bt=[...zp.children],pv=V(0,0,0);let last=performance.now(),k=0,ouv=0,zoom=1;
+  const moi=VUE={r,s,ctl,obs,raf:0,M,rg,cam,o};
+  const cadre=now=>{
+    if(VUE!==moi)return;if(!zone.isConnected){fermer();return}
+    moi.raf=requestAnimationFrame(cadre);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+    const e=o.pas(dt,rg);ouv+=(rg._ouvre/100-ouv)*Math.min(1,dt*8);M.ouvrir(ouv);const zo=1+(o.recul??.5)*ouv;if(zo!==zoom){cam.position.sub(ctl.target).multiplyScalar(zo/zoom).add(ctl.target);zoom=zo}ctl.update();r.render(s,cam);
+    if(k++%6===0){if(te.textContent!==e.titre)te.textContent=e.titre;if(tx.textContent!==e.texte)tx.textContent=e.texte;et.classList.toggle('alerte',!!e.alerte);
+      const h=e.mesures.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');if(dl._h!==h)dl.innerHTML=dl._h=h;vifs.forEach(v=>{if(document.activeElement!==v||rg.vit)v.value=rg[v.dataset.r]})}
+    if(!zp.hidden){const w=zone.clientWidth,h=zone.clientHeight;M.pieces.forEach((p,i)=>{pv.copy(p.repere);if(p.suitY!=null)pv.y+=p.suitY;pv.add(p.g.position).project(cam);bt[i].style.transform=`translate(${((pv.x+1)/2*w).toFixed(1)}px,${((1-pv.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`})}
+  };
+  moi.raf=requestAnimationFrame(cadre);evt('maquette',{id});
+}
+/* pour les tests */
+export const vue=()=>VUE;

@@ -1,0 +1,178 @@
+[
+{
+"code": "1",
+"title": "Déchéance, retrait de permis, interdiction temporaire, immobilisation",
+"part": "A",
+"priority": 1,
+"series": 12,
+"essentiel": "La phrase clé de tout ce thème : **« le juge déchoit, le procureur retire, la police interdit »**. Si tu sais dire qui décide, pour combien de temps et comment on récupère son permis, tu réponds à presque toutes les questions."
+},
+{
+"code": "2",
+"title": "Alcool et alcoolémie",
+"part": "A",
+"priority": 1,
+"series": 10,
+"essentiel": "Trois chiffres à connaître par cœur, avec leur équivalent dans le sang : **0,09 mg/l = 0,2 g/l**, **0,22 mg/l = 0,5 g/l**, **0,35 mg/l = 0,8 g/l**. Le reste découle de ces paliers."
+},
+{
+"code": "3",
+"title": "Priorités, carrefours, tourner à gauche, feux lumineux",
+"part": "A",
+"priority": 1,
+"series": 10,
+"essentiel": "L'ordre à retenir : **agent qualifié > feux > signaux routiers > règles de priorité**. Et la règle de base en Belgique reste la **priorité de droite**."
+},
+{
+"code": "4",
+"title": "Stationnement et arrêt",
+"part": "A",
+"priority": 1,
+"series": 8,
+"essentiel": "Deux articles à bien distinguer : **art. 24 **(arrêt ET stationnement interdits, signal E3) et **art. 25 ** (seul le stationnement est interdit, signal E1). Moyen mnémotechnique de l'article 24 : **5 – 5 – 5 – 20**."
+},
+{
+"code": "5",
+"title": "Vitesses, allure du pas, intervalles et distances",
+"part": "A",
+"priority": 1,
+"series": 8,
+"essentiel": "Les vitesses de zones se retiennent par groupes : **au pas **(zone piétonne, rue réservée au jeu, rue scolaire), **20 km/h **(zone résidentielle et de rencontre), **30 km/h **(zone 30, abords d'école, chemins réservés, zone cyclable, dispositifs surélevés)."
+},
+{
+"code": "6",
+"title": "Drogues, détection de substances, prélèvement sanguin",
+"part": "A",
+"priority": 2,
+"series": 6,
+"essentiel": "La procédure drogue se fait en **3 étapes **: **check-list **(signes extérieurs) → **test salivaire ** (dépistage) → **analyse salivaire **ou **prise de sang **(preuve). Les mêmes personnes que pour l'alcool peuvent être contrôlées."
+},
+{
+"code": "7",
+"title": "Signalisation, signaux et marques routières",
+"part": "A",
+"priority": 2,
+"series": 6,
+"essentiel": "Pour reconnaître un signal, commence par sa **catégorie **(forme et couleur) : **A **danger (triangle), **B **priorité, **C **interdiction (rond à bord rouge), **D **obligation (rond bleu), **E **arrêt et stationnement, **F **indication (carré ou rectangle)."
+},
+{
+"code": "8",
+"title": "Dépassement",
+"part": "A",
+"priority": 2,
+"series": 6,
+"essentiel": "Les **7 cas **de l'article 17.2 se retiennent avec : **Passage à niveau – Carrefour – Côte / virage – Double dépassement – Passage piétons – Pluie (camions) – Plateau**."
+},
+{
+"code": "9",
+"title": "Feux et éclairage",
+"part": "A",
+"priority": 2,
+"series": 5,
+"essentiel": "Les chiffres à retenir : **200 – 100 – 50**. **200 m **: on allume les feux quand on ne voit plus distinctement à 200 m. **100 m **: sous un éclairage public suffisant pour voir à 100 m, on éteint les feux de route. **50 m **: derrière un véhicule à moins de 50 m, on passe en feux de croisement."
+},
+{
+"code": "10",
+"title": "Piétons, cyclistes, enfants, ceinture",
+"part": "A",
+"priority": 2,
+"series": 6,
+"essentiel": "Retiens **« 135 cm ou 18 ans » **pour les sièges enfants, et les **5 dispensés **de ceinture."
+},
+{
+"code": "11",
+"title": "Autoroute, routes pour automobiles, bandes et voies spéciales",
+"part": "A",
+"priority": 2,
+"series": 6,
+"essentiel": "Autoroute : **F5 → F7**, 70 à 120 km/h. Route pour automobiles : **F9 → F11**, pas de vitesse minimale, mais **mêmes interdictions **que l'autoroute (demi-tour, marche arrière, arrêt, stationnement)."
+},
+{
+"code": "12",
+"title": "Accident, agents qualifiés, délit de fuite",
+"part": "A",
+"priority": 3,
+"series": 3,
+"essentiel": "Après un accident : **Protéger → Alerter → Secourir**. Et ne jamais partir avant que les constatations utiles aient pu être faites."
+},
+{
+"code": "13",
+"title": "Véhicules, remorquage, définitions et divers",
+"part": "A",
+"priority": 3,
+"series": 3,
+"essentiel": "Questions plus rares, souvent des **définitions **de l'article 2. Retiens surtout : engin de déplacement (25 km/h), place, rue scolaire, et le champ d'application du code."
+},
+{
+"code": "M1",
+"title": "Angles de géométrie du train roulant",
+"part": "B",
+"priority": 1,
+"series": 7,
+"essentiel": "Les **3 angles **: **parallélisme **(vu de dessus), **carrossage **(vu de face), **chasse **(vu de côté). Un dérèglement se voit surtout à l'**usure des pneus **et à une voiture qui **tire d'un côté**."
+},
+{
+"code": "M2",
+"title": "Freinage, ABS, frein moteur, ESP",
+"part": "B",
+"priority": 1,
+"series": 8,
+"essentiel": "Distance d'arrêt = **distance de réaction + distance de freinage**. La distance de freinage augmente avec le **carré de la vitesse **: vitesse × 2 = distance × 4."
+},
+{
+"code": "M3",
+"title": "Dépollution : catalyseur, AdBlue, FAP, vanne EGR, ligne d'échappement",
+"part": "B",
+"priority": 1,
+"series": 7,
+"essentiel": "Qui traite quoi : **catalyseur **→ CO, HC (et NOx sur essence) ; **EGR **et **AdBlue (SCR) **→ **NOx **; **FAP **→ **particules **(suies)."
+},
+{
+"code": "M4",
+"title": "Pneus : marquage, usure, aquaplaning",
+"part": "B",
+"priority": 2,
+"series": 6,
+"essentiel": "Lecture d'un pneu, toujours dans cet ordre : **largeur / série R diamètre indice de charge + indice de vitesse**. Exemple : 205/55 R16 91V."
+},
+{
+"code": "M5",
+"title": "Suspension, direction, essieu",
+"part": "B",
+"priority": 2,
+"series": 5,
+"essentiel": "Suspension : le **ressort **absorbe, l'**amortisseur **freine les rebonds. Direction : **volant → colonne → crémaillère → biellettes → roues**."
+},
+{
+"code": "M6",
+"title": "Transmission et moteur : embrayage, différentiel, démarreur, distribution",
+"part": "B",
+"priority": 2,
+"series": 6,
+"essentiel": "La **chaîne cinématique **: **piston → bielle → vilebrequin → volant moteur → embrayage → boîte de vitesses → (arbre de transmission) → différentiel → arbres de roue → roues**."
+},
+{
+"code": "M7",
+"title": "Électricité : batterie, fusibles, témoins, phares",
+"part": "B",
+"priority": 2,
+"series": 5,
+"essentiel": "Couleur des voyants : **rouge = s'arrêter**, **orange = faire contrôler**, **vert/bleu = information**."
+},
+{
+"code": "M8",
+"title": "Refroidissement et huile",
+"part": "B",
+"priority": 3,
+"series": 3,
+"essentiel": "Le moteur travaille idéalement vers **90 °C**. Le **thermostat **permet d'y arriver vite, puis de s'y maintenir."
+},
+{
+"code": "M9",
+"title": "Vérifications du véhicule et sécurité",
+"part": "B",
+"priority": 3,
+"series": 3,
+"essentiel": "Le réflexe à transmettre aux élèves : **faire le tour du véhicule **avant de partir."
+}
+]

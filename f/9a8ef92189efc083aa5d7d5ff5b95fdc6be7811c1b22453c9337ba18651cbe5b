@@ -1,0 +1,30 @@
+/* Témoins du tableau de bord (liste et fiches), images des questions, crédits des images. */
+const TEMOINS=(()=>{
+const h=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const src=t=>`temoins/${h(t.id)}.png`;
+const G=[['rouge','Rouge : agis tout de suite'],['orange','Orange : fais contrôler ou fais attention'],['vert','Vert ou bleu : des feux sont allumés']];
+const groupe=t=>t.coul==='bleu'?'vert':t.coul.split(' ')[0];
+const carte=t=>`<button class="sign tm" data-tm="${h(t.id)}"><img src="${src(t)}" alt="" loading="lazy"><b>${h(t.nom)}</b></button>`;
+function brancher(z){z.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>fiche(b.dataset.tm))}
+function liste(z){
+  z.innerHTML=`<p class="muted">Touche un témoin pour savoir ce qu’il veut dire et quoi faire.</p><button class="btn y big" id="tmj">Jouer avec les témoins</button>`+G.map(([k,t])=>`<h3>${t}</h3><div class="grid">${D.temoins.filter(x=>groupe(x)===k).map(carte).join('')}</div>`).join('');
+  brancher(z);z.querySelector('#tmj').onclick=()=>{MINI.ouvrir('temoins')};
+}
+function fiche(id){
+  const l=D.temoins,i=l.findIndex(x=>x.id===id),t=l[i];
+  const d=modal(`<h3 style="margin-top:0">${h(t.nom)}</h3><div class="tm-gros"><img src="${src(t)}" alt="Témoin ${h(t.coul)}"></div><p>${h(t.sens)}</p><div class="ret"><small>Que faire</small>${h(t.faire)}</div><div class="row" style="margin-top:12px"><button class="btn ghost grow" data-tv="-1">Précédent</button><button class="btn ghost grow" data-tv="1">Suivant</button></div>`);
+  d.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{const s=b.dataset.tv;fiche(l[(i+ +s+l.length)%l.length].id);const n=document.querySelector(`#modal [data-tv="${s}"]`);if(n)n.focus()});
+}
+const chercher=has=>D.temoins.filter(t=>has(norm('temoin voyant '+t.nom+' '+t.sens+' '+t.faire)));
+
+/* image montrée avec la question : elle ne donne pas les noms */
+const avant=q=>q.av?`<figure class="q-im${q.av.petit?' petit':''}"><div ${q.av.r?`style="aspect-ratio:${h(q.av.r)}"`:''}><img src="${h(q.av.f)}" alt="Image de la question"></div><figcaption>${h(q.av.t)}</figcaption></figure>`:'';
+/* images montrées avec la réponse */
+const apres=q=>{const l=(q.ap||[]).map(k=>D.schemas.find(s=>s.id===k)).filter(Boolean);return l.length?`<div class="q-ap n${Math.min(l.length,2)}">${l.map(s=>`<button class="sign" data-si="${h(s.id)}"><img src="schemas/${h(s.file)}" alt="" loading="lazy"><b>${h(s.titre)}</b></button>`).join('')}</div>`:''};
+
+async function credits(){
+  let c;try{c=await(await fetch('data/credits.json')).json()}catch(_){return}
+  modal(`<h3 style="margin-top:0">Crédits des images</h3><p class="muted">Ces images viennent de Wikimedia Commons. Merci à leurs auteurs.</p><dl class="cred">${c.images.map(x=>`<dt>${h(x.quoi)}</dt><dd>${h(x.auteur)}, ${h(x.lic)}<br>${h(x.mod)}${x.url.map(u=>`<br><small>${h(u)}</small>`).join('')}</dd>`).join('')}</dl><h4>Licences</h4><dl class="cred">${c.licences.map(([a,b])=>`<dt>${h(a)}</dt><dd><small>${h(b)}</small></dd>`).join('')}</dl>`);
+}
+return{liste,fiche,brancher,carte,chercher,avant,apres,credits,src};
+})();

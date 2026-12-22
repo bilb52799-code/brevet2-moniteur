@@ -1,0 +1,201 @@
+/* Suite des maquettes : boîte de vitesses, alternateur, direction. Même format que modeles.js. */
+import {T,V,MAT,mat,verre,cyl,boite,boule,tore,tour,bague,tuyau,courbe,surface,engrenage,Fluide,Maquette,borne,doux,fr,melange} from './kit.js';
+import {glis,choix,bouton} from './modeles.js';
+const PI=Math.PI;
+
+/* Angle de la roue B pour que ses dents s'emboîtent dans celles de A (axes parallèles à x).
+   psi : direction de A vers B dans le plan (y,z). */
+const engrene=(NA,tA,NB,psi)=>(PI-NA*(PI+tA-psi))/NB+psi;
+
+/* ============ Boîte de vitesses ============ */
+function boiteVitesses(){
+  const M=new Maquette(),yP=1,yS=-1,ray=n=>n/28; // 56 dents par couple, entraxe 2
+  const X=[0,-2.2,-1.1,-.3,.8,1.6,2.7],NP=[0,12,18,24,28,31,12],NS=[0,44,38,32,28,25,38],XM=[-1.65,.25,2.15];
+  const RAP=[0,44/12,38/18,32/24,1,25/31,-38/12],MAN=[[0,0],[0,-1],[0,1],[1,-1],[1,1],[2,-1],[2,1]];
+  const pignon=(g,n,x,m,marque)=>{const k=engrenage(g,ray(n)+.045,ray(n)+.045,.3,n,.1,m,{axe:'x',pos:[x,0,0]});if(marque)boite(g,.34,ray(n)*.75,.07,marque,{pos:[x,-ray(n)*.5,0]});return k};
+  const gP=M.piece('Arbre primaire','Entraîné par le disque d’embrayage. Ses pignons sont fixes : ils tournent toujours avec lui.',[0,1.7,0],[-3.3,1.1,.2]);
+  const kP=new T.Group();kP.position.y=yP;gP.add(kP);cyl(kP,.2,6.6,MAT.acier(),{axe:'x',pos:[-.35,0,0]});engrenage(kP,.22,.22,.6,12,.05,MAT.acier(),{axe:'x',pos:[-3.4,0,0]});
+  const pP=X.map((x,i)=>i?pignon(kP,NP[i],x,mat(0xc3ccd6,.9,.32)):null);
+  const gS=M.piece('Arbre secondaire','Envoie le mouvement vers le différentiel et les roues. Il tourne à la vitesse du rapport choisi.',[0,-2.3,0],[3.9,-.7,.3]);
+  const kS=new T.Group();kS.position.y=yS;gS.add(kS);cyl(kS,.2,6.6,MAT.acier(),{axe:'x',pos:[.75,0,0]});cyl(kS,.62,.18,MAT.fonte(),{axe:'x',pos:[4,0,0]});boite(kS,.2,1.1,.12,MAT.jaune(),{pos:[4.02,0,0]});
+  const gF=M.piece('Pignons fous','Toujours en prise avec ceux du primaire. Ils tournent librement sur leur arbre, sauf celui que le synchroniseur bloque.',[0,0,0],[-2.2,-1.9,1.1]);
+  const pS=X.map((x,i)=>{if(!i)return null;const k=new T.Group();k.position.y=yS;gF.add(k);const q=pignon(k,NS[i],x,mat(0x8f9cab,.85,.4),MAT.jaune()),[s,d]=MAN[i];cyl(k,.52,.12,MAT.laiton(),{axe:'x',pos:[x-d*.21,0,0]});return{k,q}});
+  const gY=M.piece('Synchroniseurs','Ils égalisent les vitesses, puis bloquent un pignon sur l’arbre. C’est ce qui évite le craquement.',[0,0,2.6],[.25,-.45,.7]);
+  const man=XM.map(x=>{const k=new T.Group();k.position.set(x,yS,0);gY.add(k);cyl(k,.44,.16,MAT.fonte(),{axe:'x'});const c=new T.Group();k.add(c);engrenage(c,.66,.66,.24,30,.05,MAT.cuivre(),{axe:'x'});return{k,c}});
+  const yI=.6803,zI=.9474,gI=M.piece('Pignon inverseur','Un pignon de plus entre les deux arbres : la sortie tourne dans l’autre sens, c’est la marche arrière.',[1.2,.9,1.7],[2.7,1.1,1.5]);
+  const kI=new T.Group();kI.position.set(2.7,yI,zI);gI.add(kI);const pI=engrenage(kI,ray(16)+.045,ray(16)+.045,.3,16,.1,mat(0xc3ccd6,.9,.32),{axe:'x'});cyl(kI,.12,.9,MAT.acier(),{axe:'x'});boite(kI,.34,.42,.07,MAT.jaune(),{pos:[0,-.28,0]});
+  const gL=M.piece('Levier et fourchettes','Le levier pousse une fourchette, qui déplace le synchroniseur. Ne garde pas la main dessus en roulant.',[0,.9,-1.9],[1.2,3.9,-.6]);
+  cyl(gL,.07,5.6,MAT.acier(),{axe:'x',pos:[.25,yS,-1.95]});tuyau(gL,[[1.2,2.5,-.6],[1.2,2.3,-1.6],[1.2,1,-1.95],[1.2,yS,-1.95]],.07,MAT.acier());boule(gL,.2,MAT.sombre(),{pos:[1.2,2.5,-.6]});
+  const lev=new T.Group();lev.position.set(1.2,2.5,-.6);gL.add(lev);cyl(lev,.06,1.3,MAT.acier(),{pos:[0,.65,0]});boule(lev,.22,MAT.caoutchouc(),{pos:[0,1.4,0]});
+  const fou=XM.map(x=>{const k=new T.Group();k.position.set(x,yS,0);gL.add(k);tore(k,.72,.06,MAT.bleu(),{axe:'x',arc:PI});boite(k,.12,.14,1.25,MAT.bleu(),{pos:[0,0,-1.33]});return k});
+  const gC=M.piece('Carter et roulements','Porte les arbres et contient l’huile qui graisse les pignons.',[0,-.4,-3.6],[-2.75,-2.3,1.6],{transparent:true});
+  const mv=verre(0xa9c1dc,.13);[-2.75,3.25].forEach(x=>{boite(gC,.08,5.4,4.1,mv,{pos:[x,-.25,-.15]});[yP,yS].forEach(y=>bague(gC,.2,.42,.2,MAT.laiton(),{axe:'x',pos:[x,y,0]}))});boite(gC,6.1,.08,4.1,mv,{pos:[.25,-2.95,-.15]});boite(gC,6.1,5.4,.06,mv,{pos:[.25,-.25,-2.25]});
+  M.fini();
+  const mP=pP.map(p=>p&&p.children[0].material),mS=pS.map(p=>p&&p.q.children[0].material),mI=pI.children[0].material;
+  const psi1=Math.atan2(zI,yI-yP),psi2=Math.atan2(-zI,yS-yI);
+  let cur=0,but=0,enc=0,sync=0,tp=0,ts=0,wp=.5,ws=0,t=0;
+  const NOM=['Point mort','1re','2e','3e','4e','5e','Marche arrière'];
+  const DIT=[
+    ['Point mort : rien n’est bloqué','Les pignons tournent tous, mais ceux du bas tournent dans le vide. Le moteur n’entraîne pas les roues.'],
+    ['1re : beaucoup de force, peu de vitesse','Un petit pignon entraîne un grand : la sortie tourne moins vite, mais avec plus de force. C’est le rapport du démarrage et des fortes côtes.'],
+    ['2e : encore de la force','La sortie tourne environ deux fois moins vite que le moteur. En descente, rétrograder renforce le frein moteur.'],
+    ['3e : l’équilibre','Les deux pignons se rapprochent en taille : un peu moins de force, un peu plus de vitesse.'],
+    ['4e : prise presque directe','Deux pignons de même taille : la sortie tourne à la vitesse du moteur.'],
+    ['5e : vitesse et économie','Un grand pignon entraîne un petit : la sortie tourne plus vite que le moteur. Il reste moins de force pour accélérer.'],
+    ['Marche arrière : le sens est inversé','Le mouvement passe par le pignon inverseur : la sortie tourne dans l’autre sens.']];
+  return{maq:M,cam:[4.2,3.6,9],cible:[.3,0,0],
+    reglages:[choix('rap','Rapport',[['0','Point mort'],['1','1re'],['2','2e'],['3','3e'],['4','4e'],['5','5e'],['6','Arrière']]),glis('gaz','Régime du moteur',40,'Ralenti','Haut'),choix('emb','Embrayage au passage',[['oui','Enfoncé à fond'],['non','Pas assez enfoncé']])],
+    pas(dt,r){
+      t+=dt;but=+r.rap;const we=.5+2.7*r.gaz/100;let etat='';
+      if(cur!==but){
+        if(enc>0){enc=Math.max(0,enc-dt/.35);etat='sortie';if(!enc){cur=0;sync=0}}
+        else cur=0;
+        if(!enc&&but){
+          const cible=ws*RAP[but];
+          if(ws*RAP[but]<0&&Math.abs(ws)>.02){ws-=Math.sign(ws)*Math.min(Math.abs(ws),dt*.9);etat='arret';wp+=(we-wp)*Math.min(1,dt*3)}
+          else if(r.emb==='non'){etat='craque';wp+=(we-wp)*Math.min(1,dt*4)}
+          else{etat='synchro';wp+=(cible-wp)*Math.min(1,dt*5);sync+=dt;if(sync>.8&&Math.abs(wp-cible)<.05){cur=but;sync=0}}
+        }
+      }else if(cur){
+        if(enc<1){enc=Math.min(1,enc+dt/.35);etat='synchro'}else ws+=(we/RAP[cur]-ws)*Math.min(1,dt*1.2);
+        wp=ws*RAP[cur];
+      }else{wp+=(we-wp)*Math.min(1,dt*4);ws+=-ws*Math.min(1,dt*.5)}
+      tp+=wp*dt;ts-=ws*dt;kP.rotation.x=tp;kS.rotation.x=ts;
+      for(let i=1;i<6;i++)pS[i].k.rotation.x=engrene(NP[i],tp,NS[i],PI);
+      const ti=engrene(12,tp,16,psi1);kI.rotation.x=ti;pS[6].k.rotation.x=engrene(16,ti,38,psi2);
+      const vise=cur||but,[sm,sd]=MAN[vise],av=etat==='craque'?.32+.1*Math.sin(t*70):enc;
+      man.forEach((m,i)=>{const d=i===sm&&vise?sd*.2*av:0;m.k.rotation.x=ts;m.c.position.x=d;fou[i].position.x=XM[i]+d});
+      lev.rotation.z=vise?-(sm-1)*.22:0;lev.rotation.x=vise?sd*.3*av:0;
+      for(let i=1;i<7;i++){const on=cur===i&&enc>.9;mP[i].color.setHex(on?0xff9d2e:0xc3ccd6);mS[i].color.setHex(on?0xff9d2e:0x8f9cab)}mI.color.setHex(cur===6&&enc>.9?0xff9d2e:0xc3ccd6);
+      const tr=w=>fr(Math.round(Math.abs(w)*140)*10)+' tr/min';let ti2=DIT[cur];
+      if(etat==='craque')ti2=['Craquement : l’embrayage n’est pas assez enfoncé','Le moteur entraîne encore l’arbre primaire : le synchroniseur ne peut pas égaliser les vitesses. Enfonce la pédale à fond. Un synchro usé craque aussi.'];
+      else if(etat==='arret')ti2=['On s’arrête avant de changer de sens','La marche arrière s’engage à l’arrêt complet.'];
+      else if(etat)ti2=[but?`Passage : ${NOM[but].toLowerCase()}`:'Retour au point mort',but?'Embrayage enfoncé, le synchroniseur met le pignon et l’arbre à la même vitesse, puis les verrouille.':'Le synchroniseur libère le pignon.'];
+      return{alerte:etat==='craque',titre:ti2[0],texte:ti2[1],mesures:[['Arbre primaire',tr(wp)],['Arbre secondaire',tr(ws)],['Force à la sortie',cur&&enc>.9?'× '+fr(Math.abs(RAP[cur]),1):'aucune']]};
+    }};
+}
+
+/* ============ Alternateur ============ */
+/* contour d'une courroie autour de cercles [y, z, rayon] */
+function sangle(cercles){
+  const l=[];cercles.forEach(([y,z,r])=>{for(let i=0;i<60;i++)l.push([y+Math.cos(i/30*PI)*r,z+Math.sin(i/30*PI)*r])});l.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),demi=q=>{const h=[];q.forEach(p=>{while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)});h.pop();return h};
+  const e=[...demi(l),...demi(l.slice().reverse())],c=new T.CurvePath();e.forEach((p,i)=>{const q=e[(i+1)%e.length];c.add(new T.LineCurve3(V(0,p[0],p[1]),V(0,q[0],q[1])))});return c;
+}
+function alternateur(){
+  const M=new Maquette(),xp=-2.55,rA=.55,rV=1.15,yV=-3;
+  const gP=M.piece('Poulies et courroie d’accessoires','Le vilebrequin (en bas) entraîne l’alternateur par la courroie.',[-1.6,0,0],[-2.55,-1.4,.9]);
+  const poulie=(r)=>{const k=new T.Group();gP.add(k);const p=[[0,-.2],[r+.06,-.2],[r+.06,-.15]];for(let i=0;i<5;i++)p.push([r-.05,-.12+i*.06],[r,-.09+i*.06]);p.push([r+.06,.17],[r+.06,.2],[0,.2]);tour(k,p,MAT.fonte(),{axe:'x'});boite(k,.44,r*1.5,.12,MAT.jaune());return k};
+  const pa=poulie(rA);pa.position.set(xp,0,0);const pv=poulie(rV);pv.position.set(xp,yV,0);cyl(pv,.28,.9,MAT.acier(),{axe:'x',pos:[.4,0,0]});
+  const cb=sangle([[0,0,rA+.03],[yV,0,rV+.03]]),lon=cb.getLength(),pc=cb.getSpacedPoints(160),an=pc.map((p,i)=>{const a=pc[(i+159)%160],b=pc[(i+1)%160],t=b.clone().sub(a).normalize(),n=V(0,t.z,-t.y).multiplyScalar(.035);return[[-.15,1],[.15,1],[.15,-1],[-.15,-1]].map(([x,s])=>p.clone().addScaledVector(n,s).setX(xp+x))});
+  const cour=surface(an,MAT.caoutchouc());gP.add(cour);const rep=new T.InstancedMesh(new T.BoxGeometry(.3,.16,.05),new T.MeshStandardMaterial({color:0xffc20e,roughness:.5}),7);rep.frustumCulled=false;gP.add(rep);
+  const cas=new T.Group();gP.add(cas);tuyau(cas,[[xp,-1.9,.45],[xp,-2.3,1.25],[xp+.05,-3.2,1.45],[xp+.1,-3.9,1],[xp+.3,-4.05,.2],[xp+.6,-4.05,-.6]],.075,MAT.caoutchouc());
+  const gR=M.piece('Rotor','Électro-aimant qui tourne : ses pôles nord (rouge) et sud (bleu) passent devant les bobines.',[0,0,2.9],[0,.75,.75]);
+  const kR=new T.Group();gR.add(kR);cyl(kR,.14,4.3,MAT.acier(),{axe:'x',pos:[-.45,0,0]});cyl(kR,.62,.8,MAT.cuivre(),{axe:'x'});
+  const gr=new T.Shape();gr.moveTo(0,-.3);gr.lineTo(0,.3);gr.lineTo(1.05,.13);gr.lineTo(1.05,-.13);
+  [[-1,MAT.rouge()],[1,MAT.bleu()]].forEach(([s,m],j)=>{cyl(kR,.98,.16,m,{axe:'x',pos:[s*.55,0,0]});for(let i=0;i<6;i++){const k=new T.Group();k.rotation.x=(i+j*.5)*PI/3;kR.add(k);const e=new T.Mesh(new T.ExtrudeGeometry(gr,{depth:.13,bevelEnabled:false}),m);e.scale.x=-s;e.position.set(s*.6,0,.87);k.add(e)}});
+  [1.2,1.42].forEach(x=>cyl(kR,.24,.12,MAT.laiton(),{axe:'x',pos:[x,0,0]}));
+  const gS=M.piece('Stator','Bobines fixes. Le passage des pôles du rotor y crée un courant alternatif.',[0,2.6,0],[.1,-1.35,1]);
+  tour(gS,[[1.14,-.42],[1.62,-.42],[1.62,.42],[1.14,.42],[1.14,-.42]],MAT.acier(),{axe:'x',a0:.35,arc:4.26});
+  const cu=[mat(0xd07a3a,.9,.35),mat(0xb5602a,.9,.35),mat(0xe39a5a,.9,.35)];for(let i=0;i<14;i++){const f=.52+i*.302,q=(x,d,r)=>[x,-Math.sin(f+d)*r,Math.cos(f+d)*r];tuyau(gS,[q(-.5,-.1,1.2),q(-.62,0,1.32),q(-.5,.1,1.2),q(0,.12,1.13),q(.5,.1,1.2),q(.62,0,1.32),q(.5,-.1,1.2),q(0,-.12,1.13)],.055,cu[i%3],{ferme:true,n:30,seg:6})}
+  const gD=M.piece('Pont de diodes','Redresse le courant : il laisse passer dans un seul sens et transforme l’alternatif en continu.',[1.5,0,0],[2.75,-1,.4]);
+  bague(gD,.5,1.45,.1,MAT.alu(),{axe:'x',pos:[2.6,0,0],a0:-.15,arc:PI+.3});for(let i=0;i<6;i++){const a=.2+i*.55;cyl(gD,.13,.24,MAT.sombre(),{axe:'x',pos:[2.75,-Math.sin(a)*1,Math.cos(a)*1]});cyl(gD,.035,.22,MAT.cuivre(),{axe:'x',pos:[2.95,-Math.sin(a)*1,Math.cos(a)*1]})}
+  const gG=M.piece('Régulateur','Maintient la tension autour de 14 V en dosant le courant du rotor, pour ne pas abîmer la batterie.',[.7,1.9,0],[1.35,1.15,.3]);
+  boite(gG,.62,.5,.8,MAT.caoutchouc(),{pos:[1.31,.85,0]});boite(gG,.5,.06,.6,MAT.alu(),{pos:[1.31,1.13,0]});[1.2,1.42].forEach(x=>boite(gG,.09,.4,.16,mat(0x4a4038,.3,.7),{pos:[x,.43,0]}));
+  const bx=4.5,by=-2.55,gB=M.piece('Batterie','Réserve d’énergie en courant continu 12 V. L’alternateur la recharge quand le moteur tourne.',[1.6,-.5,0],[4.5,-2.7,.75]);
+  boite(gB,2,1.4,1.1,verre(0xe8eef6,.3),{pos:[bx,by,0]});boite(gB,2.04,.12,1.14,MAT.sombre(),{pos:[bx,by+.74,0]});const mn=mat(0x2fd36b,.1,.45),niv=boite(gB,1.86,1,.96,mn,{pos:[bx,by,0]});
+  [[-.65,MAT.rouge()],[.65,MAT.sombre()]].forEach(([x,m])=>cyl(gB,.14,.26,m,{pos:[bx+x,by+.92,0]}));const fil=courbe([[2.65,-1.25,.35],[2.9,-1.75,.4],[3.5,-1.7,.2],[bx-.65,by+1.05,0]]);tuyau(gB,fil,.065,verre(0xff6a5a,.45));
+  const gC=M.piece('Consommateurs','Phares, lunette chauffante, climatisation, radio… Coupe l’inutile si le voyant batterie s’allume.',[2.4,.8,.6],[6.4,-.95,.6]);
+  const ph1=new T.Group();ph1.position.set(6.4,-.95,0);ph1.rotation.y=.75;gC.add(ph1);cyl(ph1,.32,.7,MAT.sombre(),{axe:'z',r2:.62});const ml=mat(0xfff3c4,.05,.4);cyl(ph1,.58,.05,ml,{axe:'z',pos:[0,0,.37]});const fil2=courbe([[bx-.65,by+1.05,0],[4.6,-1.15,.1],[5.5,-1.05,0],[6.35,-.95,-.35]]);tuyau(gC,fil2,.05,verre(0xffc20e,.4));
+  M.fini();
+  const ampoule=ph1.children[1].material,nv=niv.material;
+  /* fils des 3 phases : le courant va et vient */
+  let ph=0,sens=[0,0,0];const alt=[0,1,2].map(i=>{const c=courbe([[.65,-1.15-.1*i,.75-.65*i],[1.3,-1.75,.8-.65*i],[2,-1.6,.75-.6*i],[2.55,-1.1,.6-.5*i]]);tuyau(M.racine,c,.05,verre(0xe7c3a4,.35));return new Fluide(M.racine,c,9,.05,()=>sens[i]>0?0xff5340:0x4aa3ff,.2)});
+  const cont=new Fluide(M.racine,fil,14,.05,0xff5340,.2),conso=new Fluide(M.racine,fil2,16,.045,0xffc20e,.2);
+  /* écran : forme du courant avant et après les diodes */
+  const cv=document.createElement('canvas');cv.width=512;cv.height=300;const g2=cv.getContext('2d'),tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;const ecran=new T.Sprite(new T.SpriteMaterial({map:tex,toneMapped:false}));ecran.scale.set(3.5,2.05,1);ecran.position.set(5,.75,0);M.racine.add(ecran);
+  const dessine=(a,v)=>{g2.fillStyle='#071a36';g2.fillRect(0,0,512,300);g2.strokeStyle='#ffc20e';g2.lineWidth=4;g2.strokeRect(2,2,508,296);g2.font='700 30px "Barlow Condensed",Arial,sans-serif';g2.fillStyle='#fff';g2.fillText('Avant les diodes : alternatif',18,38);g2.fillText('Après les diodes : continu',18,186);
+    const ligne=(c,w,f)=>{g2.strokeStyle=c;g2.lineWidth=w;g2.beginPath();for(let x=0;x<=476;x+=4)x?g2.lineTo(18+x,f(x)):g2.moveTo(18,f(0));g2.stroke()},o=(x,i)=>Math.sin(x*.045+ph+i*2*PI/3);ligne('#38557f',2,()=>98);ligne('#38557f',2,()=>276);
+    ['#ff7a5a','#ffd15a','#6db8ff'].forEach((c,i)=>ligne(c,4,x=>98-44*a*o(x,i)));ligne('#4fe08a',6,x=>a<.02?276:276-62*v*(.93+.07*Math.max(Math.abs(o(x,0)),Math.abs(o(x,1)),Math.abs(o(x,2)))));tex.needsUpdate=true};
+  let wv=1,wa=2,ta=0,tv=0,dist=0,c=80,U=14.2,mort=false,n=0;const mm=new T.Matrix4(),mq=new T.Quaternion(),ex=V(1,0,0),un=V(1,1,1);
+  return{maq:M,cam:[3,2.6,9.5],cible:[1,-1,0],recul:.3,
+    reglages:[glis('gaz','Régime du moteur',30,'Ralenti','Haut'),choix('mot','Moteur',[['oui','Tournant'],['non','Coupé']]),choix('conso','Appareils allumés',[['peu','Le minimum'],['tout','Tout allumer']]),choix('panne','Panne à simuler',[['','Aucune'],['cour','Courroie cassée'],['regul','Régulateur en panne']]),bouton('raz','Recharger la batterie')],
+    pas(dt,r){
+      if(r.raz){c=80;mort=false;r.raz=false}
+      const tout=r.conso==='tout',tourne=r.mot==='oui'&&!mort,cassee=r.panne==='cour',rpm=tourne?800+42*r.gaz:0;
+      wv+=(rpm/5000*5-wv)*Math.min(1,dt*3);const cibleA=cassee?0:wv*rV/rA;wa+=(cibleA-wa)*Math.min(1,dt*(cassee?1.5:12));
+      const charge=tourne&&!cassee&&wa>.8,hs=charge&&r.panne==='regul';
+      c=borne(c+dt*(charge?1.6:-(tourne?(tout?6:1.6):(tout?2.5:.15))),0,100);if(tourne&&!charge&&c<=0)mort=true;
+      const Uc=hs?14.8+r.gaz*.03:charge?(tout?13.9:14.2):11.4+1.2*c/100;U+=(Uc-U)*Math.min(1,dt*3);
+      ta+=wa*dt;tv+=wv*dt;pa.rotation.x=ta;kR.rotation.x=ta;pv.rotation.x=tv;dist+=cassee?0:wv*rV*dt;
+      cour.visible=rep.visible=!cassee;cas.visible=cassee;
+      for(let i=0;i<7;i++){const u=((i/7+dist/lon)%1+1)%1,k=Math.floor(u*159),A=pc[k],B=pc[k+1],tx=B.y-A.y,tz=B.z-A.z,h=Math.hypot(tx,tz)||1;mq.setFromAxisAngle(ex,Math.atan2(tz,tx));mm.compose(V(xp,A.y+tz/h*.05,A.z-tx/h*.05),mq,un);rep.setMatrixAt(i,mm)}rep.instanceMatrix.needsUpdate=true;
+      const amp=borne(wa/6,0,1);ph+=dt*(2+wa*.9)*(wa>.1?1:0);alt.forEach((f,i)=>{sens[i]=Math.sin(ph+i*2*PI/3);f.pas(dt*.9*sens[i]*(wa>.3?1:0),wa>.3)});
+      cont.pas(dt*(.15+.35*amp)*(charge?1:0),charge);const jus=c>1||charge;conso.pas(dt*(tout?.55:.2),jus&&(tourne||tout));
+      const nivh=.06+1.22*c/100;niv.scale.y=nivh;niv.position.y=by-.66+nivh/2;nv.color.setHex(melange(0xff3b30,0x2fd36b,c/70));
+      if(!ampoule.userData.on){const l=!jus?0:(tout?1:.45)*(charge?1:.25+.75*c/100);ampoule.emissive.setHex(0xffd45a);ampoule.emissiveIntensity=(tourne||tout)?l:0}
+      if(n++%2===0)dessine(amp,charge?borne(U/14.2,.8,1.12):0);
+      const voy=(tourne&&!charge)||hs;let d;
+      if(mort)d=['Batterie vide : le moteur s’arrête','La voiture a roulé sur sa réserve jusqu’au bout. Appuie sur « Recharger la batterie » pour recommencer.'];
+      else if(cassee&&tourne)d=['Voyant batterie : l’alternateur ne charge plus','La voiture roule sur la batterie, qui se vide. Coupe les appareils inutiles et rejoins un garage. Tu peux aussi perdre la direction assistée et la pompe à eau.'];
+      else if(hs)d=['La tension monte trop','Sans régulateur, la tension suit le régime du moteur. Au-dessus de 14,5 V, la batterie s’abîme.'];
+      else if(!tourne)d=['Moteur coupé : l’alternateur ne produit rien',tout?'Tout est alimenté par la batterie : elle se vide et tu risques de ne plus pouvoir démarrer.':'La batterie seule alimente la voiture : environ 12,6 V quand elle est bien chargée.'];
+      else d=['L’alternateur alimente la voiture','Le rotor tourne dans le stator et crée un courant alternatif, qui change sans cesse de sens. Les diodes le redressent en courant continu pour la batterie.'];
+      return{alerte:mort||voy,titre:d[0],texte:d[1],mesures:[['Tension',fr(U,1)+' V'],['Voyant batterie',mort||voy?'allumé':'éteint'],['Charge',fr(Math.round(c))+' %']]};
+    }};
+}
+
+/* ============ Direction ============ */
+/* arbre entre deux points ; renvoie le groupe qui tourne sur lui-même (axe y local) */
+function arbreEntre(g,A,B,r,m){const a=V(...A),d=V(...B).sub(a),k=new T.Group(),s=new T.Group();k.position.copy(a);k.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());g.add(k);k.add(s);cyl(s,r,d.length(),m,{pos:[0,d.length()/2,0]});return s}
+function direction(){
+  const M=new Maquette(),xv=-1.1,zc=.95,rp=.11,ND=8,pasD=2*PI*rp/ND,xP=2.9,W=[xv,2.35,4.3],J2=[xv,1.55,2.9],J1=[xv,.21,1.6];
+  const gV=M.piece('Volant','Tiens-le à 9 h 15 : bonne maîtrise, et les bras dégagés de l’airbag.',[0,.7,1],[-1.1,3.3,3.9]);
+  const sV=arbreEntre(gV,[xv,2.25,4.12],W,.16,MAT.sombre());{const y=.2;tore(sV,.95,.085,MAT.caoutchouc(),{axe:'y',pos:[0,y,0]});cyl(sV,.3,.14,MAT.sombre(),{pos:[0,y,0]});boite(sV,1.8,.07,.16,MAT.alu(),{pos:[0,y,0]});boite(sV,.16,.07,.9,MAT.alu(),{pos:[0,y,.45]});boite(sV,.16,.2,.2,MAT.jaune(),{pos:[0,y,-.95]})}
+  const gC=M.piece('Colonne de direction','Transmet la rotation du volant au pignon. Ses cardans suivent les angles, et elle se rétracte souvent en cas de choc.',[-1.2,.5,.4],[-1.25,.3,1.65]);
+  const sC=[arbreEntre(gC,J2,[xv,2.25,4.12],.085,MAT.acier()),arbreEntre(gC,J1,J2,.075,MAT.acier()),arbreEntre(gC,[xv,.21,1.1],J1,.06,MAT.acier())];
+  [J1,J2].forEach(p=>{boule(gC,.13,MAT.laiton(),{pos:p})});sC.forEach((s,i)=>{const L=s.children[0].geometry.parameters.height;if(i<2)boite(s,.3,.16,.1,MAT.fonte(),{pos:[0,.1,0]});if(i)boite(s,.1,.16,.3,MAT.fonte(),{pos:[0,L-.1,0]})});
+  const gE=M.piece('Assistance électrique','Un moteur ajoute sa force à la tienne, surtout à basse vitesse. Elle peut aussi être hydraulique.',[1.6,.7,.4],[0,1.75,3.6]);
+  const cE=[xv,1.9,3.5];const oE=arbreEntre(gE,[xv,1.75,3.24],[xv,2.05,3.76],.2,MAT.alu());cyl(gE,.24,.8,MAT.bleu(),{axe:'x',pos:[xv+.6,cE[1],cE[2]]});cyl(gE,.18,.12,MAT.sombre(),{axe:'x',pos:[xv+1.05,cE[1],cE[2]]});
+  const gN=M.piece('Pignon','Au bout de la colonne, il pousse les dents de la crémaillère.',[0,1.2,-.3],[-1.05,.6,.75]);const kN=new T.Group();kN.position.set(xv,.21,zc);gN.add(kN);engrenage(kN,rp+.035,rp+.035,.26,ND,.07,mat(0xff9d2e,.8,.35),{axe:'z'});
+  const gR=M.piece('Crémaillère','Barre dentée : elle transforme la rotation du volant en mouvement vers la gauche ou la droite.',[0,-1.1,0],[.05,.05,1.05]);const kR=new T.Group();kR.position.z=zc;gR.add(kR);boite(kR,3.4,.12,.16,MAT.acier());{const s=new T.Shape();s.moveTo(-pasD*.34,0);s.lineTo(-pasD*.16,.075);s.lineTo(pasD*.16,.075);s.lineTo(pasD*.34,0);const m=MAT.acier();for(let i=-9;i<=9;i++){const x=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false}),m);x.position.set(xv+i*pasD,.055,-.08);kR.add(x)}}
+  const gO=M.piece('Boîtier de direction','Protège le pignon et la crémaillère. Les soufflets empêchent la saleté d’entrer.',[0,-2,.4],[1.05,.3,1.2],{transparent:true});cyl(gO,.24,2.7,verre(0xa9c1dc,.28),{axe:'x',creux:true,pos:[0,.05,zc]});cyl(gO,.3,.42,verre(0xa9c1dc,.28),{axe:'z',creux:true,pos:[xv,.2,zc+.05]});[-1,1].forEach(s=>{for(let i=0;i<5;i++)tore(gO,.24-i*.028,.03,MAT.caoutchouc(),{axe:'x',pos:[s*(1.36+i*.07),.02,zc]})});
+  const gB=M.piece('Biellettes et rotules','Relient la crémaillère aux roues. Les rotules permettent aux pièces de pivoter. Du jeu ou un bruit : à faire contrôler.',[0,.2,1.5],[1.95,.1,1.05]);
+  const gT=M.piece('Pivots (porte-moyeux)','Ils portent les roues et les font tourner à gauche ou à droite.',[0,1.4,-.2],[2.75,.5,.1]);
+  const gW=M.piece('Roues avant','Dans un virage, la roue intérieure braque un peu plus que l’autre.',[0,-.2,-1.5],[3.45,1.2,.2]);
+  const arm=s=>[-s*.18,zc],cotes=[-1,1].map(s=>{
+    const b=new T.Group();gB.add(b);const L=Math.hypot(s*xP+arm(s)[0]-s*1.7,0);cyl(b,.05,L,MAT.acier(),{axe:'x'});[-1,1].forEach(q=>boule(b,.1,MAT.laiton(),{pos:[q*L/2,0,0]}));
+    const t=new T.Group();t.position.x=s*xP;gT.add(t);cyl(t,.13,1.1,MAT.fonte());boite(t,.24,.5,.34,MAT.fonte());cyl(t,.2,.55,MAT.acier(),{axe:'x',pos:[s*.3,0,0]});const al=Math.hypot(...arm(s)),m=boite(t,.12,.12,al,MAT.fonte(),{pos:[arm(s)[0]/2,0,zc/2]});m.rotation.y=Math.atan2(arm(s)[0],zc);
+    const w=new T.Group();w.position.x=s*xP;gW.add(w);const k=new T.Group();k.position.x=s*.6;w.add(k);tore(k,.86,.27,MAT.caoutchouc(),{axe:'x'});cyl(k,.64,.34,MAT.alu(),{axe:'x',creux:true});cyl(k,.17,.36,MAT.sombre(),{axe:'x'});for(let i=0;i<5;i++){const x=boite(k,.12,1.22,.16,i?MAT.alu():MAT.jaune());x.rotation.x=i*PI/5}
+    return{s,b,t,w,k,L,al,a0:Math.atan2(zc,arm(s)[0])}});
+  {const cv=document.createElement('canvas');cv.width=256;cv.height=384;const g=cv.getContext('2d');g.fillStyle='#ffc20e';g.beginPath();[[128,8],[236,140],[176,140],[176,376],[80,376],[80,140],[20,140]].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();g.save();g.translate(128,255);g.rotate(-PI/2);g.fillStyle='#071a36';g.font='700 66px "Barlow Condensed",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Avant',0,2);g.restore();
+    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const f=new T.Mesh(new T.PlaneGeometry(1.1,1.65),new T.MeshBasicMaterial({map:tx,transparent:true,side:T.DoubleSide,toneMapped:false}));f.rotation.x=-PI/2;f.position.set(1,-.95,-1.5);M.racine.add(f)}
+  M.fini();
+  /* angle de braquage d'une roue quand la crémaillère s'est déplacée de d */
+  const braque=(c,d)=>{const x=c.s*1.7+d-c.s*xP,D=Math.hypot(x,zc),g=Math.acos(borne((c.al*c.al+D*D-c.L*c.L)/(2*c.al*D),-1,1));return c.a0-(Math.atan2(zc,x)-c.s*g)};
+  const dMax=.5;let q=0,but=0,t=0;
+  return{maq:M,cam:[2.4,6.4,7.4],cible:[0,.4,1.2],serre:.82,recul:.45,
+    reglages:[{type:'glis',id:'vol',nom:'Volant',val:70,min:'À gauche',max:'À droite',vif:true},glis('vit','Vitesse de la voiture',35,'À l’arrêt','120 km/h'),choix('ass','Assistance',[['oui','En marche'],['non','En panne']]),bouton('lache','Lâcher le volant')],
+    pas(dt,r){
+      t+=dt;const kmh=r.vit*1.2,ok=r.ass==='oui';if(r._touche==='vol'){r.lache=false;r._touche=null}
+      if(r.lache){if(kmh>8)r.vol+=(50-r.vol)*Math.min(1,dt*(.6+kmh/60));if(Math.abs(r.vol-50)<.6){r.vol=50;r.lache=false}}
+      const c=borne((r.vol-50)/50,-1,1);q+=(c-q)*Math.min(1,dt*(ok?8:kmh<30?1:2));
+      const d=-dMax*q,phi=dMax*q/rp;kR.position.x=d;kN.rotation.z=-phi;sV.rotation.y=-phi;sC.forEach(s=>s.rotation.y=-phi);oE.rotation.y=-phi;
+      const an=cotes.map(c=>{const a=braque(c,d);c.t.rotation.y=c.w.rotation.y=a;c.k.rotation.x-=kmh*.09*dt;
+        const x1=c.s*1.7+d,x2=c.s*xP+arm(c.s)[0]*Math.cos(a)+zc*Math.sin(a),z2=-arm(c.s)[0]*Math.sin(a)+zc*Math.cos(a);c.b.position.set((x1+x2)/2,0,(zc+z2)/2);c.b.rotation.y=-Math.atan2((z2-zc)*c.s,(x2-x1)*c.s);return-a*180/PI});
+      const deg=Math.round(phi*180/PI),fond=Math.abs(q)>.95;but=fond&&kmh<5&&ok?but+dt:0;
+      const dir=q>0?'à droite':'à gauche',droit=Math.abs(deg)<4;let e;
+      if(r.lache)e=kmh>8?['Le volant revient tout seul','C’est l’angle de chasse des roues avant qui ramène la direction en ligne droite.']:['À l’arrêt, le volant ne revient pas','La chasse ramène le volant seulement quand la voiture roule. Augmente la vitesse et recommence.'];
+      else if(!ok)e=['Assistance en panne : le volant est très dur','La voiture reste dirigeable, mais il faut tirer beaucoup plus fort, surtout à basse vitesse. Regarde comme les roues suivent lentement.'];
+      else if(but>2.5)e=['Ne reste pas braqué à fond à l’arrêt','Cela sollicite l’assistance pour rien. Relâche un peu le volant.'];
+      else if(droit)e=['Tout droit','Tourne le volant et suis le mouvement : colonne, pignon, crémaillère, biellettes, roues.'];
+      else e=[`Les roues tournent ${dir}`,'Le pignon pousse la crémaillère sur le côté. Elle est placée derrière l’axe des roues : elle part donc à l’opposé du virage, et les roues pivotent dans le bon sens.'];
+      return{alerte:!ok||but>2.5,titre:e[0],texte:e[1],mesures:[['Volant',droit?'droit':Math.abs(deg)+'° '+dir],['Roues (G / D)',Math.abs(Math.round(an[0]))+'° / '+Math.abs(Math.round(an[1]))+'°'],['Effort',ok?'léger':kmh<30?'très dur':'dur']],_an:an};
+    }};
+}
+
+export const MODELES2=[
+  {id:'boite',nom:'La boîte de vitesses',theme:'M6',cours:'La boîte de vitesses',accroche:'Passe les rapports et regarde quel pignon travaille.',creer:boiteVitesses},
+  {id:'alternateur',nom:'L’alternateur',theme:'M7',cours:'L\'alternateur',accroche:'Suis le courant jusqu’à la batterie, puis casse la courroie.',creer:alternateur},
+  {id:'direction',nom:'La direction',theme:'M5',cours:'La direction',accroche:'Tourne le volant, puis coupe l’assistance.',creer:direction}
+];

@@ -1,0 +1,326 @@
+[
+ {
+  "id": "cylindre",
+  "file": "cylindre.jpg",
+  "titre": "Cylindre récepteur de frein à tambour",
+  "themes": [
+   "M2"
+  ],
+  "note": "Le cylindre de roue pousse les mâchoires contre le tambour quand la pression du liquide monte."
+ },
+ {
+  "id": "tambour",
+  "file": "tambour.jpg",
+  "titre": "Le frein à tambour",
+  "themes": [
+   "M2"
+  ],
+  "note": "Le tambour tourne avec la roue. Le plateau, lui, ne tourne pas : il porte tout le mécanisme. À l'examen, on peut te demander de nommer les pièces sur un schéma.",
+  "m3": "tambour"
+ },
+ {
+  "id": "machoire",
+  "file": "machoire.jpg",
+  "titre": "Frein à tambour : toutes les pièces",
+  "themes": [
+   "M2"
+  ],
+  "note": "Les pièces à citer : tambour, plateau, deux mâchoires avec leurs garnitures, cylindre de roue, ressorts de rappel, rattrapage d'usure, levier et câble du frein à main.",
+  "m3": "tambour"
+ },
+ {
+  "id": "servofrein",
+  "file": "servofrein.jpg",
+  "titre": "Servofrein",
+  "themes": [
+   "M2"
+  ],
+  "note": "Il multiplie la force sur la pédale grâce à la dépression du moteur. Le vide est du côté du maître-cylindre, l’air entre du côté de la pédale."
+ },
+ {
+  "id": "servo-maitre",
+  "file": "servo-maitre.jpg",
+  "titre": "Servofrein et maître-cylindre",
+  "themes": [
+   "M2"
+  ],
+  "note": "Chaîne : pédale → servofrein → maître-cylindre → freins aux roues."
+ },
+ {
+  "id": "disque-schema",
+  "file": "disque-schema.jpg",
+  "titre": "Le frein à disque et son circuit",
+  "themes": [
+   "M2"
+  ],
+  "note": "Le liquide pousse le piston de l’étrier, qui serre les plaquettes contre le disque. Pour simplifier, le servofrein et l’ABS ne sont pas dessinés.",
+  "credit": "KDS4444, domaine public, Wikimedia Commons, modifiée",
+  "m3": "freins"
+ },
+ {
+  "id": "disque-photo",
+  "file": "disque-photo.jpg",
+  "titre": "Un vrai frein à disque",
+  "themes": [
+   "M2"
+  ],
+  "note": "En rouge : l’étrier. En dessous : le disque, avec le moyeu au milieu.",
+  "credit": "David Monniaux, CC BY-SA 3.0, Wikimedia Commons, modifiée",
+  "m3": "freins"
+ },
+ {
+  "id": "tambour-dessin",
+  "file": "tambour-dessin.png",
+  "titre": "Frein à tambour : desserré et serré",
+  "themes": [
+   "M2"
+  ],
+  "note": "Le piston écarte les mâchoires. Les garnitures touchent alors le tambour.",
+  "credit": "Christophe Dang Ngoc Chan (Cdang), CC BY-SA 3.0, Wikimedia Commons, modifiée",
+  "m3": "tambour"
+ },
+ {
+  "id": "tambour-photo",
+  "file": "tambour-photo.jpg",
+  "titre": "Un vrai frein à tambour, numéroté",
+  "themes": [
+   "M2"
+  ],
+  "note": "Le tambour est démonté : il se place par-dessus et tourne avec la roue.",
+  "credit": "Hundehalter, CC BY-SA 3.0, Wikimedia Commons, modifiée",
+  "m3": "tambour"
+ },
+ {
+  "id": "geometrie",
+  "file": "geometrie.jpg",
+  "titre": "Géométrie : parallélisme, carrossage, chasse",
+  "themes": [
+   "M1"
+  ],
+  "note": "Correction : sur l'examen, convergence = pincement et divergence = ouverture."
+ },
+ {
+  "id": "angles-morts",
+  "file": "angles-morts.jpg",
+  "titre": "Les angles morts d'un véhicule",
+  "themes": [
+   "M1"
+  ],
+  "note": "À retenir : toujours un contrôle visuel direct en tournant la tête."
+ },
+ {
+  "id": "survirage",
+  "file": "survirage.jpg",
+  "titre": "Survirage et sous-virage",
+  "themes": [
+   "M1"
+  ],
+  "note": "Correction : en cas de sous-virage, lève légèrement le pied et ne braque pas davantage. Le conseil « tourner un peu plus le volant » est faux."
+ },
+ {
+  "id": "geo-pincement",
+  "file": "geo-pincement.png",
+  "titre": "Le pincement",
+  "themes": [
+   "M1"
+  ],
+  "note": "Vu de dessus : l’avant des roues est plus rapproché que l’arrière. Trop de pincement use le bord extérieur des pneus.",
+  "credit": "Guillaume Chane Sha Lin, CC BY-SA 3.0, Wikimedia Commons, modifiée"
+ },
+ {
+  "id": "geo-ouverture",
+  "file": "geo-ouverture.png",
+  "titre": "L’ouverture",
+  "themes": [
+   "M1"
+  ],
+  "note": "Vu de dessus : l’avant des roues est plus écarté que l’arrière. Trop d’ouverture use le bord intérieur des pneus.",
+  "credit": "Guillaume Chane Sha Lin, CC BY-SA 3.0, Wikimedia Commons, modifiée"
+ },
+ {
+  "id": "geo-carrossage",
+  "file": "geo-carrossage.png",
+  "titre": "Le carrossage",
+  "themes": [
+   "M1"
+  ],
+  "note": "Vu de face : le haut de la roue penche vers la voiture (négatif) ou vers l’extérieur (positif). Déréglé, il use un seul côté du pneu.",
+  "credit": "Guillaume Chane Sha Lin, CC BY-SA 3.0, Wikimedia Commons"
+ },
+ {
+  "id": "geo-chasse",
+  "file": "geo-chasse.png",
+  "titre": "La chasse",
+  "themes": [
+   "M1"
+  ],
+  "note": "Vu de côté : l’axe de pivot touche le sol en avant du point de contact du pneu, comme la roue d’un caddie. La chasse ramène le volant en ligne droite.",
+  "credit": "Guillaume Chane Sha Lin, CC BY-SA 3.0, Wikimedia Commons"
+ },
+ {
+  "id": "catalyseur-echappement",
+  "file": "catalyseur-echappement.jpg",
+  "titre": "Le système d'échappement",
+  "themes": [
+   "M3"
+  ],
+  "note": "Le catalyseur transforme CO, HC et NOx en CO₂, H₂O et N₂. Faute de frappe dans le titre de l'image."
+ },
+ {
+  "id": "egr",
+  "file": "egr.jpg",
+  "titre": "La vanne EGR",
+  "themes": [
+   "M3"
+  ],
+  "note": "Elle renvoie une partie des gaz d'échappement vers l'admission pour réduire la température de combustion et les NOx."
+ },
+ {
+  "id": "pneu",
+  "file": "pneu.jpg",
+  "titre": "Marquage d'un pneu",
+  "themes": [
+   "M4"
+  ],
+  "note": "Corrections : le code DOT 4021 veut dire semaine 40 de l'année 2021 (et non 3e semaine). ZR = au-delà de 240 km/h (et non +300). Il manque l'indice U (200 km/h) et la mention M+S. Sur l'examen : 205/55 R16 91V, 205/40 R18 90V, 215/45 R17 94T M+S."
+ },
+ {
+  "id": "aquaplaning",
+  "file": "aquaplaning.jpg",
+  "titre": "L'aquaplaning",
+  "themes": [
+   "M4"
+  ],
+  "note": "Réaction : ne pas freiner brutalement, relâcher légèrement l'accélérateur, garder une trajectoire stable."
+ },
+ {
+  "id": "suspension",
+  "file": "suspension.jpg",
+  "titre": "La suspension automobile",
+  "themes": [
+   "M5"
+  ],
+  "note": "Ressort = absorbe ; amortisseur = freine les oscillations ; barre stabilisatrice = limite le roulis."
+ },
+ {
+  "id": "direction",
+  "file": "direction.jpg",
+  "titre": "La direction à crémaillère",
+  "themes": [
+   "M5"
+  ],
+  "note": "Volant, colonne, pignon, crémaillère, biellettes, rotules, porte-fusée (ou pivot). Le pignon transforme le tour de volant en mouvement à gauche ou à droite.",
+  "credit": "Pantoine, CC BY 2.5, Wikimedia Commons, modifiée",
+  "m3": "direction"
+ },
+ {
+  "id": "embrayage",
+  "file": "embrayage.jpg",
+  "titre": "Le système d'embrayage",
+  "themes": [
+   "M6"
+  ],
+  "note": "Pédale relâchée : le disque est serré contre le volant moteur. Pédale enfoncée : la butée libère le disque."
+ },
+ {
+  "id": "chaine",
+  "file": "chaine.jpg",
+  "titre": "La chaîne cinématique du piston à la roue",
+  "themes": [
+   "M6"
+  ],
+  "note": "Correction : il manque le volant moteur entre le vilebrequin et l'embrayage. Ordre : piston, bielle, vilebrequin, volant moteur, embrayage, boîte de vitesses, arbre de transmission, différentiel, arbres de roues, roue."
+ },
+ {
+  "id": "differentiel",
+  "file": "differentiel.jpg",
+  "titre": "Le différentiel",
+  "themes": [
+   "M6"
+  ],
+  "note": "Il répartit la puissance entre les deux roues et les laisse tourner à des vitesses différentes en virage."
+ },
+ {
+  "id": "volant-demarreur",
+  "file": "volant-demarreur.jpg",
+  "titre": "Volant moteur et démarreur",
+  "themes": [
+   "M6"
+  ],
+  "note": "Le pignon du démarreur s'engage sur la couronne du volant moteur."
+ },
+ {
+  "id": "4temps",
+  "file": "4temps.jpg",
+  "titre": "Le moteur 4 temps",
+  "themes": [
+   "M6"
+  ],
+  "note": "Admission, compression, combustion-détente, échappement : 2 tours de vilebrequin (720°)."
+ },
+ {
+  "id": "culbuteur",
+  "file": "culbuteur.jpg",
+  "titre": "La tige et le culbuteur",
+  "themes": [
+   "M6"
+  ],
+  "note": "L'arbre à cames pousse la tige, le culbuteur ouvre la soupape, le ressort la referme.",
+  "m3": "culbuteur"
+ },
+ {
+  "id": "refroidissement",
+  "file": "refroidissement.jpg",
+  "titre": "Le système de refroidissement",
+  "themes": [
+   "M8"
+  ],
+  "note": "Correction : ignore la ligne « filtre à huile refroidi par le liquide »."
+ },
+ {
+  "id": "batterie",
+  "file": "batterie.jpg",
+  "titre": "La batterie",
+  "themes": [
+   "M7"
+  ],
+  "note": "Correction : 75 Ah = capacité (environ 75 A pendant 1 h). Le 400 A (ou 380 A) est le courant de démarrage."
+ },
+ {
+  "id": "alternateur",
+  "file": "alternateur.jpg",
+  "titre": "L'alternateur (hors questions)",
+  "themes": [
+   "M7"
+  ],
+  "note": "Il produit le courant et recharge la batterie. Étudié ici, non interrogé."
+ },
+ {
+  "id": "temoins",
+  "file": "temoins-planche.png",
+  "titre": "Les 19 témoins du tableau de bord",
+  "themes": [
+   "M7"
+  ],
+  "note": "Rouge : agis tout de suite. Orange : fais contrôler ou fais attention. Vert ou bleu : des feux sont allumés.",
+  "credit": "Chris828 ; témoin de température : Mrmw, domaine public, CC0 ou usage libre, Wikimedia Commons, modifiée"
+ },
+ {
+  "id": "turbo",
+  "file": "turbo.jpg",
+  "titre": "Le turbocompresseur (hors questions)",
+  "themes": [
+   "M6"
+  ],
+  "note": "Les gaz d'échappement font tourner une turbine qui entraîne un compresseur. Étudié ici, non interrogé."
+ },
+ {
+  "id": "bloc",
+  "file": "bloc.jpg",
+  "titre": "Le bloc moteur (hors questions)",
+  "themes": [
+   "M6"
+  ],
+  "note": "Étudié ici, non interrogé."
+ }
+]

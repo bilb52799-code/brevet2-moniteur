@@ -1,0 +1,116 @@
+/* Boîte à outils 3D : matières, formes de base, engrenages, tuyaux, fluides. */
+import * as T from './three.module.js';
+import {RoomEnvironment} from './RoomEnvironment.js';
+export {T};
+export const V=(x,y,z)=>new T.Vector3(x,y,z);
+export const borne=(x,a,b)=>Math.min(b,Math.max(a,x));
+export const doux=(a,b,x)=>{const t=borne((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+export const fr=(n,d=0)=>n.toLocaleString('fr-BE',{maximumFractionDigits:d,minimumFractionDigits:d});
+
+/* ---------- moteur de rendu, partagé par toutes les vues ---------- */
+let R=null,env=null;
+export function rendu(){
+  if(!R){
+    R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+    const g=new T.PMREMGenerator(R);env=g.fromScene(new RoomEnvironment(),.04).texture;g.dispose();
+  }
+  return R;
+}
+export function scene(fond=0x0f3640){
+  rendu();const s=new T.Scene();s.background=new T.Color(fond);s.environment=env;s.environmentIntensity=.75;
+  const k=new T.DirectionalLight(0xffffff,2);k.position.set(5,9,7);s.add(k);
+  const b=new T.DirectionalLight(0x9cc4ff,.8);b.position.set(-7,3,-5);s.add(b);
+  return s;
+}
+export function vider(o){
+  o.traverse(x=>{if(x.geometry)x.geometry.dispose();const m=x.material;(Array.isArray(m)?m:m?[m]:[]).forEach(y=>{if(y.map)y.map.dispose();y.dispose()})});
+}
+
+/* ---------- matières ---------- */
+export const mat=(color,metalness=.85,roughness=.35,plus={})=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide,...plus});
+export const verre=(color,opacity=.24)=>new T.MeshStandardMaterial({color,metalness:.2,roughness:.25,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
+export const MAT={
+  acier:()=>mat(0xc9d2dc,.95,.28),fonte:()=>mat(0x6c7682,.75,.55),alu:()=>mat(0xdfe5ea,.8,.42),
+  sombre:()=>mat(0x39424e,.6,.5),laiton:()=>mat(0xd9a63c,.95,.3),cuivre:()=>mat(0xc77742,.95,.32),
+  caoutchouc:()=>mat(0x1b1f25,.05,.85),garniture:()=>mat(0x7b5a3c,.1,.9),rouge:()=>mat(0xd62828,.25,.45),
+  bleu:()=>mat(0x2f7de0,.25,.45),jaune:()=>mat(0xffc20e,.25,.45)
+};
+
+/* ---------- formes ---------- */
+const oriente=(m,axe)=>{if(axe==='x')m.rotation.z=-Math.PI/2;else if(axe==='z')m.rotation.x=Math.PI/2;return m};
+const pose=(g,geo,m,o)=>{const x=new T.Mesh(geo,m);oriente(x,o.axe);if(o.pos)x.position.set(...o.pos);g.add(x);return x};
+export const cyl=(g,r,h,m,o={})=>pose(g,new T.CylinderGeometry(o.r2??r,r,h,o.seg||48,1,!!o.creux,o.a0||0,o.arc||Math.PI*2),m,o);
+export const boite=(g,x,y,z,m,o={})=>pose(g,new T.BoxGeometry(x,y,z),m,o);
+export const boule=(g,r,m,o={})=>pose(g,new T.SphereGeometry(r,24,16),m,o);
+export const tore=(g,r,e,m,o={})=>{const x=new T.Mesh(new T.TorusGeometry(r,e,14,o.seg||56,o.arc||Math.PI*2),m);if(o.axe==='x')x.rotation.y=Math.PI/2;else if(o.axe==='y')x.rotation.x=Math.PI/2;if(o.pos)x.position.set(...o.pos);g.add(x);return x};
+/* profil : [rayon, hauteur] ; arc < 2π = vue en coupe */
+export const tour=(g,profil,m,o={})=>pose(g,new T.LatheGeometry(profil.map(p=>new T.Vector2(p[0],p[1])),o.seg||56,o.a0||0,o.arc||Math.PI*2),m,o);
+/* anneau plein (disque percé) */
+export const bague=(g,ri,re,h,m,o={})=>tour(g,[[ri,-h/2],[re,-h/2],[re,h/2],[ri,h/2],[ri,-h/2]],m,o);
+export const courbe=(pts,ferme=false)=>new T.CatmullRomCurve3(pts.map(p=>V(...p)),ferme,'catmullrom',.35);
+export const tuyau=(g,pts,r,m,o={})=>{const c=pts.getPoint?pts:courbe(pts,o.ferme);const x=new T.Mesh(new T.TubeGeometry(c,o.n||72,r,o.seg||16,!!o.ferme),m);g.add(x);return c};
+export function ressort(g,r,h,tours,e,m,o={}){
+  const p=[];for(let i=0;i<=tours*14;i++){const a=i/14*Math.PI*2;p.push(V(Math.cos(a)*r,i/(tours*14)*h,Math.sin(a)*r))}
+  return pose(g,new T.TubeGeometry(new T.CatmullRomCurve3(p),tours*18,e,8),m,o);
+}
+/* surface passant par des anneaux de points */
+export function surface(anneaux,m,ferme=true){
+  const n=anneaux[0].length,pos=[],ix=[];anneaux.forEach(a=>a.forEach(p=>pos.push(p.x,p.y,p.z)));
+  for(let i=0;i<anneaux.length-1;i++)for(let j=0;j<(ferme?n:n-1);j++){const a=i*n+j,b=i*n+(j+1)%n,c=a+n,d=b+n;ix.push(a,c,b,b,c,d)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();
+  return m?new T.Mesh(g,m):g;
+}
+/* engrenage droit ou conique : r1 en bas, r2 en haut, axe Y puis orienté */
+export function engrenage(g,r1,r2,h,dents,creux,m,o={}){
+  const pts=[],pas=[[0,0],[.22,0],[.32,1],[.68,1],[.78,0]];
+  for(let i=0;i<dents;i++)for(const[p,k]of pas)pts.push([(i+p)/dents*Math.PI*2,k]);
+  const an=(r,y)=>pts.map(([a,k])=>{const q=r-creux*(1-k)*(r/r1);return V(Math.cos(a)*q,y,Math.sin(a)*q)});
+  const centre=y=>pts.map(()=>V(0,y,0)),bas=an(r1,-h/2),haut=an(r2,h/2),x=new T.Group();
+  [[centre(-h/2),bas],[bas,haut],[haut,centre(h/2)]].forEach(a=>x.add(new T.Mesh(surface(a).toNonIndexed(),m)));
+  x.children.forEach(c=>c.geometry.computeVertexNormals());
+  oriente(x,o.axe);if(o.pos)x.position.set(...o.pos);g.add(x);return x;
+}
+
+/* ---------- fluide : billes qui suivent une courbe ---------- */
+export class Fluide{
+  constructor(g,c,n,taille,couleur,jeu=.6){
+    this.c=c.getPoint?c:courbe(c);this.n=n;this.couleur=couleur;this.t=0;this.jeu=jeu;
+    this.m=new T.InstancedMesh(new T.SphereGeometry(taille,8,6),new T.MeshBasicMaterial({toneMapped:false}),n);
+    this.m.frustumCulled=false;this.m.raycast=()=>{};
+    this.al=[...Array(n)].map(()=>[Math.random()-.5,Math.random()-.5,Math.random()-.5]);
+    this.pts=this.c.getSpacedPoints(240);this.taille=taille;g.add(this.m);this._k=new T.Color();this._m=new T.Matrix4();this.pas(0);
+  }
+  pas(d,visible=true){
+    this.m.visible=visible;if(!visible)return;this.t=(this.t+d)%1;
+    for(let i=0;i<this.n;i++){
+      const u=((i/this.n+this.t)%1+1)%1,p=this.pts[Math.min(240,Math.floor(u*240))],a=this.al[i],j=this.jeu*this.taille*4;
+      this._m.makeTranslation(p.x+a[0]*j,p.y+a[1]*j,p.z+a[2]*j);this.m.setMatrixAt(i,this._m);
+      this.m.setColorAt(i,this._k.set(typeof this.couleur==='function'?this.couleur(u):this.couleur));
+    }
+    this.m.instanceMatrix.needsUpdate=true;this.m.instanceColor.needsUpdate=true;
+  }
+}
+const ka=new T.Color(),kb=new T.Color();
+export const melange=(a,b,t)=>ka.set(a).lerp(kb.set(b),borne(t,0,1)).getHex();
+
+/* ---------- maquette : ensemble de pièces nommées ---------- */
+export class Maquette{
+  constructor(){this.racine=new T.Group();this.pieces=[]}
+  /* ecart : déplacement quand on ouvre la maquette ; repere : point où accrocher le numéro */
+  piece(nom,role,ecart,repere,plus={}){
+    const g=new T.Group();this.racine.add(g);
+    const p={nom,role,g,ecart:V(...ecart),repere:V(...repere),n:this.pieces.length+1,...plus};
+    g.userData.piece=p;this.pieces.push(p);return g;
+  }
+  /* chaque pièce reçoit ses propres matières pour pouvoir être surlignée seule */
+  fini(){
+    this.pieces.forEach(p=>{const c=new Map();p.mats=[];p.g.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;
+      if(!c.has(o.material)){const m=o.material.clone();c.set(o.material,m);p.mats.push(m);m.userData.e=m.emissive.getHex();m.userData.src=o.material}
+      o.material=c.get(o.material)})});return this}
+  ouvrir(k){this.pieces.forEach(p=>p.g.position.copy(p.ecart).multiplyScalar(k));
+    // les fluides ne suivent pas les pièces : on les cache quand la maquette est ouverte
+    this.racine.children.forEach(x=>{if(x.userData.piece||x.isLight)return;if(k>.1){x.visible=false;x.userData.cache=true}else if(x.userData.cache){x.visible=true;x.userData.cache=false}})}
+  allumer(p){this.pieces.forEach(q=>q.mats.forEach(m=>{const on=q===p;m.emissive.setHex(on?0xffb000:m.userData.e);m.emissiveIntensity=on?.55:1;m.userData.on=on}))}
+}

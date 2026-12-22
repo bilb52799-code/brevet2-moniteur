@@ -1,0 +1,120 @@
+/* Suite des maquettes : frein à tambour, tige et culbuteur. Même format que modeles.js. Servent aussi à dessiner les schémas (outils/schemas). */
+import {T,V,MAT,mat,verre,cyl,boite,boule,tore,tour,bague,tuyau,ressort,engrenage,Maquette,borne,doux,fr} from './kit.js';
+import {glis,choix,bouton} from './modeles.js';
+const PI=Math.PI,rad=d=>d*PI/180;
+
+/* plaque découpée dans le plan (x,y), épaisseur e centrée sur z */
+const plaque=(g,forme,z,e,m,biseau=.012)=>{const x=new T.Mesh(new T.ExtrudeGeometry(forme,{depth:e-2*biseau,bevelEnabled:biseau>0,bevelThickness:biseau,bevelSize:biseau,bevelSegments:2,curveSegments:48}),m);x.position.z=z-e/2+biseau;g.add(x);return x};
+const secteur=(r1,r2,a1,a2)=>{const s=new T.Shape();s.absarc(0,0,r2,rad(a1),rad(a2),false);s.absarc(0,0,r1,rad(a2),rad(a1),true);s.closePath();return s};
+const poly=pts=>{const s=new T.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s};
+const trou=(s,x,y,r)=>{const p=new T.Path();p.absarc(x,y,r,0,2*PI,true);s.holes.push(p);return s};
+
+/* ============ Frein à tambour ============ */
+export function tambour(){
+  const M=new Maquette(),PV=[.28,-1.6],zf=.42,JEU=.044;
+  const gT=M.piece('Tambour','Il tourne avec la roue. Les garnitures frottent contre sa face intérieure.',[0,0,3.1],[1.62,1.66,1]);
+  const kT=new T.Group();gT.add(kT);const fT=mat(0x7d8792,.8,.42);
+  tour(kT,[[2,.14],[2.34,.14],[2.34,.24],[2.25,.26],[2.25,1],[2,1],[2,.14]],fT,{axe:'z',seg:96});
+  const anneau=(a,b)=>{const q=new T.Shape();q.absarc(0,0,b,0,2*PI,false);return trou(q,0,0,a)},face=anneau(.74,2.02);for(let i=0;i<5;i++)trou(face,Math.cos(i*2*PI/5+.3)*1.2,Math.sin(i*2*PI/5+.3)*1.2,.12);
+  const facade=new T.Group();kT.add(facade);plaque(facade,face,.97,.05,verre(0xb9c8d8,.1),0);plaque(facade,anneau(.36,.76),.98,.1,verre(0xb9c8d8,.3));boite(facade,.24,.12,.03,MAT.jaune(),{pos:[2.12,0,1.01]});
+  const gP=M.piece('Plateau (flasque)','Fixe : il ne tourne pas. Il porte tout le mécanisme.',[0,0,-1.5],[-.5,-1.02,.06]);const fP=mat(0x59636f,.7,.55);
+  tour(gP,[[.62,-.06],[1.15,-.06],[1.22,.02],[1.86,.02],[1.93,-.06],[2.12,-.06],[2.12,.08],[2.19,.08],[2.19,-.12],[1.88,-.12],[1.82,-.04],[1.26,-.04],[1.19,-.12],[.62,-.12],[.62,-.06]],fP,{axe:'z',seg:96});
+  for(let i=0;i<4;i++)cyl(gP,.075,.1,MAT.acier(),{axe:'z',seg:6,pos:[Math.cos(i*PI/2+PI/4)*.86,Math.sin(i*PI/2+PI/4)*.86,-.02]});
+  boite(gP,.62,.3,.34,fP,{pos:[0,-1.63,.24]});[-.17,.17].forEach(x=>cyl(gP,.07,.06,MAT.acier(),{axe:'z',pos:[x,-1.63,.43]}));boite(gP,.44,.42,.12,fP,{pos:[0,1.45,.08]});
+  const gC=M.piece('Cylindre de roue','Le liquide de frein y arrive sous pression et pousse deux pistons.',[0,1.75,.5],[0,1.82,.5]);
+  cyl(gC,.27,.84,verre(0xc9d6e4,.34),{axe:'x',creux:true,pos:[0,1.45,zf]});const liq=cyl(gC,.215,1,mat(0xffc93c,.05,.35),{axe:'x',pos:[0,1.45,zf]});
+  [-.42,.42].forEach(x=>bague(gC,.2,.29,.07,MAT.fonte(),{axe:'x',pos:[x,1.45,zf]}));cyl(gC,.075,.5,MAT.laiton(),{axe:'z',pos:[.16,1.45,-.08]});cyl(gC,.11,.12,MAT.laiton(),{axe:'z',seg:6,pos:[.16,1.45,-.2]});boule(gC,.07,MAT.laiton(),{pos:[.16,1.45,-.36]});tuyau(gC,[[-.14,1.45,.1],[-.14,1.45,-.35],[-.3,1.55,-.6],[-.9,1.75,-.7]],.05,MAT.cuivre());
+  const pis=[-1,1].map(s=>{const k=new T.Group();gC.add(k);cyl(k,.2,.3,MAT.alu(),{axe:'x',pos:[s*.32,1.45,zf]});cyl(k,.13,.2,MAT.acier(),{axe:'x',pos:[s*.56,1.45,zf]});for(let i=0;i<3;i++)tore(k,.155,.035,MAT.caoutchouc(),{axe:'x',pos:[s*(.475+i*.045),1.45,zf]});return k});
+  const gM=M.piece('Mâchoires (segments)','Deux pièces en arc. Elles s’écartent en haut et s’appuient en bas sur un point fixe.',[0,0,.95],[1.32,-.88,.55]);
+  const gG=M.piece('Garnitures','La matière qui frotte sur le tambour. Elle s’use, il faut la contrôler.',[0,0,.95],[-1.87,.35,.62]);
+  const gH=M.piece('Ressorts de maintien','Ils plaquent les mâchoires contre le plateau.',[0,0,2],[-1.5,-.12,.95]);
+  const web=()=>{const s=new T.Shape();s.moveTo(1.8*Math.cos(rad(-60)),1.8*Math.sin(rad(-60)));s.absarc(0,0,1.8,rad(-60),rad(57),false);s.lineTo(.66,1.64);s.lineTo(.66,1.25);s.absarc(0,0,1.28,rad(50),rad(-50),true);s.lineTo(.33,-1.46);s.lineTo(.33,-1.8);s.closePath();[[1.15,.72],[.76,-1.2],[1.4,.55],[1.38,-.62]].forEach(([x,y],i)=>trou(s,x,y,i<2?.045:.09));return s};
+  const cote=s=>[gM,gG,gH].map(g=>{const a=new T.Group();a.position.set(s*PV[0],PV[1],0);g.add(a);const b=new T.Group();b.scale.x=s;b.position.set(-s*PV[0],-PV[1],0);a.add(b);return{a,b}});
+  const orM=()=>mat(0xb98f45,.75,.42),sb=[1,-1].map(s=>{const[m,g,h]=cote(s);
+    plaque(m.b,web(),zf,.1,orM());plaque(m.b,secteur(1.795,1.855,-57,52),zf,.62,orM());
+    const n=plaque(g.b,secteur(1.857,1.93,-52,47),zf,.58,mat(0x3a2f2a,.05,.95),.006),u=plaque(g.b,secteur(1.857,1.885,-52,47),zf,.58,mat(0x3a2f2a,.05,.95),.004);
+    cyl(h.b,.03,.75,MAT.acier(),{axe:'z',pos:[1.54,0,.4]});ressort(h.b,.1,.24,5,.018,MAT.acier(),{axe:'z',pos:[1.54,0,.48]});cyl(h.b,.075,.24,MAT.sombre(),{axe:'z',pos:[1.54,0,.6]});cyl(h.b,.17,.04,MAT.acier(),{axe:'z',pos:[1.54,0,.74]});boite(h.b,.16,.045,.05,MAT.sombre(),{pos:[1.54,0,.78]});
+    return{s,g:[m.a,g.a,h.a],n,u}});
+  const gR=M.piece('Ressorts de rappel','Ils ramènent les mâchoires quand on relâche la pédale.',[0,-.1,1.7],[-.35,.72,.75]);
+  const res=[[.72,1.15,.62,.105,13],[-1.2,.76,.6,.085,8]].map(([y,x,z,r,n])=>{const k=new T.Group();k.position.set(0,y,z);gR.add(k);const L=2*x*.62,q=ressort(k,r,L,n,.022,mat(0xe23b3b,.55,.35),{axe:'x'});q.position.x=-L/2;
+    const c=[-1,1].map(s=>{const h=new T.Group();k.add(h);tuyau(h,[[s*L/2,r*.6,0],[s*(L/2+.06),0,0],[s*(x-.08),0,0],[s*x,0,-.05],[s*x,0,-.2]],.022,mat(0xe23b3b,.55,.35));return h});return{y,q,L,c}});
+  const gU=M.piece('Rattrapage d’usure','Quand les garnitures s’usent, il garde les mâchoires assez près du tambour.',[0,1.1,1.25],[.2,1.12,.65]);
+  const kU=[-1,1].map(s=>{const k=new T.Group();gU.add(k);cyl(k,.05,.72,MAT.acier(),{axe:'x',pos:[s*.5,.98,zf]});boite(k,.16,.16,.05,MAT.acier(),{pos:[s*.86,.98,zf+.02]});return k});const eU=engrenage(gU,.17,.17,.09,16,.045,MAT.laiton(),{axe:'x',pos:[0,.98,zf]});cyl(gU,.075,.52,MAT.acier(),{axe:'x',pos:[0,.98,zf]});
+  const gL=M.piece('Levier et câble du frein à main','Le câble tire le levier, qui écarte les mâchoires sans utiliser le liquide.',[1.1,-.35,-.25],[1.0,-.55,.4]);
+  const pl=[.93,1.22],kL=new T.Group();kL.position.set(pl[0],pl[1],0);gL.add(kL);const lc=[[.92,1.3],[1.05,.8],[1.09,.2],[1.05,-.35],[.92,-.88]],lh=.1;
+  plaque(kL,poly([...lc.map(([x,y])=>[x-lh-pl[0],y-pl[1]]),...lc.slice().reverse().map(([x,y])=>[x+lh-pl[0],y-pl[1]])]),.29,.06,MAT.bleu());cyl(kL,.06,.12,MAT.acier(),{axe:'z',pos:[0,0,.31]});
+  const cab=new T.Group();gL.add(cab);tuyau(cab,[[.92,-.84,.29],[.55,-.9,.27],[.1,-.94,.2],[-.3,-.98,-.05],[-.55,-1.02,-.5],[-.8,-1.1,-1]],.035,MAT.sombre());boule(cab,.065,MAT.acier(),{pos:[.92,-.84,.29]});
+  M.fini();
+  let p=0,v=50,ang=0,r0=0,lev=0,cale=0;
+  return{maq:M,facade,cam:[3.4,2.1,7.4],cible:[0,0,.4],serre:.94,recul:.8,
+    reglages:[glis('pied','Appui sur la pédale',0,'Relâchée','À fond'),choix('main','Frein à main',[['non','Desserré'],['oui','Serré']]),choix('garn','Garnitures',[['neuves','Neuves'],['usees','Usées']]),bouton('go','Relancer la roue')],
+    pas(dt,r){
+      if(r.go){r.go=false;v=50}
+      const use=r.garn==='usees',main=r.main==='oui',cont=use?(2-1.885)/1.6:JEU;
+      p+=(r.pied/100-p)*Math.min(1,dt*8);lev+=((main?1:0)-lev)*Math.min(1,dt*5);
+      const pousse=Math.max(doux(0,.28,p),lev),libre=r0,delta=libre+(cont-libre)*pousse,serre=pousse>.97?Math.max(p,main?.55:0):0;
+      if(!use)r0+=(0-r0)*Math.min(1,dt*4);else if(serre>0&&r0<cont-JEU){r0=Math.min(cont-JEU,r0+dt*.02);cale+=dt*5}
+      v=Math.max(0,v-dt*serre*26);ang-=v*.1*dt;kT.rotation.z=ang;
+      sb.forEach(c=>{c.g.forEach(a=>a.rotation.z=-c.s*delta);c.n.visible=!use;c.u.visible=use});
+      const dx=y=>delta*(y-PV[1]);pis.forEach((k,i)=>k.position.x=(i?1:-1)*dx(1.45));liq.scale.y=.34+2*dx(1.45);
+      res.forEach(o=>{const d=dx(o.y);o.q.scale.y=1+2*d/o.L;o.q.position.x=-o.L/2-d;o.c.forEach((h,i)=>h.position.x=(i?1:-1)*d)});
+      kU.forEach((k,i)=>k.position.x=(i?1:-1)*r0*(.98-PV[1]));eU.rotation.y=cale;kL.rotation.z=-lev*.12;cab.position.x=-lev*.25;kL.position.x=pl[0]+dx(pl[1]);
+      const roule=v>.5;let e;
+      if(main&&p<.1)e=roule?['Frein à main serré pendant que la roue tourne','Le câble écarte les mâchoires sans liquide de frein. Il sert surtout à l’arrêt, pour immobiliser la voiture.']:['Frein à main serré : la voiture est immobilisée','Le câble tire le levier, qui écarte les mâchoires. Le liquide de frein ne sert pas ici.'];
+      else if(serre>0&&roule)e=['Les mâchoires frottent contre le tambour','Le liquide pousse les deux pistons, qui écartent les mâchoires. La roue ralentit et le mouvement devient de la chaleur.'];
+      else if(serre>0)e=['La roue est arrêtée','Tant que tu appuies, les mâchoires restent serrées contre le tambour. Relâche, puis relance la roue.'];
+      else if(p>.03)e=['Les pistons sortent','Les mâchoires s’écartent, mais ne touchent pas encore le tambour. Appuie un peu plus.'];
+      else if(use&&r0<cont-JEU-.002)e=['Garnitures usées : les mâchoires sont trop loin','Elles doivent faire plus de chemin avant de freiner. Appuie sur la pédale : le rattrapage d’usure les rapproche.'];
+      else if(use)e=['Garnitures usées : le jeu est rattrapé','La petite roue dentée a allongé la barre : les mâchoires sont de nouveau près du tambour. Il faut quand même remplacer les garnitures.'];
+      else e=[roule?'Pédale relâchée : la roue tourne librement':'Pédale relâchée','Les ressorts de rappel tiennent les mâchoires loin du tambour.'];
+      return{alerte:(use&&r0<cont-JEU-.002&&!serre)||(main&&roule&&p<.1),titre:e[0],texte:e[1],mesures:[['Vitesse',fr(Math.round(v))+' km/h'],['Pression du liquide',p<.05?'aucune':p<.5?'moyenne':'forte'],['Mâchoires',serre>0?'serrées':'libres']]};
+    }};
+}
+
+/* ============ Tige et culbuteur ============ */
+export function culbuteur(){
+  const M=new Maquette(),AC=[1.75,-2.75],RB=.46,LEV=.4,PC=[.55,2.72],bT=AC[0]-PC[0],bS=1.5,xS=PC[0]-bS,F=.62;
+  /* profil de came lissé, et levée d'un poussoir à face plate */
+  const pc=a=>{a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));return RB+(a<1.15?LEV*Math.cos(a/1.15*PI/2)**2:0)},levee=t=>{let m=0;for(let i=-60;i<=60;i++){const a=i/60*1.5;m=Math.max(m,pc(a-t)*Math.cos(a))}return m-RB},TAB=[...Array(361)].map((_,i)=>levee(i*PI/180)),L=t=>{const d=((t*180/PI)%360+360)%360,i=Math.floor(d);return TAB[i]+(TAB[i+1]-TAB[i])*(d-i)};
+  const gA=M.piece('Arbre à cames','Il tourne deux fois moins vite que le vilebrequin. Sa came, la bosse, pousse vers le haut.',[.9,-1.3,.6],[2.42,-3,.45]);
+  const kA=new T.Group();kA.position.set(...AC,0);gA.add(kA);const sc=new T.Shape();for(let i=0;i<=120;i++){const a=i/120*2*PI,r=pc(a-PI/2);i?sc.lineTo(Math.cos(a)*r,Math.sin(a)*r):sc.moveTo(Math.cos(a)*r,Math.sin(a)*r)}plaque(kA,sc,0,.56,mat(0xf0a63a,.8,.32));cyl(kA,.27,2.2,MAT.acier(),{axe:'z'});boite(kA,.07,.34,.03,MAT.sombre(),{pos:[0,.05,1.1]});
+  const gO=M.piece('Poussoir','Il glisse de haut en bas et suit la came.',[1.5,-.5,.3],[2.12,-1.85,.35]);const kO=new T.Group();kO.position.x=AC[0];gO.add(kO);cyl(kO,.36,.09,MAT.acier(),{pos:[0,AC[1]+RB+.045,0]});cyl(kO,.3,.5,MAT.acier(),{pos:[0,AC[1]+RB+.33,0]});
+  const gT=M.piece('Tige','Elle transmet le mouvement de la came jusqu’en haut du moteur.',[1.7,.6,.3],[1.98,.25,.25]);const kT=new T.Group();kT.position.x=AC[0];gT.add(kT);const y0=AC[1]+RB+.58,y1=2.47;cyl(kT,.095,y1-y0,mat(0x4aa3ff,.6,.3),{pos:[0,(y0+y1)/2,0]});boule(kT,.13,MAT.acier(),{pos:[0,y1,0]});
+  const gC=M.piece('Culbuteur','Il bascule comme une balançoire : quand la tige monte d’un côté, il appuie sur la soupape de l’autre.',[0,1.3,.4],[.55,3.2,.35]);const kC=new T.Group();kC.position.set(...PC,0);gC.add(kC);
+  const cu=new T.Shape();cu.moveTo(-bS-.2,-.2);cu.quadraticCurveTo(-bS-.26,.05,-bS+.02,.1);cu.quadraticCurveTo(-.7,.42,-.1,.42);cu.quadraticCurveTo(.5,.42,bT+.12,.12);cu.quadraticCurveTo(bT+.32,.02,bT+.2,-.16);cu.lineTo(bT-.2,-.16);cu.quadraticCurveTo(.5,-.02,.34,-.2);cu.quadraticCurveTo(0,-.52,-.34,-.2);cu.quadraticCurveTo(-.7,.02,-bS+.2,-.12);cu.quadraticCurveTo(-bS+.02,-.32,-bS-.2,-.2);trou(cu,0,0,.17);const mC=mat(0x75869a,.6,.42);plaque(kC,cu,0,.44,mC,.03);cyl(kC,.2,.44,mC,{axe:'z',pos:[-bS,-.08,0]});
+  const gX=new T.Group();gC.add(gX);cyl(gX,.165,1.5,MAT.acier(),{axe:'z',pos:[...PC,0]});
+  const gR=M.piece('Ressort de soupape','Il referme la soupape dès que la came ne pousse plus.',[-1.9,1.1,.3],[-1.45,1.75,.45]);const yB=1.02,yH=2.12,q=ressort(gR,.34,yH-yB,6,.05,mat(0xe23b3b,.5,.35),{pos:[xS,yB,0]});
+  const gS=M.piece('Soupape','Elle s’ouvre vers le bas pour laisser passer les gaz, puis se referme sur son siège.',[-1.9,-1.4,.3],[-.62,-.62,.62]);const kS=new T.Group();kS.position.x=xS;gS.add(kS);const yT=-.62;
+  tour(kS,[[0,yT-.1],[.6,yT-.1],[.62,yT-.02],[.5,yT+.1],[.2,yT+.32],[.085,yT+.62],[.085,2.44],[0,2.44]],mat(0xdfe6ee,.95,.22));tour(kS,[[.1,yH+.02],[.42,yH+.02],[.42,yH+.1],[.2,yH+.16],[.1,yH+.16]],MAT.laiton());
+  /* moteur coupé en deux : on ne garde que la moitié arrière */
+  const coupe=(g,s,m,mf)=>{const e=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.95,bevelEnabled:false,curveSegments:32}),m);e.position.z=-.97;const f=new T.Mesh(new T.ShapeGeometry(s,32),mf);f.position.z=-.018;g.add(e,f)};
+  const gH=M.piece('Culasse','Le haut du moteur. Elle contient le conduit des gaz et porte les soupapes.',[-.3,.2,-2],[-2.85,.75,.1]);const mH=mat(0x7f92a8,.2,.7),mHf=mat(0x93a6bc,.05,.8);
+  {const x=xS,g=.1,s=new T.Shape();s.moveTo(-3.1,-.6);s.lineTo(x-.6,-.6);s.lineTo(x-.5,-.42);s.quadraticCurveTo(x-.5,.02,-2.1,.02);s.lineTo(-3.1,.02);s.closePath();coupe(gH,s,mH,mHf);
+   const t=new T.Shape();t.moveTo(-3.1,.62);t.lineTo(-2.1,.62);t.quadraticCurveTo(x-g-.35,.62,x-g,.42);t.lineTo(x-g,1);t.lineTo(-3.1,1);t.closePath();coupe(gH,t,mH,mHf);
+   const u=new T.Shape();u.moveTo(x+g,.3);u.quadraticCurveTo(x+.5,.05,x+.5,-.42);u.lineTo(x+.6,-.6);u.lineTo(AC[0]-.24,-.6);u.lineTo(AC[0]-.24,1);u.lineTo(PC[0]+.32,1);u.lineTo(PC[0]+.2,2.5);u.lineTo(PC[0]-.2,2.5);u.lineTo(PC[0]-.32,1);u.lineTo(x+g,1);u.closePath();coupe(gH,u,mH,mHf);
+   const w=poly([[AC[0]+.24,-.6],[2.7,-.6],[2.7,1],[AC[0]+.24,1]]);coupe(gH,w,mH,mHf);[-1,1].forEach(c=>boite(gH,.05,.72,.3,MAT.laiton(),{pos:[x+c*.125,.72,-.12]}))}
+  const gB=M.piece('Bloc-moteur et piston','Le cylindre, sous la culasse. Le piston fait deux allers-retours quand la came fait un tour.',[-.6,-1.6,-1.4],[-2.6,-2.4,.1]);const mB=mat(0x4d6078,.2,.7),mBf=mat(0x5c718b,.05,.8);
+  [[[-3.1,-.66],[-2.45,-.66],[-2.45,-3.6],[-3.1,-3.6]],[[.55,-.66],[AC[0]-.34,-.66],[AC[0]-.34,-1.72],[1.0,-1.95],[1.0,-3.6],[.55,-3.6]],[[AC[0]+.34,-.66],[2.7,-.66],[2.7,-3.6],[2.5,-3.6],[2.5,-1.95],[AC[0]+.34,-1.72]]].forEach(p=>coupe(gB,poly(p),mB,mBf));
+  const kP=new T.Group();kP.position.x=xS;gB.add(kP);const demi={axe:'y',a0:PI/2,arc:PI};tour(kP,[[0,0],[1.48,0],[1.48,-.16],[1.43,-.16],[1.43,-.24],[1.48,-.24],[1.48,-.34],[1.43,-.34],[1.43,-.42],[1.48,-.42],[1.48,-1.05],[1.25,-1.05],[1.25,-.55],[0,-.55]],MAT.alu(),demi);
+  M.fini();
+  let a=2.4,vis=0,t=0;
+  return{maq:M,cam:[1.2,1.1,11],cible:[0,-.2,0],serre:1.03,recul:.62,
+    reglages:[choix('mode','Mouvement',[['auto','Automatique'],['main','À la main']]),glis('pos','Tourner la came à la main',0,'Début du tour','Fin du tour'),glis('vit','Vitesse',30,'Très lente','Rapide'),choix('res','Ressort de soupape',[['bon','En bon état'],['casse','Cassé']])],
+    pas(dt,r){
+      t+=dt;if(r.mode==='main')a+=(r.pos/100*2*PI-PI-a+(Math.round((a-(r.pos/100*2*PI-PI))/(2*PI))*2*PI))*Math.min(1,dt*8);else a+=dt*(.35+r.vit/100*4);
+      const l=L(a),casse=r.res==='casse',th=Math.asin(l/bT),yp=-1.05-.85*(1-Math.cos(2*a-1.8)),ls0=bS*Math.sin(th)-.08*(1-Math.cos(th));
+      vis=casse?Math.min(Math.max(vis,ls0),Math.max(ls0,-.73-yp)):ls0;const ls=vis,bloque=casse&&ls>ls0+.03;
+      kA.rotation.z=-a;kO.position.y=kT.position.y=l;kC.rotation.z=th;kS.position.y=-ls;q.scale.y=(yH-yB-ls)/(yH-yB)*(casse?.55:1);kP.position.y=yp;
+      const nt=Math.max(0,Math.floor(a/(2*PI)*10)/10),tours=n=>fr(n,1)+(n>=2?' tours':' tour'),ouv=ls>.03,monte=L(a+.02)>l;let e;
+      if(bloque)e=['Ressort cassé : la soupape reste ouverte','La came ne pousse plus, mais rien ne ramène la soupape. Le cylindre n’est plus fermé et le piston vient la toucher.'];
+      else if(!ouv)e=['Soupape fermée','La came ne pousse pas. Le ressort tient la soupape serrée sur son siège.'];
+      else if(monte)e=['La soupape s’ouvre','La came lève le poussoir et la tige. Le culbuteur bascule et appuie sur la soupape.'];
+      else e=['La soupape se referme','La came s’efface : le ressort repousse la soupape vers le haut, jusqu’à son siège.'];
+      return{alerte:bloque,titre:e[0],texte:e[1],mesures:[['Soupape',ouv?'ouverte':'fermée'],['Arbre à cames',tours(nt)],['Vilebrequin',tours(nt*2)]]};
+    }};
+}
+
+export const MODELES3=[
+  {id:'tambour',nom:'Le frein à tambour',theme:'M2',cours:'Le système de freinage',accroche:'Appuie sur la pédale et regarde les mâchoires s’écarter.',creer:tambour},
+  {id:'culbuteur',nom:'La tige et le culbuteur',theme:'M6',cours:'Le moteur 4 temps',accroche:'Fais tourner la came et regarde la soupape s’ouvrir.',creer:culbuteur}
+];

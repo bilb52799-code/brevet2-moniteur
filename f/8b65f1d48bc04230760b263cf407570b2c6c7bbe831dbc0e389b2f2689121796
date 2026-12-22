@@ -1,0 +1,88 @@
+{
+ "images": [
+  {
+   "quoi": "Frein à tambour (dessin)",
+   "auteur": "Christophe Dang Ngoc Chan (Cdang)",
+   "lic": "CC BY-SA 3.0",
+   "mod": "Agrandi, légende et mots « desserré / serré » ajoutés. Version modifiée sous CC BY-SA 3.0.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/File:Principe_frein_tambour.svg"
+   ]
+  },
+  {
+   "quoi": "Frein à tambour (photo)",
+   "auteur": "Hundehalter",
+   "lic": "CC BY-SA 3.0",
+   "mod": "Réduite, légende française ajoutée. Version modifiée sous CC BY-SA 3.0.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/File:Trommelbremse_nummeriert.JPG"
+   ]
+  },
+  {
+   "quoi": "Frein à disque (schéma)",
+   "auteur": "KDS4444",
+   "lic": "domaine public",
+   "mod": "Réduit, fond blanc, mots traduits en français.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/File:Hydraylic_disc_brake_diagram.jpg"
+   ]
+  },
+  {
+   "quoi": "Frein à disque (photo)",
+   "auteur": "David Monniaux",
+   "lic": "CC BY-SA 3.0",
+   "mod": "Réduite. Version modifiée sous CC BY-SA 3.0.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/File:Disk_brake_dsc03682.jpg"
+   ]
+  },
+  {
+   "quoi": "Pincement, ouverture, carrossage, chasse",
+   "auteur": "Guillaume Chane Sha Lin",
+   "lic": "CC BY-SA 3.0",
+   "mod": "Pincement et ouverture : faute d’orthographe corrigée. Versions modifiées sous CC BY-SA 3.0. Carrossage et chasse : non modifiés.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/File:Geometrie_suspension_pincement_GFDL_Chane.png",
+    "https://commons.wikimedia.org/wiki/File:Geometrie_suspension_ouverture_GFDL_Chane.png",
+    "https://commons.wikimedia.org/wiki/File:Geometrie_suspension_carrossage_GFDL_Chane.png",
+    "https://commons.wikimedia.org/wiki/File:Geometrie_suspension_chasse_GFDL_Chane.png"
+   ]
+  },
+  {
+   "quoi": "Direction à crémaillère",
+   "auteur": "Pantoine",
+   "lic": "CC BY 2.5",
+   "mod": "Mot « rotules » ajouté.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/File:Direction_cre.jpg"
+   ]
+  },
+  {
+   "quoi": "Témoins du tableau de bord",
+   "auteur": "Chris828 ; témoin de température : Mrmw",
+   "lic": "domaine public, CC0 ou usage libre",
+   "mod": "Convertis en PNG ; moteur et température colorés.",
+   "url": [
+    "https://commons.wikimedia.org/wiki/Category:Dashboard_SVG_icons"
+   ]
+  }
+ ],
+ "licences": [
+  [
+   "CC BY-SA 3.0",
+   "https://creativecommons.org/licenses/by-sa/3.0/deed.fr"
+  ],
+  [
+   "CC BY 2.5",
+   "https://creativecommons.org/licenses/by/2.5/deed.fr"
+  ],
+  [
+   "Moteur 3D three.js",
+   "licence MIT, © three.js authors"
+  ],
+  [
+   "Police Barlow",
+   "SIL Open Font License 1.1, © The Barlow Project Authors"
+  ]
+ ]
+}

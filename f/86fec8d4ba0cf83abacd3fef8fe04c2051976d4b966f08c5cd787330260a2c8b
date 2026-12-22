@@ -1,0 +1,250 @@
+/* Les maquettes. Chaque modèle renvoie {maq, cam, cible, reglages, pas(dt, reglages) -> {titre, texte, mesures, alerte}}. */
+import {T,V,MAT,mat,verre,cyl,boite,boule,tore,tour,bague,tuyau,courbe,ressort,surface,engrenage,Fluide,Maquette,borne,doux,fr,melange} from './kit.js';
+const PI=Math.PI;
+export const glis=(id,nom,val,min='',max='')=>({type:'glis',id,nom,val,min,max});
+export const choix=(id,nom,opts)=>({type:'choix',id,nom,opts,val:opts[0][0]});
+export const bouton=(id,nom)=>({type:'bouton',id,nom,val:false});
+
+/* ============ Turbo ============ */
+function roueTurbo(g,n,vrille,m,h=.95){
+  const moyeu=u=>[.17+.77*(1-Math.cos(u*PI/2)),h*(1-Math.sin(u*PI/2))],bord=u=>[.62+.36*(1-Math.cos(u*PI/2)),.2+(h-.2)*(1-Math.sin(u*PI/2))];
+  tour(g,[[0,h+.12],[.12,h+.08],...[...Array(15)].map((_,i)=>moyeu(i/14)),[.94,-.07],[0,-.07]],m,{axe:'x'});
+  for(let k=0;k<n;k++){const an=[];
+    for(let i=0;i<=12;i++){const u=i/12,a=moyeu(u),b=bord(u),t=k/n*PI*2+vrille*(Math.pow(1-u,2)*1.1+u*.35);
+      an.push([...Array(5)].map((_,j)=>{const v=j/4,r=a[0]+(b[0]-a[0])*v,x=a[1]+(b[1]-a[1])*v,q=t+vrille*.25*v*(1-u);return V(x,Math.cos(q)*r,Math.sin(q)*r)}))}
+    g.add(surface(an,m,false))}
+}
+function volute(x,sens,m,rFin=.5){
+  const cadres=[],N=54;
+  for(let i=0;i<=N;i++){const t=i/N,a=t*PI*1.86*sens,r=.17+(rFin-.17)*t,rad=V(0,Math.cos(a),Math.sin(a));cadres.push({c:rad.clone().multiplyScalar(1.02+r).setX(x),r,rad,tan:V(0,-Math.sin(a)*sens,Math.cos(a)*sens)})}
+  const f=cadres[N];for(let i=1;i<=6;i++)cadres.push({c:f.c.clone().addScaledVector(f.tan,i*.26),r:rFin,rad:f.rad,tan:f.tan});
+  const an=cadres.map(k=>[...Array(20)].map((_,j)=>{const q=j/20*PI*2;return k.c.clone().addScaledVector(k.rad,Math.cos(q)*k.r).add(V(Math.sin(q)*k.r,0,0))}));
+  return{mesh:surface(an,m),c:cadres.map(k=>k.c.clone()),bout:cadres[cadres.length-1]};
+}
+function turbo(){
+  const M=new Maquette();
+  const tE=M.piece('Carter de turbine','Reçoit les gaz d’échappement et les dirige sur la turbine.',[-1.5,0,0],[-1.5,1.5,0],{transparent:true});
+  const vT=volute(-1.75,1,verre(0xe07b39,.3));tE.add(vT.mesh);cyl(tE,.72,.7,verre(0xe07b39,.22),{axe:'x',pos:[-2.75,0,0],creux:true});bague(tE,.72,.9,.1,MAT.fonte(),{axe:'x',pos:[-3.1,0,0]});
+  const gT=M.piece('Turbine','Poussée par les gaz d’échappement. Elle peut atteindre 200 000 tr/min.',[-.55,0,0],[-2.1,.55,.4]);const rT=new T.Group();rT.position.x=-1.45;rT.rotation.y=PI;gT.add(rT);roueTurbo(rT,11,.9,mat(0xb98a62,.9,.38));
+  const gA=M.piece('Arbre','Relie la turbine et le compresseur : ils tournent à la même vitesse.',[0,0,0],[-.35,.1,.15]);const rA=new T.Group();gA.add(rA);cyl(rA,.13,2.9,MAT.acier(),{axe:'x'});boite(rA,2.6,.03,.27,MAT.sombre());
+  const gC=M.piece('Corps central et paliers','Porte l’arbre sur un film d’huile. L’huile graisse et refroidit.',[0,-1.5,0],[0,-.75,.5]);
+  tour(gC,[[.24,-1.1],[.95,-1.1],[.95,-.92],[.5,-.75],[.5,.75],[.95,.92],[.95,1.1],[.24,1.1],[.24,-1.1]],MAT.fonte(),{axe:'x',a0:PI*.62,arc:PI*1.25});
+  [-.55,.55].forEach(x=>bague(gC,.14,.27,.34,MAT.laiton(),{axe:'x',pos:[x,0,0]}));cyl(gC,.12,.5,MAT.sombre(),{pos:[0,-.75,0]});
+  const gK=M.piece('Compresseur','Aspire l’air frais et le comprime avant de l’envoyer au moteur.',[.55,0,0],[2.1,.55,.4]);const rK=new T.Group();rK.position.x=1.45;gK.add(rK);roueTurbo(rK,12,-.9,MAT.alu());
+  const kE=M.piece('Carter de compresseur','Canalise l’air comprimé vers l’échangeur.',[1.5,0,0],[1.5,1.5,0],{transparent:true});
+  const vC=volute(1.75,-1,verre(0x8cc4ff,.28),.42);kE.add(vC.mesh);cyl(kE,.72,.7,verre(0x8cc4ff,.2),{axe:'x',pos:[2.75,0,0],creux:true});bague(kE,.72,.9,.1,MAT.alu(),{axe:'x',pos:[3.1,0,0]});
+  const b=vC.bout.c,bd=vC.bout.tan;
+  const gI=M.piece('Échangeur (intercooler)','Refroidit l’air comprimé pour qu’il soit plus dense : plus d’oxygène dans le moteur.',[1.2,-1.1,0],[3.7,-2.7,.4]);
+  boite(gI,2.6,1.2,.35,mat(0x9fb0c2,.7,.5),{pos:[3.6,-2.9,0]});for(let i=0;i<17;i++)boite(gI,.05,1.12,.44,MAT.sombre(),{pos:[2.4+i*.15,-2.9,0]});[2.2,5].forEach(x=>boite(gI,.26,1.3,.5,MAT.alu(),{pos:[x,-2.9,0]}));
+  const p0=b.clone(),p1=b.clone().addScaledVector(bd,.7);
+  const air2=courbe([[p0.x,p0.y,p0.z],[p1.x,p1.y,p1.z],[1.7,-2.2,p1.z*.5],[1.9,-2.9,0],[2.3,-2.9,0]]);tuyau(kE,air2,.26,verre(0x8cc4ff,.25));
+  const gW=M.piece('Soupape de décharge (wastegate)','S’ouvre quand la pression est assez haute : une partie des gaz évite la turbine.',[-1.4,-1.2,0],[-2.75,-1.75,.3]);
+  const e=vT.bout.c,ed=vT.bout.tan;cyl(gW,.27,.5,MAT.fonte(),{pos:[-2.75,-1.6,0]});cyl(gW,.36,.12,MAT.acier(),{pos:[-2.75,-1.3,0]});const clap=new T.Group();clap.position.set(-3.05,-1.88,0);gW.add(clap);cyl(clap,.3,.09,MAT.rouge(),{pos:[.3,0,0]});boite(clap,.5,.05,.1,MAT.acier(),{pos:[.05,.05,0]});
+  cyl(gW,.24,.5,MAT.alu(),{axe:'x',pos:[-1.95,-1.6,.0]});cyl(gW,.04,.7,MAT.acier(),{axe:'x',pos:[-2.4,-1.6,0]});
+  M.fini();
+  const spir=(v,x,dx)=>{const p=v.c.slice().reverse().filter((_,i)=>i%3===0),d=p[p.length-1],a0=Math.atan2(d.z,d.y);for(let i=1;i<9;i++){const r=1.05-i*.09,a=a0-i*.5*Math.sign(dx);p.push(V(x+dx*i*.03,Math.cos(a)*r,Math.sin(a)*r))}p.push(V(x+dx,.1,.1),V(x+dx*2,0,0));return p};
+  const g1=new Fluide(M.racine,new T.CatmullRomCurve3(spir(vT,-1.75,-.8)),110,.045,u=>melange(0xff5a1f,0xc0a090,u*u));
+  const sp=spir(vC,1.75,.8).reverse();const g2=new Fluide(M.racine,new T.CatmullRomCurve3(sp),100,.042,u=>melange(0x7fd0ff,0xffb070,u*u));
+  const g3=new Fluide(M.racine,air2,34,.045,0xffb070),g4=new Fluide(M.racine,[[2.3,-2.9,0],[3.6,-2.9,.25],[5,-2.9,0],[5.9,-2.6,0]],40,.045,u=>melange(0xffb070,0x5fc8ff,u*1.4));
+  const g5=new Fluide(M.racine,[[e.x,e.y*.8,e.z*.5],[-2.6,-1.2,0],[-2.75,-1.9,0],[-3.4,-2.3,0]],24,.045,0xff7a3f);
+  let v=.12;
+  return{maq:M,cam:[3.6,3.4,8.2],cible:[.5,-.7,0],
+    reglages:[glis('gaz','Accélérateur',35,'Ralenti','À fond')],
+    pas(dt,r){
+      const cible=.08+.92*Math.pow(r.gaz/100,1.2);v+=(cible-v)*Math.min(1,dt*(cible>v?.75:1.3));
+      const tr=v*200000,bar=1.5*Math.pow(v,1.5),wg=doux(1.0,1.2,bar),br=Math.min(bar,1.1+.05*wg);
+      const w=dt*(1.5+v*24);rT.rotation.x-=w;rK.rotation.x+=w;rA.rotation.x+=w;clap.rotation.z=-wg*.8;
+      const f=dt*(.05+.45*v);g1.pas(f);g2.pas(f);g3.pas(f*1.6);g4.pas(f*1.4);g5.pas(f*2,wg>.05);
+      const lag=cible-v>.15;
+      return{titre:lag?'Temps de réponse (turbo lag)':wg>.05?'La wastegate limite la pression':v<.25?'Bas régime : peu de gaz, peu de pression':'Le turbo souffle',
+        texte:lag?'Tu accélères, mais la turbine doit d’abord prendre de la vitesse. La puissance arrive avec un léger retard.':wg>.05?'La pression est au maximum prévu. La soupape s’ouvre et laisse passer une partie des gaz à côté de la turbine.':'Les gaz d’échappement (orange) font tourner la turbine. Le compresseur, sur le même axe, comprime l’air (bleu).',
+        mesures:[['Turbine',fr(Math.round(tr/1000)*1000)+' tr/min'],['Pression ajoutée',fr(br,1)+' bar'],['Wastegate',wg>.05?'ouverte':'fermée']]}
+    }};
+}
+
+/* ============ Refroidissement ============ */
+function refroidissement(){
+  const M=new Maquette();
+  const gB=M.piece('Moteur (chambres d’eau)','Le liquide passe autour des cylindres et emporte la chaleur.',[0,0,0],[1.6,1.1,1.1],{transparent:true});
+  boite(gB,3.6,2.3,1.9,verre(0xb9c6d4,.2),{pos:[1.7,0,0]});boite(gB,3.7,.35,2,MAT.fonte(),{pos:[1.7,-1.35,0]});boite(gB,3.7,.3,2,MAT.alu(),{pos:[1.7,1.3,0]});
+  const mc=mat(0x8c98a6,.7,.45);for(let i=0;i<4;i++)cyl(gB,.37,2,mc,{pos:[.4+i*.87,0,0]});
+  const gR=M.piece('Radiateur','L’air qui le traverse refroidit le liquide.',[-1.5,0,0],[-3.2,1.2,1]);
+  const mr=mat(0x55657a,.7,.5);boite(gR,.16,2.5,2.5,mr,{pos:[-3.2,0,0]});for(let i=0;i<20;i++)boite(gR,.26,.035,2.42,MAT.alu(),{pos:[-3.2,-1.2+i*.126,0]});[-1.4,1.4].forEach(y=>boite(gR,.42,.32,2.6,MAT.sombre(),{pos:[-3.2,y,0]}));
+  const gV=M.piece('Ventilateur','Démarre quand l’air ne suffit pas : bouchon, arrêt, forte chaleur.',[-.6,0,0],[-2.6,-.5,1.05]);const rV=new T.Group();rV.position.set(-2.65,0,0);gV.add(rV);cyl(rV,.22,.24,MAT.sombre(),{axe:'x'});
+  for(let i=0;i<7;i++){const p=new T.Group();p.rotation.x=i/7*PI*2;const b=boite(p,.04,.86,.38,MAT.jaune(),{pos:[0,.6,0]});b.rotation.y=.55;rV.add(p)}tore(gV,1.12,.05,MAT.sombre(),{axe:'x',pos:[-2.65,0,0]});
+  const gT=M.piece('Thermostat','Fermé moteur froid. S’ouvre vers 85-90 °C pour laisser passer le liquide vers le radiateur.',[0,1.1,0],[-.55,1.35,.35]);
+  cyl(gT,.36,.62,verre(0xffc20e,.35),{axe:'x',pos:[-.5,1.0,0]});const soup=new T.Group();soup.position.set(-.5,1.0,0);gT.add(soup);cyl(soup,.31,.07,MAT.laiton(),{axe:'x'});cyl(soup,.07,.4,MAT.cuivre(),{axe:'x',pos:[.16,0,0]});[-.86,-.16].forEach(x=>bague(gT,.24,.42,.07,MAT.alu(),{axe:'x',pos:[x,1,0]}));
+  const gP=M.piece('Pompe à eau','Fait circuler le liquide. Entraînée par le moteur, souvent par la courroie.',[0,-1,.8],[-.55,-.65,.75]);cyl(gP,.5,.36,verre(0xb9d6f2,.3),{axe:'z',pos:[-.55,-.9,.1]});const rP=new T.Group();rP.position.set(-.55,-.9,.1);gP.add(rP);
+  for(let i=0;i<6;i++){const p=new T.Group();p.rotation.z=i/6*PI*2;const b=boite(p,.07,.34,.26,MAT.alu(),{pos:[0,.24,0]});b.rotation.z=.4;rP.add(p)}cyl(gP,.4,.14,MAT.sombre(),{axe:'z',pos:[-.55,-.9,.52]});cyl(gP,.07,.5,MAT.acier(),{axe:'z',pos:[-.55,-.9,.35]});
+  const gX=M.piece('Vase d’expansion','Absorbe la dilatation du liquide. Ne jamais ouvrir le bouchon moteur chaud.',[0,1.2,-.6],[-1.7,2.65,0]);
+  boite(gX,.95,.85,.75,verre(0xffffff,.32),{pos:[-1.7,2.3,-.5]});const mx=mat(0xf06a9b,.1,.4),niv=boite(gX,.88,1,.68,mx,{pos:[-1.7,2.1,-.5]});cyl(gX,.24,.2,MAT.sombre(),{pos:[-1.7,2.82,-.5]});tuyau(gX,[[-1.7,1.9,-.5],[-1.8,1.6,-.3],[-1.75,1.15,0]],.06,MAT.caoutchouc());
+  const chaud=courbe([[-.85,1,0],[-1.4,1.05,0],[-2.1,1.25,0],[-3.0,1.4,0]]),froid=courbe([[-3,-1.4,0],[-2.1,-1.35,0],[-1.4,-1,0],[-.95,-.9,.1]]),bi=courbe([[-.3,.72,0],[-.38,.1,-.25],[-.42,-.5,-.1],[-.5,-.6,.05]]);
+  const gH=M.piece('Durites','Tuyaux souples : liquide chaud en haut, refroidi en bas.',[-.4,0,1],[-1.6,-1.25,.3],{transparent:true});
+  tuyau(gH,chaud,.2,verre(0xff8d78,.3));tuyau(gH,froid,.2,verre(0x7fb8ff,.3));tuyau(gH,bi,.12,verre(0xd0d8e2,.28));
+  M.fini();
+  let t=20,dehors=0,te='';const col=()=>melange(0x3a9bff,0xff3b20,(t-25)/75),colF=()=>melange(0x3a9bff,0xff3b20,(t-55)/90);
+  const bl=[];for(let k=0;k<2;k++)bl.push(new Fluide(M.racine,[[-.3,-.9,.1],[.1,-.75,k?.7:-.7],[1.7,-.6,k?.75:-.75],[3.2,-.2,k?.7:-.7],[3.2,.6,k?.5:-.5],[1.7,.8,k?.7:-.7],[.2,.95,k?.3:-.3],[-.2,1,0]],60,.05,()=>col()));
+  const f1=new Fluide(M.racine,chaud,26,.05,()=>col()),f2=new Fluide(M.racine,[[-3.2,1.35,0],[-3.2,.7,.8],[-3.2,.2,-.8],[-3.2,-.4,.8],[-3.2,-1.35,0]],46,.05,u=>melange(col(),colF(),u)),f3=new Fluide(M.racine,froid,26,.05,()=>colF()),f4=new Fluide(M.racine,bi,16,.045,()=>col());
+  const vent=new Fluide(M.racine,[[-5.6,0,0],[-4.4,0,0],[-3.4,0,0],[-2,0,0]],70,.028,0xdff1ff,18);
+  let vit=0;
+  return{maq:M,cam:[-3.6,3.5,8.4],cible:[-.7,.3,0],
+    reglages:[glis('charge','Effort du moteur',30,'Ralenti','Côte à fond'),glis('route','Vitesse de la voiture',50,'À l’arrêt','120 km/h'),choix('panne','Panne à simuler',[['','Aucune'],['therm','Thermostat bloqué fermé'],['pompe','Pompe à eau cassée'],['venti','Ventilateur en panne']]),bouton('froid','Redémarrer à froid')],
+    pas(dt,r){
+      if(r.froid){t=20;vit=0;r.froid=false}
+      const pompe=r.panne==='pompe'?0:1,ouv=r.panne==='therm'?0:doux(84,94,t);
+      if(r.panne==='venti')vit=0;else if(t>98)vit=1;else if(t<92)vit=0;
+      const kr=ouv*pompe*(.012+.07*r.route/100+.055*vit);t=borne(t+dt*1.6*((2+3.5*r.charge/100)-(.008+kr)*(t-20)),20,128);
+      rV.rotation.x+=dt*(vit?16:0);rP.rotation.z-=dt*8*pompe;soup.position.x=-.5+ouv*.2;
+      const d=dt*.22*pompe;bl.forEach(b=>b.pas(d));const o=ouv>.03;f1.pas(d*1.5*ouv,o);f2.pas(d*ouv,o);f3.pas(d*1.5*ouv,o);f4.pas(d*1.6*(1-ouv*.85),ouv<.97);
+      vent.pas(dt*(.15+r.route/100*.9+vit*.4),r.route>4||vit>0);
+      const n=.42+.3*(t-20)/100;niv.scale.y=n;niv.position.y=1.9+n/2;
+      const al=t>112;
+      return{alerte:al,titre:al?'Surchauffe : arrête-toi, laisse refroidir':t<60?'Moteur froid : petit circuit':ouv<.03?(r.panne==='therm'?'Le liquide ne va plus au radiateur':'Montée en température'):vit?'Le ventilateur aide le radiateur':'Température idéale : grand circuit',
+        texte:al?(r.panne==='pompe'?'Sans pompe, le liquide ne circule plus : la chaleur reste dans le moteur.':r.panne==='therm'?'Le thermostat reste fermé : le radiateur ne sert plus à rien.':'L’air ne suffit plus à refroidir le radiateur.')+' N’ouvre jamais le bouchon à chaud : risque de brûlure grave.':ouv<.03?'Le thermostat est fermé : le liquide tourne seulement dans le moteur, qui chauffe plus vite.':vit?'À l’arrêt ou sous gros effort, l’air de la route ne suffit pas. Le ventilateur force le passage de l’air.':'Le thermostat est ouvert : le liquide chaud passe par le radiateur, puis revient refroidi à la pompe.',
+        mesures:[['Liquide',fr(Math.round(t))+' °C'],['Thermostat',ouv<.03?'fermé':ouv>.9?'ouvert':'s’ouvre'],['Ventilateur',vit?'en marche':'arrêté']]}
+    }};
+}
+
+/* ============ Moteur 4 temps ============ */
+function quatretemps(){
+  const M=new Maquette(),r=.9,L=3,xs=.72,yc=6.7;
+  const gC=M.piece('Cylindre et culasse','Le piston coulisse dedans. La culasse ferme le haut.',[0,0,-1.6],[-1.4,3.3,.6]);
+  tour(gC,[[1.27,2],[1.55,2],[1.55,4.65],[1.27,4.65],[1.27,2]],MAT.fonte(),{a0:PI*.62,arc:PI*.76+0.0});
+  tour(gC,[[1.27,2],[1.29,2],[1.29,4.65],[1.27,4.65]],verre(0xc9d8ea,.16),{});
+  boite(gC,3.2,.18,1.5,MAT.alu(),{pos:[0,4.95,-.85]});
+  const gP=M.piece('Piston','Monte et descend. Pendant la combustion, c’est lui que les gaz poussent.',[0,0,1.9],[.75,0,1],{suit:null});const mp=new T.Group();gP.add(mp);
+  cyl(mp,1.23,.85,MAT.alu(),{pos:[0,.12,0]});[.42,.3,.18].forEach(y=>tore(mp,1.235,.022,MAT.sombre(),{axe:'y',pos:[0,y,0]}));cyl(mp,.17,1.7,MAT.acier(),{axe:'z',pos:[0,-.1,0]});
+  const gB=M.piece('Bielle','Transforme le va-et-vient du piston en rotation du vilebrequin.',[0,0,3],[.35,0,.6]);const mb=new T.Group();gB.add(mb);boite(mb,.3,L-.5,.18,MAT.acier(),{pos:[0,L/2,0]});bague(mb,.3,.5,.3,MAT.acier(),{axe:'z'});bague(mb,.17,.31,.3,MAT.acier(),{axe:'z',pos:[0,L,0]});
+  const gV=M.piece('Vilebrequin','Fait 2 tours par cycle complet (720°).',[0,-1.2,0],[.6,-.9,.9]);const mv=new T.Group();gV.add(mv);
+  const s=new T.Shape();s.moveTo(-.36,1.15);s.lineTo(.36,1.15);s.lineTo(.62,-.1);s.absarc(0,-.25,1.12,.1,PI-.1,true);s.lineTo(-.62,-.1);
+  [-.5,.28].forEach(z=>{const x=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.22,bevelEnabled:false,curveSegments:24}),MAT.fonte());x.position.z=z;mv.add(x)});cyl(mv,.29,.8,MAT.acier(),{axe:'z',pos:[0,r,0]});cyl(mv,.3,1.6,MAT.acier(),{axe:'z',pos:[0,0,1.1]});cyl(mv,.3,1.5,MAT.acier(),{axe:'z',pos:[0,0,-1.1]});
+  const soup=(nom,role,x,m,mc)=>{const g=M.piece(nom,role,[x*1.6,1,0],[x*1.15,5.5,.3]),k=new T.Group();g.add(k);cyl(k,.42,.1,m,{r2:.3,pos:[0,4.66,0]});cyl(k,.06,1.7,m,{pos:[0,5.5,0]});cyl(k,.21,.08,MAT.acier(),{pos:[0,6.34,0]});k.position.x=x;const rs=ressort(g,.2,1,6,.028,MAT.acier(),{pos:[x,5.2,0]});
+    tuyau(g,[[x,4.75,0],[x*1.2,4.95,0],[x*2.1,5.1,0],[x*3.3,5.1,0]],.33,verre(mc,.3));return{k,rs}};
+  const sa=soup('Soupape d’admission','Laisse entrer le mélange air-carburant (essence) ou l’air seul (diesel).',-xs,mat(0x5aa7ff,.7,.3),0x7fb8ff);
+  const se=soup('Soupape d’échappement','Laisse sortir les gaz brûlés.',xs,mat(0xff7a5a,.7,.3),0xff9a80);
+  const gA=M.piece('Arbres à cames','Leurs cames poussent les soupapes. Ils tournent 2 fois moins vite que le vilebrequin.',[0,2,0],[-.95,7.1,.4]);
+  const came=(x)=>{const k=new T.Group();k.position.set(x,yc,0);gA.add(k);const h=new T.Shape();for(let i=0;i<=72;i++){const a=i/72*PI*2-PI,q=.32+(Math.abs(a)<PI/4?.36*Math.cos(a*2)**2:0),X=Math.sin(a)*q,Y=-Math.cos(a)*q;i?h.lineTo(X,Y):h.moveTo(X,Y)}const c=new T.Mesh(new T.ExtrudeGeometry(h,{depth:.36,bevelEnabled:false}),MAT.laiton());c.position.z=-.18;k.add(c);cyl(k,.15,2.6,MAT.acier(),{axe:'z',pos:[0,0,-.7]});return k};
+  const ca=came(-xs),ce=came(xs);
+  const gK=M.piece('Chaîne de distribution','Synchronise les soupapes et les pistons. Si elle casse, les pistons peuvent percuter les soupapes.',[0,0,-2.6],[1.05,3.4,-1.8]);
+  const pz=-1.8,pig=(x,y,q,d)=>{const k=new T.Group();k.position.set(x,y,pz);gK.add(k);engrenage(k,q,q,.16,d,.07,MAT.fonte(),{axe:'z'});boite(k,q*1.2,.05,.2,MAT.jaune());return k};
+  const p1=pig(0,0,.36,14),p2=pig(-xs,yc,.7,28),p3=pig(xs,yc,.7,28);
+  const nu=[];[[0,0,.36],[-xs,yc,.7],[xs,yc,.7]].forEach(([x,y,q])=>{for(let i=0;i<48;i++)nu.push([x+Math.cos(i/48*PI*2)*q,y+Math.sin(i/48*PI*2)*q])});
+  nu.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),demi=l=>{const h=[];l.forEach(p=>{while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)});h.pop();return h};
+  const env=[...demi(nu),...demi(nu.slice().reverse())],cp=new T.CurvePath();env.forEach((p,i)=>{const q=env[(i+1)%env.length];cp.add(new T.LineCurve3(V(p[0],p[1],pz),V(q[0],q[1],pz)))});
+  const NC=84,lon=cp.getLength(),mail=new T.InstancedMesh(new T.BoxGeometry(.15,.08,.2),MAT.acier(),NC);mail.frustumCulled=false;gK.add(mail);const mm=new T.Matrix4(),mq=new T.Quaternion(),un=V(1,1,1);let ch=0;const pc=cp.getSpacedPoints(600);
+  const gG=M.piece('Bougie','Produit l’étincelle (essence). En diesel, le gazole s’enflamme seul par la chaleur de compression.',[0,2.6,.6],[0,5.9,.25]);cyl(gG,.13,.5,MAT.acier(),{pos:[0,4.85,0]});cyl(gG,.2,.2,MAT.acier(),{pos:[0,5.2,0],seg:6});cyl(gG,.12,.7,mat(0xffffff,.05,.4),{pos:[0,5.65,0]});cyl(gG,.05,.16,MAT.sombre(),{pos:[0,6.05,0]});
+  M.fini();
+  const mg=new T.MeshBasicMaterial({color:0x5aa7ff,transparent:true,opacity:.35,depthWrite:false}),gaz=new T.Mesh(new T.CylinderGeometry(1.2,1.2,1,40),mg);gaz.raycast=()=>{};M.racine.add(gaz);
+  const feu=new T.PointLight(0xffa030,0,9);feu.position.set(0,4.3,.4);M.racine.add(feu);const ecl=boule(M.racine,.13,new T.MeshBasicMaterial({color:0xfff3b0,toneMapped:false}),{pos:[0,4.5,0]});ecl.raycast=()=>{};
+  const fa=new Fluide(M.racine,[[-2.5,5.1,0],[-1.5,5.1,0],[-.8,4.9,0],[-.7,4.4,.2],[0,3.6,.2]],36,.05,0x7fc4ff),fe=new Fluide(M.racine,[[0,3.6,.2],[.7,4.4,.2],[.8,4.9,0],[1.5,5.1,0],[2.6,5.1,0]],36,.05,0x9a8f8a);
+  let a=0;const TT=[['1. Admission','Le piston descend, la soupape d’admission est ouverte : le mélange (ou l’air seul en diesel) entre.'],['2. Compression','Les deux soupapes sont fermées. Le piston remonte et comprime.'],['3. Combustion-détente','L’étincelle (ou la chaleur, en diesel) enflamme le mélange. C’est le seul temps moteur : il pousse le piston.'],['4. Échappement','Le piston remonte, la soupape d’échappement est ouverte : les gaz brûlés sortent.']];
+  return{maq:M,cam:[5.2,5.6,11.5],cible:[0,3.1,0],pieces:M.pieces,
+    reglages:[glis('vit','Vitesse',30,'Arrêt sur image','Rapide'),{type:'glis',id:'angle',nom:'Tourner à la main',val:0,min:'0°',max:'720°',vif:true}],
+    pas(dt,q){
+      if(q._touche==='angle'){a=q.angle/100*719.9;q._touche=null}else{const d=dt*q.vit*9;a=(a+d)%720;q.angle=a/7.2}
+      const th=a*PI/180,X=Math.sin(th)*r,Y=Math.cos(th)*r,pin=Y+Math.sqrt(L*L-X*X);
+      mv.rotation.z=-th;p1.rotation.z=-th;mb.position.set(X,Y,0);mb.rotation.z=Math.atan2(X,pin-Y);mp.position.y=pin;M.pieces[1].suitY=pin;M.pieces[2].suitY=(Y+pin)/2;
+      const lev=c=>{let e=((a-c)%720+720)%720;if(e>360)e-=720;return Math.abs(e)<90?.36*Math.cos(e*PI/180)**2:0},la=lev(90),le=lev(630);
+      sa.k.position.y=-la;se.k.position.y=-le;sa.rs.scale.y=1-la;se.rs.scale.y=1-le;
+      ca.rotation.z=-(a-90)/2*PI/180;ce.rotation.z=-(a-630)/2*PI/180;p2.rotation.z=p3.rotation.z=-th/2;
+      ch=(a/360*PI*2*.36/lon)%1;for(let i=0;i<NC;i++){const u=((i/NC-ch)%1+1)%1,k=Math.floor(u*599),A=pc[k],B=pc[k+1];mq.setFromAxisAngle(V(0,0,1),Math.atan2(B.y-A.y,B.x-A.x));mm.compose(A,mq,un);mail.setMatrixAt(i,mm)}mail.instanceMatrix.needsUpdate=true;
+      const tps=Math.floor(a/180)%4,haut=pin+.55,h=Math.max(.03,4.6-haut);gaz.scale.y=h;gaz.position.y=haut+h/2;const x=(a%180)/180;
+      mg.color.setHex([0x5aa7ff,melange(0x5aa7ff,0xb060ff,x),melange(0xffd040,0xff4a1a,x),0x7d7672][tps]);mg.opacity=[.3,.3+.3*x,.85-.45*x,.35][tps];
+      feu.intensity=tps===2?60*(1-x):0;ecl.visible=tps===2&&x<.12;fa.pas(dt*q.vit/40,la>.04);fe.pas(dt*q.vit/40,le>.04);
+      return{titre:TT[tps][0],texte:TT[tps][1],mesures:[['Vilebrequin',fr(Math.floor(a))+'° sur 720°'],['Admission',la>.02?'ouverte':'fermée'],['Échappement',le>.02?'ouverte':'fermée']]}
+    }};
+}
+
+/* ============ Embrayage ============ */
+function embrayage(){
+  const M=new Maquette();
+  const gF=M.piece('Volant moteur','Fixé au vilebrequin : il tourne toujours avec le moteur. Sa couronne sert au démarreur.',[-1.9,0,0],[-1.35,1.6,.5]);const rF=new T.Group();gF.add(rF);engrenage(rF,1.95,1.95,.26,76,.09,MAT.acier(),{axe:'x',pos:[-1.3,0,0]});cyl(rF,1.75,.34,MAT.fonte(),{axe:'x',pos:[-1.2,0,0]});cyl(rF,.4,1.3,MAT.acier(),{axe:'x',pos:[-2,0,0]});for(let i=0;i<8;i++)cyl(rF,.09,.1,MAT.sombre(),{axe:'x',seg:6,pos:[-1.46,Math.cos(i*PI/4)*.75,Math.sin(i*PI/4)*.75]});
+  const gD=M.piece('Disque d’embrayage','Serré entre le volant et le plateau, il transmet le mouvement à la boîte.',[-.7,0,0],[-.85,1.2,.9]);const rD=new T.Group();gD.add(rD);const md=MAT.garniture();bague(rD,.95,1.55,.14,md,{axe:'x'});bague(rD,.2,1,.06,MAT.acier(),{axe:'x'});cyl(rD,.3,.4,MAT.acier(),{axe:'x'});
+  for(let i=0;i<6;i++){const a=i*PI/3;const x=ressort(rD,.09,.34,5,.03,MAT.jaune());x.position.set(.03,Math.cos(a)*.62-Math.sin(a)*-.17,Math.sin(a)*.62-Math.cos(a)*.17);x.rotation.x=a+PI/2}for(let i=0;i<18;i++){const a=i/18*PI*2,b=boite(rD,.15,.62,.025,MAT.sombre(),{pos:[0,Math.cos(a)*1.25,Math.sin(a)*1.25]});b.rotation.x=a}
+  const gP=M.piece('Plateau de pression','Serre le disque contre le volant quand la pédale est relâchée.',[.5,0,0],[-.35,1.3,.75]);const rP=new T.Group();gP.add(rP);bague(rP,.95,1.6,.2,MAT.alu(),{axe:'x'});
+  const gM=M.piece('Mécanisme (couvercle)','Vissé sur le volant, il porte le diaphragme et le plateau.',[1.4,0,0],[.25,1.55,.5],{transparent:true});const rM=new T.Group();gM.add(rM);tour(rM,[[1.85,-.95],[1.7,-.9],[1.66,.02],[1.1,.3],[1.08,.26]],verre(0xbfd0e2,.3),{axe:'x',pos:[-.12,0,0]});bague(rM,1.62,1.88,.05,MAT.acier(),{axe:'x',pos:[-1.0,0,0]});
+  const gR=M.piece('Diaphragme','Grand ressort à lamelles : il plaque le plateau. La butée appuie en son centre pour le libérer.',[2.2,0,0],[.22,.75,.3]);const rR=new T.Group();gR.add(rR);const lam=[];for(let i=0;i<16;i++){const k=new T.Group();k.rotation.x=i/16*PI*2;const j=new T.Group();j.position.set(.05,1.12,0);k.add(j);const f=new T.Shape();f.moveTo(-.2,.2);f.lineTo(.2,.2);f.lineTo(.07,-.82);f.lineTo(-.07,-.82);const e=new T.Mesh(new T.ExtrudeGeometry(f,{depth:.04,bevelEnabled:false}),MAT.acier());e.rotation.y=PI/2;j.add(e);lam.push(j);rR.add(k)}
+  const gB=M.piece('Butée','Roulement poussé par la fourchette. Pied posé sur la pédale = usure de la butée.',[2.9,0,0],[.75,.45,.3]);const mb=new T.Group();gB.add(mb);bague(mb,.24,.44,.22,MAT.laiton(),{axe:'x'});bague(mb,.24,.36,.42,MAT.acier(),{axe:'x',pos:[.24,0,0]});
+  const gA=M.piece('Arbre de la boîte de vitesses','Reçoit le mouvement du disque et l’envoie vers les roues.',[3.4,0,0],[2.1,.2,.2]);const rA=new T.Group();gA.add(rA);engrenage(rA,.2,.2,3.4,14,.04,MAT.acier(),{axe:'x',pos:[.9,0,0]});engrenage(rA,.75,.75,.34,26,.09,MAT.alu(),{axe:'x',pos:[2.4,0,0]});boite(rA,.06,.09,1.2,MAT.jaune(),{pos:[2.6,0,0]});
+  const gL=M.piece('Fourchette et pédale','La pédale commande la fourchette par câble ou circuit hydraulique.',[3.2,-1.1,0],[1.5,-1.6,.3]);
+  const fo=new T.Group();fo.position.set(1.35,-1.05,0);gL.add(fo);boite(fo,.14,1.5,.24,MAT.bleu(),{pos:[0,.25,.0]});tore(fo,.36,.06,MAT.bleu(),{axe:'x',pos:[-.05,1.05,0],arc:PI*2});boule(gL,.13,MAT.acier(),{pos:[1.35,-1.05,0]});
+  const pd=new T.Group();pd.position.set(3.6,.1,1.1);gL.add(pd);boite(pd,.1,2,.14,MAT.acier(),{pos:[0,-1,0]});boite(pd,.14,.42,.6,MAT.caoutchouc(),{pos:[-.05,-2.05,0]});cyl(gL,.1,.5,MAT.sombre(),{axe:'z',pos:[3.6,.1,1.1]});tuyau(gL,[[1.45,-1.6,0],[1.9,-1.9,.3],[2.7,-1.7,.9],[3.5,-1.2,1.1]],.045,MAT.caoutchouc());
+  M.fini();const mdd=rD.children[0].material;
+  let w=0,wm=6,c=0;
+  return{maq:M,cam:[4.4,3.3,7.4],cible:[.6,-.2,0],
+    reglages:[glis('ped','Pédale d’embrayage',100,'Relâchée','Enfoncée'),glis('gaz','Régime du moteur',30,'Ralenti','Haut')],
+    pas(dt,r){
+      const p=r.ped/100,e=1-doux(.3,.68,p),wc=3+r.gaz/100*7;wm+=(wc-wm)*Math.min(1,dt*3);
+      if(e>.97)w+=(wm-w)*Math.min(1,dt*9);else w+=(e>.02?(wm*Math.min(1,e*1.4)-w)*dt*2.2*e:-w*dt*.7);const gl=wm-w,pat=e>.03&&gl>.35;
+      c=borne(c+dt*(pat?.16*e*gl/4:-.12),0,1);mdd.emissive.setHex(mdd.userData.on?0xffb000:melange(0,0xff3a00,c));if(!mdd.userData.on)mdd.emissiveIntensity=c*1.4;
+      rF.rotation.x+=wm*dt;[rP,rM,rR].forEach(x=>x.rotation.x+=wm*dt);rD.rotation.x+=w*dt;rA.rotation.x+=w*dt;
+      const j=(1-e);rD.position.x=-.94+j*.07;rP.position.x=-.76+j*.2;mb.position.x=.62-p*.26;lam.forEach(l=>l.rotation.z=-.14+p*.3);fo.rotation.z=.02+p*.17;pd.rotation.z=.25-p*.55;
+      const deb=e<.03;
+      return{alerte:c>.75,titre:c>.75?'Le disque surchauffe : odeur de brûlé':deb?'Débrayé : moteur et boîte séparés':pat?'Point de patinage':'Embrayé : la boîte suit le moteur',
+        texte:c>.75?'Rester longtemps au point de patinage chauffe et use la garniture. Relâche complètement la pédale ou débraye.':deb?'La butée pousse le diaphragme, le plateau recule et le disque est libre. Tu peux changer de rapport ou t’arrêter sans caler.':pat?'Le disque commence à frotter : la voiture démarre en douceur.':'Le plateau serre le disque contre le volant : tout tourne ensemble.',
+        mesures:[['Moteur',fr(Math.round(wm*30)*10)+' tr/min'],['Arbre de boîte',fr(Math.round(w*30)*10)+' tr/min'],['Disque',c>.5?'très chaud':c>.15?'chaud':'froid']]}
+    }};
+}
+
+/* ============ Frein à disque, servofrein et ABS ============ */
+function freins(){
+  const M=new Maquette();
+  const gD=M.piece('Disque','Tourne avec la roue. Le frottement transforme le mouvement en chaleur.',[-.9,0,0],[-2.9,1.2,.7]);const rD=new T.Group();rD.position.set(-2.6,0,0);gD.add(rD);bague(rD,.72,1.7,.1,MAT.acier(),{axe:'x',pos:[-.12,0,0]});bague(rD,.72,1.7,.1,MAT.acier(),{axe:'x',pos:[.12,0,0]});for(let i=0;i<30;i++){const a=i/30*PI*2,b=boite(rD,.16,.9,.05,MAT.fonte(),{pos:[0,Math.cos(a)*1.2,Math.sin(a)*1.2]});b.rotation.x=a}
+  cyl(rD,.75,.5,MAT.fonte(),{axe:'x',pos:[-.35,0,0]});for(let i=0;i<5;i++)cyl(rD,.08,.35,MAT.acier(),{axe:'x',pos:[-.7,Math.cos(i*PI*.4)*.48,Math.sin(i*PI*.4)*.48]});
+  const gE=M.piece('Étrier et piston','La pression du liquide pousse le piston, qui serre les plaquettes.',[.3,1.5,0],[-2.2,1.9,.6]);const me=MAT.rouge(),ax=[-2.6,1.25,0];boite(gE,1.15,.3,1.15,me,{pos:[ax[0]+.1,1.86,0]});boite(gE,.3,1,1.15,me,{pos:[-3.22,1.45,0]});boite(gE,.5,1,1.15,me,{pos:[-1.88,1.45,0]});const pis=new T.Group();gE.add(pis);cyl(pis,.32,.4,MAT.alu(),{axe:'x',pos:[-2.12,1.3,0]});
+  const gQ=M.piece('Plaquettes','Serrent le disque des deux côtés. Un grincement signale souvent des plaquettes usées.',[.3,.9,1.6],[-2.6,1.5,.75]);const q1=new T.Group(),q2=new T.Group();gQ.add(q1,q2);[q1,q2].forEach((q,i)=>{const s=i?1:-1;boite(q,.12,.72,1,MAT.garniture());boite(q,.06,.76,1.04,MAT.sombre(),{pos:[s*.09,0,0]});q.position.set(-2.6+s*.3,1.3,0)});
+  const gL=M.piece('Circuit hydraulique','Le liquide de frein transmet la pression. À remplacer environ tous les 2 ans.',[0,-.8,.6],[-.9,1.25,.2],{transparent:true});const cir=courbe([[1.0,.35,0],[.5,.9,0],[-.4,1.15,0],[-1.2,1.2,0],[-1.7,1.35,0]]);tuyau(gL,cir,.1,verre(0xffd76a,.38));
+  const gM=M.piece('Maître-cylindre et réservoir','Transforme l’effort de la pédale en pression dans le liquide.',[0,1.1,0],[1.3,1.1,.35]);cyl(gM,.32,1.3,verre(0xcfd8e2,.35),{axe:'x',pos:[1.45,0,0]});const pm=new T.Group();gM.add(pm);cyl(pm,.28,.2,MAT.laiton(),{axe:'x',pos:[1.85,0,0]});cyl(pm,.28,.14,MAT.laiton(),{axe:'x',pos:[1.45,0,0]});cyl(pm,.08,1.1,MAT.acier(),{axe:'x',pos:[2,0,0]});
+  boite(gM,.95,.5,.6,verre(0xffffff,.35),{pos:[1.45,.68,0]});boite(gM,.88,.3,.54,mat(0xffd34d,.1,.3),{pos:[1.45,.6,0]});cyl(gM,.2,.14,MAT.sombre(),{pos:[1.45,1,0]});[1.2,1.7].forEach(x=>cyl(gM,.07,.2,MAT.alu(),{pos:[x,.36,0]}));cyl(gM,.1,.4,MAT.laiton(),{pos:[1.0,.3,0]});
+  const gS=M.piece('Servofrein','Multiplie la force du pied grâce à la dépression du moteur.',[.9,0,0],[2.75,1.15,.4]);tour(gS,[[.3,-.5],[.95,-.42],[1.2,-.1],[1.2,.1],[.95,.42],[.3,.5]],verre(0x4f8fdd,.4),{axe:'x',pos:[2.75,0,0]});tore(gS,1.2,.05,MAT.sombre(),{axe:'x',pos:[2.75,0,0]});const mem=new T.Group();gS.add(mem);cyl(mem,1.08,.06,MAT.jaune(),{axe:'x',pos:[2.9,0,0]});ressort(gS,.3,.5,4,.03,MAT.acier(),{axe:'x',pos:[2.35,0,0]});
+  const gP=M.piece('Pédale de frein','ABS : appuie fort et garde le pied dessus, même si la pédale vibre.',[1.7,0,0],[4.15,-1.6,.4]);const pd=new T.Group();pd.position.set(4.1,1.1,0);gP.add(pd);boite(pd,.12,2.9,.18,MAT.acier(),{pos:[0,-1.4,0]});boite(pd,.16,.45,.85,MAT.caoutchouc(),{pos:[-.05,-2.85,0]});cyl(gP,.12,.5,MAT.sombre(),{axe:'z',pos:[4.1,1.1,0]});const tig=cyl(gP,.07,1,MAT.acier(),{axe:'x',pos:[3.55,0,0]});
+  M.fini();const mdi=[rD.children[0].material,rD.children[1].material];const fl=new Fluide(M.racine,cir,30,.045,0xffb300);
+  let v=90,w=90,ch=0,t=0,pp=0,d=0;
+  return{maq:M,cam:[1.4,3.1,8.6],cible:[.6,.15,0],
+    reglages:[glis('ped','Force sur la pédale',0,'Relâchée','À fond'),choix('abs','ABS',[['oui','Avec ABS'],['non','Sans ABS']]),bouton('go','Relancer à 90 km/h')],
+    pas(dt,r){
+      if(r.go){v=w=90;d=0;r.go=false}
+      t+=dt;let p=r.ped/100;const fort=p>.72&&v>4,bloc=fort&&r.abs==='non',ab=fort&&r.abs==='oui';let ef=p;if(ab)ef=.74+.2*Math.sign(Math.sin(t*34));
+      const dec=bloc?17:ab?24:p*30;if(v>0){d+=v/3.6*dt;v=Math.max(0,v-dec*dt)}
+      const wc=bloc?0:ab?v*(.86+.12*Math.sin(t*34)):v;w+=(wc-w)*Math.min(1,dt*(bloc?14:20));if(v<=0)w=0;
+      ch=borne(ch+dt*(p*(w/90)*.55-.09),0,1);mdi.forEach(m=>{if(!m.userData.on){m.emissive.setHex(melange(0,0xff4a10,ch));m.emissiveIntensity=ch*1.2}});
+      rD.rotation.x-=w*.13*dt;const s=Math.min(1,ef*1.25);q1.position.x=-2.9+.05*s;q2.position.x=-2.3-.05*s;pis.position.x=-.05*s;pm.position.x=-.22*ef;mem.position.x=-.3*ef;tig.position.x=3.55-.25*ef;pd.rotation.z=.12-.24*ef;
+      fl.pas((ef-pp)*.8,true);pp=ef;
+      return{alerte:bloc,titre:v<=0?'Voiture arrêtée':bloc?'Roues bloquées : la voiture glisse':ab?'L’ABS travaille : la pédale vibre':p>.05?'Freinage':'La roue tourne librement',
+        texte:v<=0?'Distance de freinage de cette simulation : '+fr(d)+' m. Relance et compare avec et sans ABS.':bloc?'Une roue bloquée ne dirige plus. Sans ABS, tu ne peux plus contourner l’obstacle.':ab?'L’ABS relâche et resserre très vite pour éviter le blocage. Tu gardes la direction : continue d’appuyer fort.':p>.05?'Pédale, servofrein, maître-cylindre, étrier, plaquettes : la force arrive jusqu’au disque.':'Appuie sur la pédale et suis la force jusqu’au disque.',
+        mesures:[['Voiture',fr(Math.round(v))+' km/h'],['Roue',w<1&&v>1?'bloquée':fr(Math.round(w))+' km/h'],['Distance',fr(d)+' m']]}
+    }};
+}
+
+/* ============ Différentiel ============ */
+function differentiel(){
+  const M=new Maquette();
+  const gA=M.piece('Pignon d’attaque','Apporte le mouvement qui vient de la boîte de vitesses.',[0,0,-2],[.6,.4,-1.7]);const rA=new T.Group();gA.add(rA);engrenage(rA,.52,.3,.6,13,.1,MAT.acier(),{axe:'z',pos:[.55,0,-1.42]});cyl(rA,.2,2.2,MAT.acier(),{axe:'z',pos:[.55,0,-2.8]});rA.position.set(0,0,0);
+  const gC=M.piece('Couronne','Entraînée par le pignon d’attaque, elle fait tourner le boîtier.',[1.6,0,0],[1.05,1.25,.3]);const rC=new T.Group();gC.add(rC);{const c=engrenage(rC,1.55,1.4,.24,44,.1,MAT.fonte(),{axe:'x',pos:[1.02,0,0]});c.rotation.z=PI/2}
+  const gB=M.piece('Boîtier','Porte les satellites et les entraîne avec lui.',[0,1.9,0],[0,1.15,.4],{transparent:true});const rB=new T.Group();gB.add(rB);tour(rB,[[.34,-1.05],[.95,-.9],[1.12,-.5],[1.12,.5],[1.12,.88],[.34,.9]],verre(0xa9c1dc,.24),{axe:'x'});
+  const gS=M.piece('Satellites','En ligne droite, ils ne tournent pas sur eux-mêmes. En virage, ils tournent et compensent la différence.',[0,0,1.9],[.05,.85,.2]);const rS=new T.Group();gS.add(rS);cyl(rS,.1,2.1,MAT.acier());const s1=new T.Group(),s2=new T.Group();rS.add(s1,s2);engrenage(s1,.58,.36,.3,14,.1,MAT.jaune(),{pos:[0,0,0]}).rotation.x=PI;s1.position.y=.66;engrenage(s2,.58,.36,.3,14,.1,MAT.jaune());s2.position.y=-.66;
+  const pl=(n,x,s,c)=>{const g=M.piece('Planétaire et arbre '+n,'Entraîne la roue '+n+'.',[s*1.3,0,0],[s*1.75,.25,.2]);const k=new T.Group();g.add(k);const e=engrenage(k,.62,.4,.3,16,.1,c(),{axe:'x',pos:[s*.6,0,0]});if(s>0)e.rotation.z=PI/2;cyl(k,.16,2.7,MAT.acier(),{axe:'x',pos:[s*2,0,0]});boite(k,2.3,.05,.36,c(),{pos:[s*2,0,0]});return k};
+  const kG=pl('gauche',-.6,-1,MAT.bleu),kD=pl('droite',.6,1,MAT.rouge);
+  const ro=(n,s)=>{const g=M.piece('Roue '+n,n==='gauche'?'Dans un virage à droite, elle est à l’extérieur : elle tourne plus vite.':'Dans un virage à droite, elle est à l’intérieur : elle tourne moins vite.',[s*2,0,0],[s*3.6,1.2,.5]);const k=new T.Group();k.position.x=s*3.6;g.add(k);const p=tore(k,1.12,.34,MAT.caoutchouc(),{axe:'x'});cyl(k,.85,.4,MAT.alu(),{axe:'x',creux:true});cyl(k,.22,.44,MAT.sombre(),{axe:'x'});for(let i=0;i<5;i++){const b=boite(k,.16,1.6,.2,i?MAT.alu():MAT.jaune(),{pos:[0,0,0]});b.rotation.x=i*PI/5}return k};
+  const rG=ro('gauche',-1),rD=ro('droite',1);M.fini();
+  const gl=new T.Mesh(new T.CylinderGeometry(1.5,1.5,.05,40),new T.MeshStandardMaterial({color:0xbfeaff,roughness:.05,metalness:.1,transparent:true,opacity:.75}));gl.position.set(3.6,-1.5,0);gl.raycast=()=>{};M.racine.add(gl);
+  return{maq:M,cam:[1.6,3.4,9.4],cible:[0,-.1,0],
+    reglages:[glis('vol','Volant',50,'À gauche','À droite'),choix('sol','Sol',[['sec','Route sèche'],['glace','Roue droite sur verglas']])],
+    pas(dt,r){
+      const w=3,g=r.sol==='glace',k=g?-1:(r.vol-50)/50*.4,wg=w*(1+k),wd=w*(1-k);gl.visible=g;
+      [rC,rB,rS].forEach(x=>x.rotation.x+=w*dt);rA.children.forEach(x=>{});rA.children[0].rotation.y+=w*3*dt;kG.rotation.x+=wg*dt;kD.rotation.x+=wd*dt;rG.rotation.x+=wg*dt;rD.rotation.x+=wd*dt;const sp=w*k*1.1*dt;s1.rotation.y+=sp;s2.rotation.y-=sp;
+      const tr=x=>fr(Math.round(x*100))+' tr/min',dr=Math.abs(k)<.04;
+      return{alerte:g,titre:g?'La roue droite patine, la gauche ne bouge plus':dr?'Ligne droite : les deux roues à la même vitesse':k>0?'Virage à droite : la roue gauche va plus vite':'Virage à gauche : la roue droite va plus vite',
+        texte:g?'La roue sans adhérence reçoit tout le mouvement. C’est le défaut du différentiel simple. Remèdes : antipatinage ou autobloquant, et démarrage en douceur.':dr?'Les satellites tournent avec le boîtier, mais pas sur eux-mêmes.':'La roue extérieure parcourt plus de distance. Les satellites tournent sur eux-mêmes et répartissent la différence.',
+        mesures:[['Roue gauche',tr(wg)],['Roue droite',tr(wd)],['Satellites',dr?'fixes':'tournent']]}
+    }};
+}
+
+export const MODELES=[
+  {id:'turbo',nom:'Le turbo',theme:'M6',cours:'Le turbo',accroche:'Accélère et regarde la turbine monter à 200 000 tr/min.',creer:turbo},
+  {id:'refroidissement',nom:'Le circuit de refroidissement',theme:'M8',cours:'Lubrification et refroidissement',accroche:'Fais chauffer le moteur, puis casse une pièce pour voir.',creer:refroidissement},
+  {id:'4temps',nom:'Le moteur 4 temps',theme:'M6',cours:'Le moteur 4 temps',accroche:'Les 4 temps au ralenti, avec soupapes et distribution.',creer:quatretemps},
+  {id:'embrayage',nom:'L’embrayage',theme:'M6',cours:'L\'embrayage',accroche:'Trouve le point de patinage sans brûler le disque.',creer:embrayage},
+  {id:'freins',nom:'Le freinage et l’ABS',theme:'M2',cours:'Le système de freinage',accroche:'Freine fort, avec puis sans ABS, et compare.',creer:freins},
+  {id:'differentiel',nom:'Le différentiel',theme:'M6',cours:'Le différentiel',accroche:'Tourne le volant ou mets une roue sur le verglas.',creer:differentiel}
+];

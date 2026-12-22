@@ -1,0 +1,195 @@
+[
+ {
+  "id": "batterie",
+  "nom": "Batterie (charge)",
+  "coul": "rouge",
+  "sens": "La batterie n’est plus rechargée. Le problème vient souvent de la courroie ou de l’alternateur.",
+  "faire": "Coupe ce qui n’est pas utile (radio, clim, dégivrage). Rejoins un garage tout proche ou arrête-toi en sécurité. Surveille la température du moteur.",
+  "act": [
+   "stop",
+   "garage"
+  ]
+ },
+ {
+  "id": "huile",
+  "nom": "Pression d’huile",
+  "coul": "rouge",
+  "sens": "La pression d’huile est trop basse. Le moteur n’est plus bien graissé et peut casser très vite.",
+  "faire": "Arrête-toi tout de suite en sécurité et coupe le moteur. Contrôle le niveau d’huile après quelques minutes. Si le témoin reste allumé, appelle un dépanneur.",
+  "act": [
+   "stop"
+  ]
+ },
+ {
+  "id": "temperature",
+  "nom": "Température du moteur",
+  "coul": "rouge",
+  "sens": "Le moteur chauffe trop.",
+  "faire": "Arrête-toi en sécurité, coupe le moteur et laisse refroidir. N’ouvre jamais le bouchon du liquide quand c’est chaud.",
+  "act": [
+   "stop"
+  ]
+ },
+ {
+  "id": "frein",
+  "nom": "Frein",
+  "coul": "rouge",
+  "sens": "Le frein à main est serré, ou il n’y a plus assez de liquide de frein.",
+  "faire": "Desserre le frein à main. Si le témoin reste allumé, arrête-toi en sécurité et ne roule plus : les freins peuvent lâcher.",
+  "act": [
+   "stop"
+  ]
+ },
+ {
+  "id": "ceinture",
+  "nom": "Ceinture",
+  "coul": "rouge",
+  "sens": "Quelqu’un dans la voiture n’a pas attaché sa ceinture.",
+  "faire": "Fais attacher la ceinture avant de rouler.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "airbag",
+  "nom": "Airbag",
+  "coul": "orange",
+  "sens": "Le système des airbags a une panne. Il peut ne pas se déclencher en cas de choc.",
+  "faire": "Tu peux rouler, mais fais contrôler la voiture rapidement.",
+  "act": [
+   "garage"
+  ]
+ },
+ {
+  "id": "abs",
+  "nom": "ABS",
+  "coul": "orange",
+  "sens": "L’ABS ne fonctionne plus. Tu peux encore freiner, mais les roues peuvent se bloquer.",
+  "faire": "Roule calmement, garde plus de distance et fais contrôler. Si le témoin rouge du frein s’allume aussi, arrête-toi.",
+  "act": [
+   "garage"
+  ]
+ },
+ {
+  "id": "esp",
+  "nom": "ESP",
+  "coul": "orange",
+  "sens": "S’il clignote, l’ESP est en train de corriger la trajectoire. S’il reste allumé, il est coupé ou en panne.",
+  "faire": "S’il clignote, ralentis. S’il reste allumé, réactive l’ESP. S’il ne s’éteint pas, fais contrôler.",
+  "act": [
+   "garage"
+  ]
+ },
+ {
+  "id": "moteur",
+  "nom": "Moteur",
+  "coul": "orange",
+  "sens": "Il y a un problème dans la gestion du moteur ou dans l’antipollution.",
+  "faire": "Roule calmement et fais contrôler. S’il clignote ou si le moteur tourne mal, lève le pied et arrête-toi dès que possible.",
+  "act": [
+   "garage"
+  ]
+ },
+ {
+  "id": "plaquettes",
+  "nom": "Plaquettes usées",
+  "coul": "orange",
+  "sens": "Les plaquettes de frein sont presque usées.",
+  "faire": "Prends vite rendez-vous au garage pour les remplacer.",
+  "act": [
+   "garage"
+  ]
+ },
+ {
+  "id": "pneus",
+  "nom": "Pression des pneus",
+  "coul": "orange",
+  "sens": "Au moins un pneu manque d’air.",
+  "faire": "Arrête-toi dès que c’est sûr, regarde les pneus et contrôle la pression.",
+  "act": [
+   "stop",
+   "garage"
+  ]
+ },
+ {
+  "id": "prechauffage",
+  "nom": "Préchauffage (diesel)",
+  "coul": "orange",
+  "sens": "Le moteur diesel se prépare à démarrer. Ce n’est pas une panne.",
+  "faire": "Attends que le témoin s’éteigne, puis démarre.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "direction",
+  "nom": "Direction assistée",
+  "coul": "orange ou rouge",
+  "sens": "L’assistance de la direction a un problème. Le volant peut devenir très dur.",
+  "faire": "Orange : roule calmement et fais contrôler. Rouge : arrête-toi en sécurité.",
+  "act": [
+   "stop",
+   "garage"
+  ]
+ },
+ {
+  "id": "carburant",
+  "nom": "Carburant",
+  "coul": "orange",
+  "sens": "Il ne reste presque plus de carburant.",
+  "faire": "Fais le plein à la prochaine station.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "brouillard-arriere",
+  "nom": "Feu de brouillard arrière",
+  "coul": "orange",
+  "sens": "Le feu de brouillard arrière est allumé.",
+  "faire": "Il est obligatoire quand le brouillard ou la neige réduit la vue à moins de 100 m, et par forte pluie. Éteins-le dans les autres cas.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "brouillard-avant",
+  "nom": "Feux de brouillard avant",
+  "coul": "vert",
+  "sens": "Les feux de brouillard avant sont allumés.",
+  "faire": "Ils sont permis seulement par brouillard, chute de neige ou forte pluie.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "position",
+  "nom": "Feux de position",
+  "coul": "vert",
+  "sens": "Les feux de position sont allumés.",
+  "faire": "Ils ne suffisent pas pour rouler la nuit : allume les feux de croisement.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "croisement",
+  "nom": "Feux de croisement",
+  "coul": "vert",
+  "sens": "Les feux de croisement sont allumés.",
+  "faire": "Ils éclairent la route sans éblouir. Allume-les la nuit et dès que tu ne vois plus à environ 200 m.",
+  "act": [
+   "info"
+  ]
+ },
+ {
+  "id": "route",
+  "nom": "Feux de route",
+  "coul": "bleu",
+  "sens": "Les feux de route sont allumés. C’est le seul témoin bleu de cette liste.",
+  "faire": "Repasse en feux de croisement avant d’éblouir quelqu’un.",
+  "act": [
+   "info"
+  ]
+ }
+]
