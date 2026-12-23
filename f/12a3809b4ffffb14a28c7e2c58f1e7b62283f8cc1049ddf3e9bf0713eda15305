@@ -40,10 +40,12 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const KEY='brevet2-v1';
 
 /* ---------- état et sauvegarde ---------- */
-let S={exam:'2027-01-26',cards:{},signs:{},minutes:{},updated:0};
+let S={exam:'2027-01-30',cards:{},signs:{},minutes:{},updated:0};
 let D={q:[],themes:[],meca:[],code:[],signs:[],schemas:[],temoins:[]};
 let cloud=null, cloudBusy=false, cloudTimer=null, cloudMsg='Ta progression est enregistrée sur cet appareil.';
-function loadLocal(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&o.cards)S=Object.assign(S,o)}}catch(e){}}
+function loadLocal(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&o.cards)S=Object.assign(S,o)}}catch(e){}
+  /* l'ancienne date de départ (26 janvier) devient celle de l'examen officiel, une seule fois : une date choisie ensuite est gardée */
+  if(!S.d30){if(S.exam==='2027-01-26')S.exam='2027-01-30';S.d30=1}}
 function save(){
   S.updated=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -64,7 +66,7 @@ async function initCloud(){
     const snap=await ref.get();
     if(snap&&snap.exists){
       const d=snap.data();
-      if(d&&d.json&&d.t>(S.updated||0)){try{const o=JSON.parse(d.json);if(o&&o.cards){S=Object.assign({exam:'2027-01-26',cards:{},signs:{},minutes:{}},o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};render()}}catch(e){}}
+      if(d&&d.json&&d.t>(S.updated||0)){try{const o=JSON.parse(d.json);if(o&&o.cards){S=Object.assign({exam:'2027-01-30',cards:{},signs:{},minutes:{}},o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};render()}}catch(e){}}
     }
     cloud=ref; // l'écriture ne démarre qu'après la lecture
     cloudMsg='Sauvegarde en ligne : connectée.';var c1=document.getElementById('cmsg');if(c1)c1.textContent=cloudMsg;

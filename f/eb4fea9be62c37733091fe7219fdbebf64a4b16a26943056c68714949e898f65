@@ -1,4 +1,4 @@
-/* Examen blanc : questions tirées au sort, temps limité, réponse à voix haute ou écrite, puis notation point par point.
+/* Examen blanc : questions tirées au sort, temps limité, réponse à voix haute (avec une relance du jury) ou écrite, puis notation point par point.
    Résultats gardés dans S.blancs. Le vrai déroulement de l'examen n'est pas connu ici : l'utilisateur règle lui-même. */
 const EXAMEN=(()=>{
 let X=null,min=0;
@@ -21,7 +21,7 @@ function accueil(m){
   const r=REG(),h=(S.blancs||[]).slice(-8),f=faibles().length,ch=(k,l)=>`<div class="ex-ch" role="radiogroup">${l.map(([v,t,off])=>`<button role="radio" data-r="${k}" data-v="${v}" aria-checked="${String(r[k])===String(v)}" ${off?'disabled':''}>${t}</button>`).join('')}</div>`;
   if(r.s==='faible'&&!f)r.s='tout';
   m.innerHTML=`${titreRetour('ex-r','Examen blanc')}
-  <p>Une question est tirée au sort. Tu réponds avant la fin du temps, puis tu compares ta réponse avec les points attendus.</p>
+  <p>Une question est tirée au sort. Tu réponds avant la fin du temps${r.e?'':', le jury te relance une fois'}, puis tu compares ta réponse avec les points attendus.</p>
   <h3>Sujet</h3>${ch('s',Object.entries(SUJETS).map(([k,v])=>[k,k==='faible'&&!f?'Mes points faibles, après un premier essai':v[0],k==='faible'&&!f]))}
   <h3>Nombre de questions</h3>${ch('n',[[5,'5'],[10,'10'],[20,'20']])}
   <h3>Temps par question</h3>${ch('m',[[1,'1 minute'],[2,'2 minutes'],[3,'3 minutes']])}
@@ -32,7 +32,7 @@ function accueil(m){
   m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{r[b.dataset.r]=b.dataset.r==='s'?b.dataset.v:+b.dataset.v;S.reglex=r;save();RECO.son('tic');const y=m.scrollTop;accueil(m);m.scrollTop=y;const c=m.querySelector(`[data-r="${b.dataset.r}"][data-v="${b.dataset.v}"]`);if(c)c.focus({preventScroll:true})});
   $('#ex-go').onclick=()=>commencer(tirer(SUJETS[r.s][1](),r.n),r.m,r.e);
 }
-function commencer(l,m,e){if(!l.length)return;X={l:l.map(q=>q.id),i:0,m,e,txt:'',etat:'tirage',res:[],t0:Date.now(),parle:0};go('examen')}
+function commencer(l,m,e){if(!l.length)return;X={l:l.map(q=>q.id),i:0,m,e,txt:'',etat:'tirage',res:[],t0:Date.now(),parle:0,r0:Math.floor(Math.random()*4)};go('examen')}
 
 /* ---------- déroulement ---------- */
 const barre=()=>teteQ('ex-q',`<div class="mj-pts" role="img" aria-label="Question ${X.i+1} sur ${X.l.length}">${X.l.map((_,k)=>`<i class="${X.res[k]?(X.res[k].s>=.7?'ok':X.res[k].s>=.35?'mi':'ko'):k===X.i?'ici':''}"></i>`).join('')}</div>`,`${X.i+1} sur ${X.l.length}`);
@@ -40,7 +40,7 @@ const page=(corps,bas,c='')=>{plein();$('#main').innerHTML=`<div class="q-page">
 function arret(){const b=$('#ex-q');b.onclick=()=>{if(X.res.length)return bilan($('#main'));if(b.dataset.sur){X=null;clearInterval(min);go('examen')}else{b.dataset.sur=1;b.className='btn red sm';b.textContent='Arrêter l’examen ?'}}}
 function vue(){
   const m=$('#main');clearInterval(min);if(!X)return accueil(m);
-  ({tirage,question,correction,bilan})[X.etat](m);
+  ({tirage,question,relance,correction,redire,bilan})[X.etat](m);
 }
 function tirage(m){
   const q=Qid[X.l[X.i]],fini=()=>{if(X&&X.etat==='tirage'&&tab==='examen'){X.etat='question';X.reste=X.m*60;vue()}};
@@ -52,25 +52,45 @@ function tirage(m){
 const VOIX=()=>'speechSynthesis'in window?speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('fr')&&v.localService):null;
 function dire(q){const v=VOIX();if(!v)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(enonce(q).replace(/\*\*/g,''));u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)}
 function taire(){if('speechSynthesis'in window)speechSynthesis.cancel()}
+/* chrono commun : le rond à voix haute, une ligne par écrit */
+const RAYON=54,TOUR=2*Math.PI*RAYON;
+const rond=mot=>`<div class="ex-chrono" id="ex-ch"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${RAYON}" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="ex-a" cx="64" cy="64" r="${RAYON}" fill="none" stroke="var(--eau)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${TOUR}" transform="rotate(-90 64 64)"/></svg><div><b id="ex-t" role="timer"></b><span>${mot}</span></div></div>`;
+function compter(m,T,suite){
+  const etat=X.etat;let der=Date.now();
+  const aff=()=>{const s=Math.max(0,Math.ceil(X.reste));$('#ex-t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');const a=$('#ex-a');if(a)a.setAttribute('stroke-dashoffset',TOUR*(1-Math.max(0,X.reste)/T));$('#ex-ch').classList.toggle('vite',X.reste<=10)};aff();
+  const fin=tard=>{clearInterval(min);taire();const d=T-Math.max(0,X.reste);X.parle+=d;S.minutes[today()]=(S.minutes[today()]||0)+d/60;suite(tard);save();if(tard)RECO.son('fin');vue();m.scrollTop=0};
+  min=setInterval(()=>{if(!X||tab!=='examen'||X.etat!==etat||!$('#ex-t')){clearInterval(min);taire();return}const n=Date.now(),a=Math.ceil(X.reste);X.reste-=Math.min((n-der)/1000,2);der=n;const b=Math.ceil(X.reste);if(b!==a&&b<=5&&b>0)RECO.son('tic');aff();if(X.reste<=0)fin(true)},200);
+  $('#ex-f').onclick=()=>fin(false);
+}
 function question(m){
-  const q=Qid[X.l[X.i]],T=X.m*60,R=54,C=2*Math.PI*R;
-  const rond=`<div class="ex-chrono" id="ex-ch"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${R}" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="ex-a" cx="64" cy="64" r="${R}" fill="none" stroke="var(--eau)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" transform="rotate(-90 64 64)"/></svg><div><b id="ex-t" role="timer"></b><span>Parle à voix haute</span></div></div>`,ligneT=`<p class="ex-mini" id="ex-ch">Il reste <b id="ex-t" role="timer"></b></p>`;
-  page(`<p class="q-sur">${esc(court(q.t))}</p><h2 class="q">${fmt(enonce(q))}</h2>${imagesQ(q)}${!X.e&&VOIX()?`<button class="btn ghost sm" id="ex-lire">Écouter la question</button>`:''}${X.e?`<textarea id="ex-rep" rows="5" placeholder="Écris ta réponse avec tes mots" aria-label="Ta réponse">${esc(X.txt)}</textarea>${ligneT}`:rond}`,`<button class="btn y big" id="ex-f">J’ai fini ma réponse</button>`);
+  const q=Qid[X.l[X.i]];
+  page(`<p class="q-sur">${esc(court(q.t))}</p><h2 class="q">${fmt(enonce(q))}</h2>${imagesQ(q)}${!X.e&&VOIX()?`<button class="btn ghost sm" id="ex-lire">Écouter la question</button>`:''}${X.e?`<textarea id="ex-rep" rows="5" placeholder="Écris ta réponse avec tes mots" aria-label="Ta réponse">${esc(X.txt)}</textarea><p class="ex-mini" id="ex-ch">Il reste <b id="ex-t" role="timer"></b></p>`:rond('Parle à voix haute')}`,`<button class="btn y big" id="ex-f">J’ai fini ma réponse</button>`);
   const z=$('#ex-rep');if(z)z.oninput=()=>{X.txt=z.value};
   const l=$('#ex-lire');if(l)l.onclick=()=>dire(q);
-  let der=Date.now();const aff=()=>{const s=Math.max(0,Math.ceil(X.reste));$('#ex-t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');const a=$('#ex-a');if(a)a.setAttribute('stroke-dashoffset',C*(1-Math.max(0,X.reste)/T));$('#ex-ch').classList.toggle('vite',X.reste<=10)};aff();
-  const fin=tard=>{clearInterval(min);taire();X.tard=tard;X.parle+=T-Math.max(0,X.reste);X.etat='correction';S.minutes[today()]=(S.minutes[today()]||0)+(T-Math.max(0,X.reste))/60;save();if(tard)RECO.son('fin');vue();m.scrollTop=0};
-  min=setInterval(()=>{if(!X||tab!=='examen'||X.etat!=='question'||!$('#ex-t')){clearInterval(min);taire();return}const n=Date.now(),a=Math.ceil(X.reste);X.reste-=Math.min((n-der)/1000,2);der=n;const b=Math.ceil(X.reste);if(b!==a&&b<=5&&b>0)RECO.son('tic');aff();if(X.reste<=0)fin(true)},200);
-  $('#ex-f').onclick=()=>fin(false);
+  compter(m,X.m*60,tard=>{X.tard=tard;X.etat=X.e||tard?'correction':'relance';X.reste=RELANCE});
+}
+/* À l'oral, le jury demande souvent de préciser. Ces relances vont avec toutes les questions ; elles ne comptent pas dans la note. */
+const RELANCE=40,DEMANDES=['Explique-le comme à un élève qui débute.','Donne un exemple concret.','Résume ta réponse en une phrase.','Quel est le point le plus important ? Dis pourquoi.'];
+function relance(m){
+  const q=Qid[X.l[X.i]];
+  page(`<p class="q-sur">Le jury te relance</p><h2 class="q">${DEMANDES[(X.r0+X.i)%DEMANDES.length]}</h2><p class="muted">${fmt(enonce(q))}</p>${rond('Parle à voix haute')}`,`<button class="btn y big" id="ex-f">J’ai fini</button>`);
+  compter(m,RELANCE,()=>{X.etat='correction'});
+}
+/* Redire la réponse entière juste après avoir vu les points : la note reste celle du premier essai. */
+function redire(m){
+  const q=Qid[X.l[X.i]],n=q.k.length;
+  page(`<p class="q-sur">Deuxième essai</p><h2 class="q">${fmt(enonce(q))}</h2><p class="muted">${n>1?`Il y a ${n} points à dire. Donne-les tous, sans regarder.`:'Il y a un seul point à dire, sans regarder.'}</p>${imagesQ(q)}${rond('Parle à voix haute')}`,`<button class="btn y big" id="ex-f">J’ai fini ma réponse</button>`);
+  compter(m,X.m*60,()=>{X.refait=true;X.tard=false;X.etat='correction'});
 }
 function correction(m){
   const q=Qid[X.l[X.i]],n=q.k.length,der=X.i+1>=X.l.length;if(!X.coche){const c=X.e?CORR.corriger(q,X.txt):null;X.coche=c?c.pts.map(p=>p.ok):q.k.map(()=>false);X.alerte=c?c.alerte:''}
-  page(`<p class="q-sur">${X.tard?'<span class="tag warn">Temps écoulé</span> ':''}${esc(court(q.t))}</p><h2 class="q moyen">${fmt(enonce(q))}</h2>${X.e&&X.txt.trim()?`<div class="q-moi"><small>Ta réponse</small>${esc(X.txt.trim())}</div>`:''}<p class="q-dit">${X.e&&X.txt.trim()?'Voici les points attendus. Ceux de ta réponse sont cochés. Si l’application s’est trompée, touche le point.':'Touche les points que tu as donnés, même avec d’autres mots.'}</p>${alerteQ(X.alerte)}${listePoints(q,X.coche)}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,`<p class="q-ver" role="status" id="ex-s"></p><button class="btn y big" id="ex-n">${der?'Mon bilan':'Suite'}</button>`);
-  const maj=()=>{const k=X.coche.filter(Boolean).length,v=Math.min(CORR.note(k,n),X.alerte?1:2);$('#bas').className='q-bas '+VERDICT[v][0];$('#ex-s').innerHTML=`<b>${VERDICT[v][1]}</b><span>${k} point${k>1?'s':''} sur ${n}</span>`};maj();
+  page(`<p class="q-sur">${X.tard?'<span class="tag warn">Temps écoulé</span> ':''}${esc(court(q.t))}</p><h2 class="q moyen">${fmt(enonce(q))}</h2>${X.e&&X.txt.trim()?`<div class="q-moi"><small>Ta réponse</small>${esc(X.txt.trim())}</div>`:''}<p class="q-dit">${X.refait?'Vérifie que tu as tout dit cette fois. Ta note reste celle du premier essai.':X.e&&X.txt.trim()?'Voici les points attendus. Ceux de ta réponse sont cochés. Si l’application s’est trompée, touche le point.':'Touche les points que tu as donnés, même avec d’autres mots.'}</p>${alerteQ(X.alerte)}${listePoints(q,X.coche)}${X.e?'':'<button class="btn ghost" id="ex-redire">Redire la réponse en entier</button>'}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,`<p class="q-ver" role="status" id="ex-s"></p><button class="btn y big" id="ex-n">${der?'Mon bilan':'Suite'}</button>`);
+  const maj=()=>{const k=X.coche.filter(Boolean).length,v=Math.min(CORR.note(k,n),X.alerte?1:2);$('#bas').className='q-bas '+VERDICT[v][0];$('#ex-s').innerHTML=`<b>${VERDICT[v][1]}</b><span>${k} point${k>1?'s':''} sur ${n}</span>`;const d=$('#ex-redire');if(d)d.hidden=k===n};maj();
+  const d=$('#ex-redire');if(d)d.onclick=()=>{X.etat='redire';X.reste=X.m*60;vue();m.scrollTop=0};
   brancherPoints(m,X.coche,()=>{X.alerte='';const a=$('#alerte');if(a)a.remove();maj()});wireAnswer(q,m);
   $('#ex-n').onclick=()=>{
     const s=Math.min(X.coche.filter(Boolean).length/n,X.alerte?.5:1),c=card(q.id);if(!c.start)c.start=today();answerOpen(q.id,s>=.35,s<.7);if(s>=.7)RECO.evt('juste');
-    X.res[X.i]={id:q.id,t:q.t,s};X.coche=null;X.txt='';X.i++;X.etat=der?'bilan':'tirage';if(der)X.i--;vue();m.scrollTop=0;
+    X.res[X.i]={id:q.id,t:q.t,s};X.coche=null;X.txt='';X.refait=false;X.i++;X.etat=der?'bilan':'tirage';if(der)X.i--;vue();m.scrollTop=0;
   };
 }
 
