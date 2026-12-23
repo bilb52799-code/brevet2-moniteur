@@ -76,30 +76,31 @@ function ouvrir(sb,w,i,debut){
   const c=D[w][i],p=plus(w,c),{ref,l}=etapes(w,c),ancien=etat(w,c);let r=ancien.fini?[]:l.map((_,k)=>ancien.e[k]==null?null:ancien.e[k]),k=debut||r.findIndex(x=>x==null);if(k<0)k=0;
   const vivant=()=>sb.isConnected,haut=()=>{$('#main').scrollTop=0};
   const garder=fini=>{S.cours=S.cours||{};const o=S.cours[cle(w,c)]||{};S.cours[cle(w,c)]={e:fini?r:r,fini:o.fini||(fini?today():undefined),d:Date.now()};save()};
-  const cadre=h=>{sb.innerHTML=`<div class="retour"><button class="rond" id="back" aria-label="Retour aux chapitres">${ico('retour')}</button><h2>${esc(c.titre)}</h2></div><div class="mj-pts" role="img" aria-label="Étape ${Math.min(k+1,l.length)} sur ${l.length}">${l.map((_,j)=>`<i class="${r[j]===0?'ko':r[j]!=null?'ok':j===k?'ici':''}"></i>`).join('')}</div>${h}`;$('#back').onclick=()=>go('study',{tab:w});brancher(sb);haut()};
+  const cadre=(h,bas='')=>{plein();sb.innerHTML=`<div class="q-page"><div class="q-tete"><button class="rond" id="back" aria-label="Quitter le chapitre">${ico('croix')}</button><div class="grow"><div class="mj-pts" role="img" aria-label="Étape ${Math.min(k+1,l.length)} sur ${l.length}">${l.map((_,j)=>`<i class="${r[j]===0?'mi':r[j]!=null?'ok':j===k?'ici':''}"></i>`).join('')}</div></div></div><div class="q-corps">${h}</div><div class="q-bas" id="bas" ${bas?'':'hidden'}>${bas}</div></div>`;$('#back').onclick=()=>go('study',{tab:w});brancher(sb);haut()};
   function lire(){
-    const s=l[k];cadre(`<article class="card etape">${images(s.im)}<h3>${esc(s.t)}${s.k?` <small>${s.k}</small>`:''}</h3>${html(s.b)}</article><button class="btn y big" id="suite">${s.q.length?'J’ai lu, pose-moi la question':k===l.length-1?'Terminer':'Continuer'}</button><button class="btn ghost big" id="tout" style="margin-top:9px">Lire tout le chapitre d’un coup</button>${ref&&!k?`<p class="muted">${esc(ref)}</p>`:''}`);
+    const s=l[k];cadre(`<p class="q-sur">${esc(c.titre)}</p><article class="etape"><h2>${esc(s.t)}${s.k?` <small>${s.k}</small>`:''}</h2>${images(s.im)}${html(s.b)}</article>${ref&&!k?`<p class="muted">${esc(ref)}</p>`:''}<button class="lien" id="tout">Lire tout le chapitre d’un coup</button>`,`<button class="btn y big" id="suite">${s.q.length?'Répondre à la question':k===l.length-1?'Terminer':'Continuer'}</button>`);
     $('#suite').onclick=()=>s.q.length?question(0,true):passe(2);$('#tout').onclick=tout;
   }
   const passe=v=>{r[k]=v;k++;while(k<l.length&&r[k]!=null)k++;if(k>=l.length)return fin();garder();lire()};
   function question(j,juste){
     const s=l[k],x=s.q[j],o=melange(x.o.map((t,n)=>[t,n===0]));
-    cadre(`<div class="card etape"><p class="muted" style="margin:0">Sans regarder le texte</p><p class="q">${esc(x.q)}</p>${o.map((t,n)=>`<button class="opt" data-k="${n}">${esc(t[0])}</button>`).join('')}<div id="cfb" aria-live="polite"></div></div>`);
+    cadre(`<p class="q-sur">Sans regarder le texte</p><h2 class="q">${fmt(x.q)}</h2>${o.map((t,n)=>`<button class="opt" data-k="${n}">${fmt(t[0])}</button>`).join('')}<div id="cfb"></div>`);
     sb.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
       const ok=o[b.dataset.k][1];sb.querySelectorAll('.opt').forEach((y,n)=>{y.disabled=true;if(o[n][1])y.classList.add('good')});if(!ok)b.classList.add('bad');RECO.evt(ok?'juste':'faux');
-      const dern=j===s.q.length-1,bon=juste&&ok;
-      $('#cfb').innerHTML=`<div class="mj-fb ${ok?'g':'r'}"><b>${ok?'Juste':'Pas tout à fait'}</b>${x.w?`<p>${esc(x.w)}</p>`:''}<button class="btn big" id="suite">${dern?(k===l.length-1?'Terminer':'Étape suivante'):'Question suivante'}</button>${ok?'':'<button class="btn ghost big" id="relire" style="margin-top:8px">Relire cette partie</button>'}</div>`;
-      $('#suite').onclick=()=>dern?passe(bon?1:0):question(j+1,bon);if($('#relire'))$('#relire').onclick=lire;$('#suite').focus({preventScroll:true});$('#cfb').scrollIntoView({block:'nearest'});
+      const dern=j===s.q.length-1,bon=juste&&ok,z=$('#bas');
+      $('#cfb').innerHTML=(x.w?`<div class="q-mot">${fmt(x.w)}</div>`:'')+(ok?'':'<button class="lien" id="relire">Relire cette partie</button>');
+      z.hidden=false;z.className='q-bas '+(ok?'ok':'no');z.innerHTML=`<p class="q-ver" role="status"><b>${ok?'Juste':'Pas tout à fait'}</b></p><button class="btn y big" id="suite">${dern?(k===l.length-1?'Terminer':'Suite'):'Suite'}</button>`;
+      $('#suite').onclick=()=>dern?passe(bon?1:0):question(j+1,bon);if($('#relire'))$('#relire').onclick=lire;$('#suite').focus({preventScroll:true});montrerBas($('#cfb'));
     });
   }
   function tout(){
     const im=Object.values(p.im).flat().filter((x,n,a)=>a.indexOf(x)===n);
-    cadre(`<article class="card etape">${ref?`<p class="muted">${esc(ref)}</p>`:''}${images(im)}${html(c.blocs)}</article><button class="btn y big" id="suite">Revenir aux étapes</button>`);$('#suite').onclick=lire;
+    cadre(`<article class="etape"><h2>${esc(c.titre)}</h2>${ref?`<p class="muted">${esc(ref)}</p>`:''}${images(im)}${html(c.blocs)}</article>`,'<button class="btn y big" id="suite">Revenir aux étapes</button>');$('#suite').onclick=lire;
   }
   function fin(){
     const neuf=!etat(w,c).fini,n=r.filter(x=>x===1||x===0).length,ok=r.filter(x=>x===1).length,xp=neuf?15+ok*5:ok*2;k=l.length;garder(true);JEU.gain(xp);RECO.evt('cours');RECO.son('fin');if(ok===n&&n)RECO.confetti();if(D.meca.concat(D.code).filter(y=>etat(D.meca.includes(y)?'meca':'code',y).fini).length>=10)RECO.donner('c10');
     const s=suivant(w),rates=l.map((e,j)=>r[j]===0?j:-1).filter(j=>j>=0);
-    cadre(`<div class="card mj-fin"><h2>Chapitre terminé</h2><p>${n?`${ok} partie${ok>1?'s':''} sur ${n} réussie${ok>1?'s':''} du premier coup.`:''}</p><p><b>+${xp} XP</b></p>${rates.length?`<button class="btn y big" id="refaire">Revoir ${rates.length>1?`les ${rates.length} parties ratées`:'la partie ratée'}</button>`:''}${s?`<button class="btn ${rates.length?'ghost':'y'} big" id="autre">Chapitre suivant : ${esc(s.c.titre)}</button>`:''}${p.jeu&&MINI.existe(p.jeu)?`<button class="btn ghost big" id="jeu">${NOMJEU[p.jeu]}</button>`:''}${p.th?`<button class="btn ghost big" id="theme">Voir les questions d’examen du thème</button>`:''}</div>`);
+    cadre(`<div class="mj-fin"><h2>Chapitre terminé</h2><p>${n?`${ok} partie${ok>1?'s':''} sur ${n} réussie${ok>1?'s':''} du premier coup.`:''}</p><p><b>+${xp} XP</b></p>${rates.length?`<button class="btn y big" id="refaire">Revoir ${rates.length>1?`les ${rates.length} parties ratées`:'la partie ratée'}</button>`:''}${s?`<button class="btn ${rates.length?'ghost':'y'} big" id="autre">Chapitre suivant : ${esc(s.c.titre)}</button>`:''}${p.jeu&&MINI.existe(p.jeu)?`<button class="btn ghost big" id="jeu">${NOMJEU[p.jeu]}</button>`:''}${p.th?`<button class="btn ghost big" id="theme">Voir les questions d’examen du thème</button>`:''}</div>`);
     if($('#refaire'))$('#refaire').onclick=()=>{r=r.map(x=>x===0?null:x);k=rates[0];lire()};
     if(s)$('#autre').onclick=()=>go('study',{tab:s.w,open:s.i});if($('#jeu'))$('#jeu').onclick=()=>MINI.ouvrir(p.jeu);if($('#theme'))$('#theme').onclick=()=>go('study',{tab:'theme',th:p.th});
   }

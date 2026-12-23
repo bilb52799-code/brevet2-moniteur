@@ -4,14 +4,12 @@
 .jeu .lv{width:50px;height:50px;flex:none;background:var(--corail);color:#0c2b33;font:700 26px var(--f-display);display:grid;place-items:center;border-radius:9px;transform:rotate(45deg)}
 .jeu .lv span{transform:rotate(-45deg)}
 .jeu .xp,.jeu .pb{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin:6px 0}
-.jeu .xp i,.jeu .pb i{display:block;height:100%;background:var(--corail)}
+.jeu .xp i,.jeu .pb i{display:block;height:100%;background:var(--eau)}
 .jeu .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .jeu .go{background:var(--corail);color:#0c2b33;border:0;border-radius:var(--r2);font:600 17px var(--f-body);min-height:54px;width:100%;padding:0 12px;cursor:pointer}
 .jeu .go.y{background:var(--corail);color:#0c2b33}
-.jeu .zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.jeu .zone{display:grid;grid-template-columns:40px 1fr;gap:4px 10px;align-items:center;text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:var(--r2);padding:13px;min-height:64px;font:500 14px/1.35 var(--f-body);cursor:pointer}
-.jeu .dia{grid-row:span 2;background:var(--soft);color:var(--ink);font:700 18px var(--f-display);border-radius:8px;height:40px;display:grid;place-items:center}
-.jeu .st{color:var(--corail);letter-spacing:2px}
+.jeu .st{color:var(--corail);letter-spacing:1px;white-space:nowrap}
+.vies{display:flex}
 .jeu .hud{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .jeu .pb{flex:1}
 /* L'application donne un fond blanc et un cadre à .sign : pas ici. */

@@ -12,6 +12,8 @@ const ICO={
  theme:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
  loi:'<path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-2.500 6a2.700 2.700 0 0 0 5 0ZM19 7l-2.500 6a2.700 2.700 0 0 0 5 0Z"/>',
  meca:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
+ croix:'<path d="M6 6l12 12M18 6 6 18"/>',suite:'<path d="m9 5 7 7-7 7"/>',cube:'<path d="M12 3 20 7.500v9L12 21l-8-4.500v-9Z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/>',
+ image:'<rect x="4" y="5" width="16" height="14" rx="2.500"/><path d="m4 16 4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9.500" r="1.200"/>',temoin:'<circle cx="12" cy="12" r="6"/><path d="M12 9v3.500M12 15v.01M4.500 5.500a10 10 0 0 0 0 13M19.500 5.500a10 10 0 0 1 0 13"/>',
  reglage:'<path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
@@ -26,9 +28,9 @@ function moment(d=new Date()){
 }
 const CIEL={
  matin:{c:['#8fd0d6','#d5e9e0','#ffd2bd'],m:['#8bb9b8','#5b9a99','#2f7a78'],sol:'#2a6b66',ast:['#ff9b7d',.72,150,26],clair:1},
- jour:{c:['#5fb9c6','#a9dcdc','#e3f3ee'],m:['#8cc3bf','#58a39d','#2e847d'],sol:'#2b7a6e',ast:['#fff6e3',.8,62,24],clair:1},
+ jour:{c:['#5fb9c6','#a9dcdc','#e3f3ee'],m:['#8cc3bf','#58a39d','#2e847d'],sol:'#2b7a6e',ast:['#fff6e3',.62,66,22],clair:1},
  soir:{c:['#0d3440','#2b7680','#ff9a7a'],m:['#5c6f78','#2f5661','#173f49'],sol:'#12343d',ast:['#ff7557',.7,168,34]},
- nuit:{c:['#061920','#0c313c','#1f5560'],m:['#174753','#103842','#0a2932'],sol:'#0a242c',ast:['#dcecee',.82,58,15]}
+ nuit:{c:['#061920','#0c313c','#1f5560'],m:['#174753','#103842','#0a2932'],sol:'#0a242c',ast:['#dcecee',.64,62,14]}
 };
 /* colline qui se répète, pour pouvoir glisser sans fin */
 const colline=(W,y,h,n,g)=>{let d=`M0 300V${y}`;const p=W/n;for(let i=0;i<n*2;i++){const x=i*p,k=h*(.55+.45*Math.sin((i%n)*g+1));d+=`C${x+p*.3} ${y-k} ${x+p*.7} ${y-k} ${x+p} ${y}`}return d+`V300Z`};
@@ -67,76 +69,80 @@ function poser(z,p,faits,total){
 return{poser,moment,CIEL,voiture,AUTO};
 })();
 
-/* ---------- Accueil ---------- */
-const bonjour=()=>{const h=new Date().getHours();return h<5||h>=18?'Bonsoir':'Bonjour'};
+/* ---------- briques communes ---------- */
 const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
+/* une ligne de liste : une icône, un titre, un mot d'explication */
+const ligne=(id,ic,t,s,n,plus='')=>`<button class="lig" id="${id}" ${plus}>${ico(ic)}<span class="grow"><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${n?`<i>${n}</i>`:''}${ico('suite')}</button>`;
+/* la carte la plus importante d'un écran */
+const porte=(id,ic,t,s,n,c='')=>`<button class="porte ${c}" id="${id}">${ico(ic)}<span class="grow"><b>${t}</b><span>${s}</span></span></button>`;
+/* haut des écrans où l'on répond : une croix, une barre fine, rien d'autre */
+const teteQ=(id,milieu,droite='')=>`<div class="q-tete"><button class="rond" id="${id}" aria-label="Quitter">${ico('croix')}</button><div class="grow">${milieu}</div>${droite?`<span class="q-n">${droite}</span>`:''}</div>`;
+const barreQ=(i,n)=>`<div class="prog" role="img" aria-label="${i} sur ${n}"><i style="width:${n?i*100/n:0}%"></i></div>`;
+const plein=(oui=true)=>$('#app').classList.toggle('plein',oui);
+const titreRetour=(id,t,dire='Retour')=>`<div class="retour"><button class="rond" id="${id}" aria-label="${dire}">${ico('retour')}</button><h2>${t}</h2></div>`;
+
+/* ---------- Accueil : une seule prochaine étape ---------- */
 function seanceInfo(){
-  const q=quotaInfo(),due=dueCards().length,mins=S.minutes[today()]||0,enCours=!!SES&&!!SES.steps.length&&SES.i<SES.steps.length&&SES.i>0;
+  const q=quotaInfo(),due=dueCards().length,mins=S.minutes[today()]||0,enCours=!!SES&&SES.jour===today()&&SES.i<SES.steps.length&&(SES.i>0||!!SES.txt);
   const quoi=[due?pl(due,'révision'):'',q.todayNew?`${q.todayNew} nouvelle${q.todayNew>1?'s':''} question${q.todayNew>1?'s':''}`:''].filter(Boolean).join(' et ');
-  const t=Math.max(5,Math.round(due*.6+q.todayNew*1.3));
-  return{q,due,mins,enCours,titre:enCours?'Reprendre la séance':quoi?'Ta séance du jour':'Tout est vu pour aujourd’hui',txt:enCours?`Question ${SES.i+1} sur ${SES.steps.length}`:quoi?`${quoi}, environ ${t} minutes`:'Tu peux continuer avec 5 questions de plus.'};
+  const t=Math.max(5,Math.round(due*.9+q.todayNew*1.8));
+  return{q,due,mins,enCours,titre:enCours?'Reprends ta séance':quoi?'Ta séance du jour':'Tout est fait pour aujourd’hui',txt:enCours?`Tu en es à la question ${SES.i+1} sur ${SES.steps.length}.`:quoi?`${quoi}, environ ${t} minutes.`:'Tu peux continuer avec 5 questions de plus.',bouton:enCours?'Reprendre':quoi?'Commencer':'Continuer'};
 }
+const lancerSeance=i=>{if(!i.enCours)SES=null;go('session')};
 function vHome(){
   $('#app').classList.add('accueil');
-  const ts=themeStats(),i=seanceInfo(),p=prepScore(),q=i.q,commence=D.q.some(x=>state(x.id)!=='new');
-  const acq=D.q.filter(x=>state(x.id)==='acq').length,mid=D.q.filter(x=>state(x.id)==='mid').length,signsOk=D.signs.filter(s=>(S.signs[s.code]||{}).n>=2).length,themesOk=ts.filter(x=>x.done).length;
-  const weak=commence?ts.filter(x=>x.n&&(x.a+.4*x.m)/x.n<.5).sort((a,b)=>(a.a+.4*a.m)/a.n-(b.a+.4*b.m)/b.n).slice(0,3):[];
+  const ts=themeStats(),i=seanceInfo(),p=prepScore(),n=i.q.left,acq=D.q.filter(x=>state(x.id)==='acq').length,themesOk=ts.filter(x=>x.done).length;
   const dt=new Date(S.exam+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
-  const maq=[['turbo','Le turbo','Monte à 200 000 tr/min'],['4temps','Le moteur 4 temps','Soupapes et distribution'],['freins','Le freinage et l’ABS','Bloque une roue, puis active l’ABS'],['embrayage','L’embrayage','Trouve le point de patinage'],['boite','La boîte de vitesses','Passe les rapports'],['direction','La direction','Tourne le volant'],['tambour','Le frein à tambour','Ouvre-le pièce par pièce']];
-  const d=Math.floor(Date.now()/864e5)%maq.length,mq=[...maq.slice(d),...maq.slice(0,d)];
-  const jeux=MINI.apercus();const g=Math.floor(Date.now()/864e5)%jeux.length,jx=[...jeux.slice(g),...jeux.slice(0,g)];
-  $('#main').innerHTML=`<section class="route"><div class="dit"><span>${bonjour()}. ${q.left>1?'Il te reste':q.left===1?'C’est demain':q.left===0?'C’est aujourd’hui':'Examen passé'}</span><b>${q.left>1?q.left+' jours':q.left===1?'J-1':q.left===0?'Jour J':'—'}</b><span>${q.left>=0?`Examen le ${esc(dt)}`:'Change la date plus bas si elle a bougé.'}</span></div></section>
-  <div class="depart"><div class="grow"><b>${i.titre}</b><span>${esc(i.txt)}</span></div><button class="btn y" id="go" aria-label="${i.enCours?'Reprendre':'Commencer'} la séance">${ico('jouer')}</button></div>
+  const jeux=MINI.apercus(),j=jeux[Math.floor(Date.now()/864e5)%jeux.length];
+  $('#main').innerHTML=`<section class="route"><div class="dit"><b>${n>1?n+' jours':n===1?'Demain':n===0?'Aujourd’hui':'Terminé'}</b><span>${n>1?`avant l’examen du ${esc(dt)}`:n>=0?`Examen le ${esc(dt)}`:'La date de l’examen est passée.'}</span></div><button class="rond" id="moi" aria-label="Progression et réglages">${ico('reglage')}</button></section>
+  <div class="depart"><h2>${i.titre}</h2><p>${esc(i.txt)}</p><button class="btn y big" id="go">${i.bouton}</button></div>
   <div id="maj-haut"></div>
-  <div class="titre"><h3>Objectifs du jour</h3></div>${RECO.objectifs()}
-  <div class="titre"><h3>Joue cinq minutes</h3><button id="jouer">Tous les jeux</button></div>
-  <div class="file">${jx.map(x=>`<button class="vign" data-jeu="${x.id}"><div class="im">${x.im}</div><b>${x.nom}</b><span>${x.txt}</span></button>`).join('')}</div>
-  <div class="titre"><h3>Démonte en 3D</h3><button id="maq">Les 11 maquettes</button></div>
-  <div class="file">${mq.map(x=>`<button class="vign" data-maq="${x[0]}"><div class="im"><img src="trois/vignettes/${x[0]}.jpg" alt="" loading="lazy"></div><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>
-  <div class="titre"><h3>Un témoin s’allume. Tu fais quoi ?</h3></div>
-  <button class="bord" id="tem" aria-label="Voir les témoins du tableau de bord">${['huile','batterie','moteur','temperature','frein'].map(x=>`<img src="temoins/${x}.png" alt="">`).join('')}</button>
-  <div class="titre"><h3>Ta progression</h3><button id="parth">Par thème</button></div>
-  <div class="card"><div class="bilan"><div class="anneau" style="--p:${p}" role="img" aria-label="${p} % des questions maîtrisées"><b>${p} %</b></div><div class="stats"><div class="stat"><b>${acq} / ${D.q.length}</b><span>questions acquises</span></div><div class="stat"><b>${mid}</b><span>en cours</span></div><div class="stat"><b>${themesOk} / ${ts.length}</b><span>thèmes validés</span></div><div class="stat"><b>${signsOk} / ${D.signs.length}</b><span>panneaux reconnus</span></div></div></div>
-  ${weak.length?`<p style="margin:16px 0 8px"><b>À renforcer en premier</b></p><div class="row">${weak.map(x=>`<button class="btn ghost sm" data-th="${esc(x.th.code)}">${esc(x.th.title.split(',')[0].split(':')[0])}</button>`).join('')}</div>`:''}
-  <p class="muted" style="margin:14px 0 0">Ta voiture avance quand tu maîtrises des questions, et une borne s’allume par thème validé. Une question est acquise quand tu la réussis deux jours différents.</p></div>
-  <div class="titre"><h3>Réglages</h3></div>
-  <div id="maj-bas"></div>
-  <details><summary>Date de l’examen</summary><div class="in"><input type="date" id="exam" aria-label="Date de l’examen" value="${esc(S.exam)}"></div></details>
-  <details><summary>Copier ma progression vers un autre appareil</summary><div class="in"><p><b id="cmsg">${esc(cloudMsg)}</b></p><p class="muted">Copie le texte ici, puis colle-le dans l’application de l’autre appareil. Il contient les questions, les panneaux et le jeu.</p>
-  <textarea id="bk" rows="4" aria-label="Texte de sauvegarde"></textarea>
-  <div class="row" style="margin-top:8px"><button class="btn sm" id="cp">Copier</button><button class="btn ghost sm" id="exp">Afficher</button><button class="btn ghost sm" id="imp">Restaurer depuis le texte</button></div><p class="muted" id="bkm"></p></div></details>`;
+  <button class="avance" id="prog"><span class="grow"><b>Ma progression</b><small>${acq?`${pl(acq,'question')} acquise${acq>1?'s':''} sur ${D.q.length}`:`${D.q.length} questions à apprendre`}</small></span><b>${p} %</b><span class="prog" aria-hidden="true"><i style="width:${p}%"></i></span></button>
+  <div class="liste">${ligne('ex','examen',EXAMEN.enCours()?'Continuer l’examen blanc':'Examen blanc','Comme devant le jury')}${ligne('jeu','game','Le jeu du jour',esc(j.nom))}</div>`;
   ROUTE.poser($('.route'),p,themesOk,ts.length);
   if(typeof MAJ!=='undefined')MAJ.montrer();
-  $('#go').onclick=()=>go('session',i.enCours?undefined:{});
-  $('#jouer').onclick=()=>{JEU.aller('mini');go('game')};
-  $('#maq').onclick=()=>go('study',{tab:'d3'});$('#tem').onclick=()=>go('study',{tab:'tem'});$('#parth').onclick=()=>go('study',{tab:'theme'});
-  document.querySelectorAll('#main [data-maq]').forEach(b=>b.onclick=()=>go('study',{tab:'d3',m3:b.dataset.maq}));
-  document.querySelectorAll('#main [data-jeu]').forEach(b=>b.onclick=()=>MINI.ouvrir(b.dataset.jeu));
+  $('#go').onclick=()=>lancerSeance(i);$('#moi').onclick=$('#prog').onclick=()=>go('moi');
+  $('#ex').onclick=()=>go('examen');$('#jeu').onclick=()=>MINI.ouvrir(j.id);
+}
+
+/* ---------- Progression et réglages ---------- */
+function vMoi(){
+  const ts=themeStats(),p=prepScore(),commence=D.q.some(x=>state(x.id)!=='new');
+  const acq=D.q.filter(x=>state(x.id)==='acq').length,mid=D.q.filter(x=>state(x.id)==='mid').length,signsOk=D.signs.filter(s=>(S.signs[s.code]||{}).n>=2).length,themesOk=ts.filter(x=>x.done).length;
+  const weak=commence?ts.filter(x=>x.n&&(x.a+.4*x.m)/x.n<.5).sort((a,b)=>(a.a+.4*a.m)/a.n-(b.a+.4*b.m)/b.n).slice(0,3):[];
+  $('#main').innerHTML=`${titreRetour('r0','Ma progression','Retour à l’accueil')}
+  <div id="maj-haut"></div>
+  <div class="card"><div class="bilan"><div class="anneau" style="--p:${p}" role="img" aria-label="${p} % des questions maîtrisées"><b>${p} %</b></div><div class="stats"><div class="stat"><b>${acq} / ${D.q.length}</b><span>questions acquises</span></div><div class="stat"><b>${mid}</b><span>en cours</span></div><div class="stat"><b>${themesOk} / ${ts.length}</b><span>thèmes validés</span></div><div class="stat"><b>${signsOk} / ${D.signs.length}</b><span>panneaux reconnus</span></div></div></div>
+  <p class="muted" style="margin:14px 0 0">Une question est acquise quand tu la réussis deux jours différents.</p></div>
+  ${weak.length?`<h3>À renforcer en premier</h3><div class="liste">${weak.map((x,k)=>ligne('w'+k,'theme',esc(x.th.title.split(/[,:]/)[0]),`${x.a} acquise${x.a>1?'s':''} sur ${x.n}`,'',`data-th="${esc(x.th.code)}"`)).join('')}</div>`:''}
+  <h3>Réglages</h3>
+  <details><summary>Date de l’examen</summary><div class="in"><input type="date" id="exam" aria-label="Date de l’examen" value="${esc(S.exam)}"></div></details>
+  <details><summary>Copier ma progression vers un autre appareil</summary><div class="in"><p>Copie le texte ici, puis colle-le dans l’application de l’autre appareil. Il contient les questions, les panneaux et le jeu.</p>
+  <textarea id="bk" rows="4" aria-label="Texte de sauvegarde"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn sm" id="cp">Copier</button><button class="btn ghost sm" id="exp">Afficher</button><button class="btn ghost sm" id="imp">Restaurer depuis le texte</button></div><p class="muted" id="bkm" role="status"></p><p class="muted" id="cmsg">${esc(cloudMsg)}</p></div></details>
+  <div id="maj-bas"></div>`;
+  if(typeof MAJ!=='undefined')MAJ.montrer();
+  $('#r0').onclick=()=>go('home');
   document.querySelectorAll('#main [data-th]').forEach(b=>b.onclick=()=>go('study',{tab:'theme',th:b.dataset.th}));
-  $('#exam').onchange=e=>{if(e.target.value){S.exam=e.target.value;save();render()}};
+  $('#exam').onchange=e=>{if(e.target.value){S.exam=e.target.value;save();$('#bkm').textContent=''}};
   const backup=()=>JSON.stringify({...S,jeu:JEU.data()});
   $('#exp').onclick=()=>{$('#bk').value=backup()};
   $('#cp').onclick=async()=>{$('#bk').value=backup();try{await navigator.clipboard.writeText($('#bk').value);$('#bkm').textContent='Copié.'}catch(e){$('#bk').select();$('#bkm').textContent='Sélectionne le texte et copie-le à la main.'}};
-  $('#imp').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!o.cards)throw 0;JEU.restore(o.jeu);delete o.jeu;S=Object.assign({exam:'2027-01-26',cards:{},signs:{},minutes:{}},o);save();render()}catch(e){$('#bkm').textContent='Ce texte n’est pas une sauvegarde valide.'}};
+  $('#imp').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!o.cards)throw 0;JEU.restore(o.jeu);delete o.jeu;S=Object.assign({exam:'2027-01-26',cards:{},signs:{},minutes:{}},o);SES=null;save();render()}catch(e){$('#bkm').textContent='Ce texte n’est pas une sauvegarde valide.'}};
 }
 
 /* ---------- Réviser ---------- */
-const porte=(id,ic,t,s,n,c='')=>`<button class="porte ${c}" id="${id}">${ico(ic)}<div class="grow"><b>${t}</b><span>${s}</span></div>${n?`<i>${n}</i>`:''}</button>`;
 function vReviser(){
-  const i=seanceInfo(),err=D.q.filter(q=>(S.cards[q.id]||{}).fail).length+D.signs.filter(s=>(S.signs[s.code]||{}).miss&&!((S.signs[s.code]||{}).n>=2)).length,fav=Object.keys(S.fav||{}).length;
-  $('#main').innerHTML=`<h2>Réviser</h2>`+porte('go','jouer',i.titre,esc(i.txt),'','fort')+porte('mock','examen',EXAMEN.enCours()?'Continuer l’examen blanc':'Examen blanc',EXAMEN.enCours()?`Question ${EXAMEN.enCours().i+1} sur ${EXAMEN.enCours().l.length}`:(S.blancs||[]).length?`Dernier essai : ${S.blancs[S.blancs.length-1].p} %`:'Au hasard, à voix haute, avec le chrono')+porte('quick','eclair','Cinq minutes','Quand tu as peu de temps')+porte('trap','piege','Questions pièges',`${trapQs().length} questions aux chiffres presque pareils`)+porte('err','erreur','Mes erreurs','Ce que tu as raté, à refaire',err)+porte('fav','favori','Mes favoris',fav?'Les questions que tu as marquées':'Appuie sur « Marquer » sous une réponse pour en garder',fav);
-  $('#go').onclick=()=>go('session',i.enCours?undefined:{});$('#quick').onclick=()=>go('session',{mode:'quick'});$('#trap').onclick=()=>go('session',{mode:'trap'});
-  $('#err').onclick=()=>go('errors');$('#fav').onclick=()=>go('errors');$('#mock').onclick=()=>go('examen');
+  const i=seanceInfo(),err=D.q.filter(q=>(S.cards[q.id]||{}).fail).length+D.signs.filter(s=>(S.signs[s.code]||{}).miss&&!((S.signs[s.code]||{}).n>=2)).length,x=EXAMEN.enCours();
+  $('#main').innerHTML=`<h2>Réviser</h2>${porte('go','jouer',i.titre,esc(i.txt),'','fort')}<div class="liste">${ligne('mock','examen',x?'Continuer l’examen blanc':'Examen blanc',x?`Question ${x.i+1} sur ${x.l.length}`:(S.blancs||[]).length?`Dernier essai : ${S.blancs[S.blancs.length-1].p} %`:'Comme devant le jury, avec le chrono')}${ligne('quick','eclair','Cinq minutes','Quand tu as peu de temps')}${ligne('trap','piege','Questions pièges','Les chiffres qui se ressemblent')}${ligne('err','erreur','Erreurs et favoris','Ce que tu veux revoir',err)}</div>`;
+  $('#go').onclick=()=>lancerSeance(i);$('#quick').onclick=()=>go('session',{mode:'quick'});$('#trap').onclick=()=>go('session',{mode:'trap'});
+  $('#err').onclick=()=>go('errors');$('#mock').onclick=()=>go('examen');
 }
 
 /* ---------- Cours : la porte d'entrée ---------- */
 function coursAccueil(sb){
-  const t=(k,c,h)=>`<button class="tuile ${c}" data-tab="${k}">${h}</button>`;
-  const x=COURS.suivant();
-  sb.innerHTML=`<div style="margin-top:14px">${COURS.carteSuite(x,'suite')}</div><div class="tuiles">${t('d3','large','<img src="trois/vignettes/refroidissement.jpg" alt=""><b>Maquettes 3D</b><span>11 pièces à démonter, régler et mettre en panne</span>')}
-  ${t('meca','',ico('meca')+'<b>Mécanique</b><span>'+D.meca.length+' chapitres</span>')}${t('code','',ico('loi')+'<b>Loi et code</b><span>'+D.code.length+' chapitres</span>')}
-  ${t('sch','photo','<img src="schemas/tambour-photo.jpg" alt=""><b>Schémas</b><span>'+D.schemas.length+' images expliquées</span>')}${t('tem','sombre','<div class="rang"><img src="temoins/huile.png" alt=""><img src="temoins/moteur.png" alt=""><img src="temoins/abs.png" alt=""></div><b>Témoins</b><span>'+D.temoins.length+' voyants du tableau de bord</span>')}
-  ${t('theme','',ico('theme')+'<b>Par thème</b><span>Les '+D.q.length+' questions d’examen</span>')}${t('signs','','<div class="rang">'+['B1','C43','D5'].map(k=>D.signs.find(s=>s.code===k)).filter(Boolean).map(s=>`<img src="panneaux/${esc(s.fichier)}" alt="">`).join('')+'</div><b>Panneaux</b><span>Les '+D.signs.length+' à reconnaître</span>')}</div>`;
+  const x=COURS.suivant(),l=[['code','loi','Loi et code',D.code.length+' chapitres'],['meca','meca','Mécanique',D.meca.length+' chapitres'],['signs','signs','Panneaux',D.signs.length+' à reconnaître'],['d3','cube','Maquettes 3D','11 pièces à démonter'],['sch','image','Schémas',D.schemas.length+' images expliquées'],['tem','temoin','Témoins',D.temoins.length+' voyants du tableau de bord'],['theme','theme','Questions d’examen',`Les ${D.q.length}, classées par thème`]];
+  sb.innerHTML=`<div style="margin-top:14px">${COURS.carteSuite(x,'suite')}</div><div class="liste">${l.map(([k,i,t,s])=>ligne('c-'+k,i,t,s,'',`data-tab="${k}"`)).join('')}</div>`;
   if(x)$('#suite').onclick=()=>go('study',{tab:x.w,open:x.i});
   sb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>b.dataset.tab==='signs'?go('signs'):go('study',{tab:b.dataset.tab}));
 }

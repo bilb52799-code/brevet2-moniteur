@@ -12,7 +12,7 @@ function debut(id,plus){clearInterval(minuteur);P={id,ok:0,faute:0,i:0,dur:estDu
 /* mode difficile : temps limité pour chaque question. Au bout du temps, la réponse compte comme fausse. */
 function presser(p,s,sel,juste){if(!p.dur)return;const i=p.i,t=Z.querySelector('.mj-tete');t.insertAdjacentHTML('afterend','<div class="mj-temps" style="margin-bottom:10px"><i id="mj-t"></i></div>');p.presse=true;chrono(p,s,()=>{if(!encours(p)||p.i!==i||Z.querySelector('[data-suite]'))return;p.tard=true;const b=[...Z.querySelectorAll(sel)].find(x=>!x.disabled&&!juste(x));if(b)b.click()})}
 const encours=p=>P===p&&Z&&Z.isConnected;
-const tete=(p,milieu)=>`<div class="mj-tete"><button class="btn ghost sm" data-mj="">Quitter</button><div class="grow">${milieu}</div></div>`;
+const tete=(p,milieu)=>`<div class="mj-tete"><button class="rond" data-mj="" aria-label="Quitter le jeu">${ico('croix')}</button><div class="grow">${milieu}</div></div>`;
 const avance=(p,n)=>`<div class="mj-pts" role="img" aria-label="Étape ${p.i+1} sur ${n}">${[...Array(n)].map((_,k)=>`<i class="${p.res&&p.res[k]===1?'ok':p.res&&p.res[k]===0?'ko':k===p.i?'ici':''}"></i>`).join('')}</div>`;
 function note(p,ok,d){if(p.presse){clearInterval(minuteur);p.presse=false}if(ok){p.ok++;RECO.evt('juste',d)}else{p.faute++;RECO.evt('faux')}(p.res=p.res||[])[p.i]=ok?1:0}
 const verdict=(ok,titre,txt,suite)=>{if(P&&P.tard){titre='Trop tard. '+titre;P.tard=false}return`<div class="mj-fb ${ok?'g':'r'}"><b>${titre}</b><p>${txt}</p><button class="btn big" data-suite>${suite}</button></div>`};
@@ -20,7 +20,7 @@ function suivant(f){const b=Z.querySelector('[data-suite]');b.onclick=f;b.focus(
 /* minuterie : appelle fini() une seule fois */
 function chrono(p,s,fini){const t0=Date.now();minuteur=setInterval(()=>{if(!encours(p)){clearInterval(minuteur);return}const r=s-(Date.now()-t0)/1000,b=$('#mj-t');if(b){b.style.width=Math.max(0,r/s*100)+'%';b.classList.toggle('vite',r<6)}const n=$('#mj-s');if(n)n.textContent=Math.max(0,Math.ceil(r))+' s';if(r<=0){clearInterval(minuteur);fini()}},100)}
 function fin(p,{score,record,etoiles,phrase,badge}){
-  clearInterval(minuteur);if(!encours(p))return;const e=RECO.E(),k=p.id+(p.dur?'-d':''),av=e.best[k]||0,neuf=score>av,xp=Math.round((p.ok*4+etoiles*10)*(p.dur?1.5:1));P=null;
+  clearInterval(minuteur);if(!encours(p))return;plein(false);const e=RECO.E(),k=p.id+(p.dur?'-d':''),av=e.best[k]||0,neuf=score>av,xp=Math.round((p.ok*4+etoiles*10)*(p.dur?1.5:1));P=null;
   if(neuf)e.best[k]=score;JEU.gain(xp);if(badge)RECO.donner(badge);RECO.evt('mini');RECO.son('fin');if(etoiles===3)RECO.confetti();
   Z.innerHTML=`<div class="mj-fin">${p.dur?'<span class="tag warn">Mode difficile</span>':''}<div class="mj-et" aria-label="${etoiles} étoiles sur 3">${[0,1,2].map(k=>`<i class="${k<etoiles?'on':''}">★</i>`).join('')}</div><h2>${record}</h2><p>${phrase}</p><p><b>+${xp} XP</b>${neuf&&av?' et nouveau record.':av&&!neuf?`. Ton record : ${av}.`:'.'}</p><button class="btn y big" data-mj="${p.id}">Rejouer</button><button class="btn ghost big" data-mj="">Autres mini-jeux</button></div>`;haut();
 }
@@ -45,7 +45,7 @@ function eclair(){
 }
 
 /* ============ Tri par catégorie (45 s) ============ */
-const CAT=[['Danger','<path d="M50 10 92 84H8Z" fill="#fff" stroke="#d62828" stroke-width="10" stroke-linejoin="round"/>'],['Priorité','<rect x="24" y="24" width="52" height="52" rx="4" transform="rotate(45 50 50)" fill="#ffc20e" stroke="#fff" stroke-width="7"/>'],['Interdiction','<circle cx="50" cy="50" r="39" fill="#fff" stroke="#d62828" stroke-width="12"/>'],['Obligation','<circle cx="50" cy="50" r="44" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 78V30M32 46l18-18 18 18" fill="none" stroke="#fff" stroke-width="9"/>'],['Indication','<rect x="9" y="9" width="82" height="82" rx="8" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 28v5M50 44v30" stroke="#fff" stroke-width="10"/>'],['Panneaux additionnels','<rect x="6" y="30" width="88" height="40" rx="5" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M24 50h52" stroke="#fff" stroke-width="8"/>']];
+const CAT=[['Danger','<path d="M50 10 92 84H8Z" fill="#fff" stroke="#d62828" stroke-width="10" stroke-linejoin="round"/>'],['Priorité','<rect x="24" y="24" width="52" height="52" rx="4" transform="rotate(45 50 50)" fill="#ffc20e" stroke="#fff" stroke-width="7"/>'],['Interdiction','<circle cx="50" cy="50" r="39" fill="#fff" stroke="#d62828" stroke-width="12"/>'],['Obligation','<circle cx="50" cy="50" r="44" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 78V30M32 46l18-18 18 18" fill="none" stroke="#fff" stroke-width="9"/>'],['Stationnement','<circle cx="50" cy="50" r="40" fill="#0a4da2" stroke="#d62828" stroke-width="11"/><path d="M24 24 76 76" stroke="#d62828" stroke-width="10"/>'],['Indication','<rect x="9" y="9" width="82" height="82" rx="8" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 28v5M50 44v30" stroke="#fff" stroke-width="10"/>'],['Panneaux additionnels','<rect x="6" y="30" width="88" height="40" rx="5" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M24 50h52" stroke="#fff" stroke-width="8"/>']];
 function tri(){
   const l=[];for(let r=0;r<16;r++)sh(CAT).forEach(c=>{const x=D.signs.filter(s=>s.categorie===c[0]);if(x.length)l.push(un(x))});
   const p=debut('tri',{l});
@@ -267,11 +267,11 @@ function image(id){
   if(id==='temoins')return`<div class="mj-ap mj-bord">${['huile','moteur','temperature'].map(k=>`<img src="temoins/${k}.png" alt="">`).join('')}</div>`;
   if(id==='ordre')return`<div class="mj-ap">${['Piston','Bielle','Vilebrequin'].map((x,i)=>`<b>${i+1}. ${x}</b>`).join('')}</div>`;
   const c={eclair:['B1','C43','A51','D5'],tri:['A23','C1','F49'],paires:['B5','B9','E1']}[id],l=c.map(k=>D.signs.find(s=>s.code===k)).filter(Boolean);while(l.length<3)l.push(D.signs[l.length*20]);return`<div class="mj-ap">${l.map(s=>img(s,'')).join('')}</div>`}
-function liste(z){Z=z;P=null;clearInterval(minuteur);const e=RECO.E();
+function liste(z){plein(false);Z=z;P=null;clearInterval(minuteur);const e=RECO.E();
   const d=estDur();
   z.innerHTML=`<button class="interr" role="switch" aria-checked="${d}" id="mj-dur"><span><b>Mode difficile</b>Moins de temps pour répondre, 50 % d’XP en plus</span><i></i></button><div class="mj-liste">${JX.map(j=>`<button data-mj="${j[0]}"><div class="vue">${image(j[0]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div><b>${j[1]}</b><span>${j[2]}</span>${(k=>e.best[k]?`<small>Record : ${j[4](+e.best[k])}</small>`:'')(j[0]+(d&&DURS.includes(j[0])?'-d':''))}</button>`).join('')}</div>`;
   z.onclick=ev=>{if(ev.target.closest('#mj-dur')){ev.stopPropagation();RECO.E().dur=!d;JEU.garder();return liste(z)}const b=ev.target.closest('[data-mj]');if(!b||!z.contains(b))return;ev.stopPropagation();lancer(z,b.dataset.mj)}}
-function lancer(z,id){const j=JX.find(x=>x[0]===id);if(!j){liste(z);haut();return}Z=z;if(!z.onclick)z.onclick=ev=>{const b=ev.target.closest('[data-mj]');if(b){ev.stopPropagation();lancer(z,b.dataset.mj)}};j[3]();haut()}
+function lancer(z,id){const j=JX.find(x=>x[0]===id);if(!j){liste(z);haut();return}plein();Z=z;if(!z.onclick)z.onclick=ev=>{const b=ev.target.closest('[data-mj]');if(b){ev.stopPropagation();lancer(z,b.dataset.mj)}};j[3]();haut()}
 const apercus=()=>JX.map(j=>({id:j[0],nom:j[1],txt:j[2],im:image(j[0]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}));
 /* ouvre un jeu depuis une autre rubrique */
 function ouvrir(id){JEU.aller('mini');go('game');lancer(document.getElementById('mj'),id)}

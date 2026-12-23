@@ -12,7 +12,6 @@
 </head>
 <body>
 <div id="app">
-  <header><h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ff7557"/><path d="M12 7 8 25M20 7l4 18" stroke="#0c2b33" stroke-width="3" stroke-linecap="round"/><path d="M16 8v3M16 15v3M16 22v3" stroke="#0c2b33" stroke-width="2.500" stroke-linecap="round"/></svg>Brevet II moniteur</h1><div class="chip" id="chip">J-?</div></header>
   <main id="main"></main>
   <nav id="nav"></nav>
 </div>
@@ -20,6 +19,7 @@
 <script src="recompenses.js"></script>
 <script src="temoins.js"></script>
 <script src="minijeux.js"></script>
+<script src="correction.js"></script>
 <script src="accueil.js"></script>
 <script src="cours.js"></script>
 <script src="jeux2.js"></script>
@@ -117,15 +117,13 @@ function dueCards(){const t=today();return D.q.filter(q=>{const c=S.cards[q.id];
 
 /* ---------- navigation ---------- */
 let tab='home',sub={};
-const NAV=[['home','Accueil'],['reviser','Réviser'],['study','Cours'],['signs','Panneaux'],['game','Jeux']],PARENT={session:'reviser',errors:'reviser',examen:'reviser'};
+const NAV=[['home','Accueil'],['reviser','Réviser'],['study','Cours'],['game','Jeux']],PARENT={session:'home',errors:'reviser',examen:'reviser',signs:'study',moi:'home'};
 function go(t,s){if(tab==='game'&&t!=='game')MINI.arreter();const autre=t!==tab;tab=t;sub=s||{};render();const m=$('#main');m.scrollTop=0;if(autre&&!RECO.calme()&&m.animate)m.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'})}
 function render(){
   $('#nav').innerHTML=NAV.map(([k,l])=>`<button class="${(PARENT[tab]||tab)===k?'on':''}" ${(PARENT[tab]||tab)===k?'aria-current="page"':''} data-go="${k}">${ico(k)}${l}</button>`).join('');
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.go));
-  $('#app').classList.remove('large','accueil');
-  const left=diffDays(today(),S.exam);
-  $('#chip').textContent=left>=0?'J-'+left:'Terminé';
-  ({home:vHome,reviser:vReviser,session:vSession,study:vStudy,signs:vSigns,game:()=>JEU.show($('#main')),errors:vErrors,examen:EXAMEN.vue})[tab]();
+  $('#app').classList.remove('large','accueil','plein');
+  ({home:vHome,moi:vMoi,reviser:vReviser,session:vSession,study:vStudy,signs:vSigns,game:()=>JEU.show($('#main')),errors:vErrors,examen:EXAMEN.vue})[tab]();
 }
 
 /* ---------- Séance ---------- */
@@ -148,7 +146,7 @@ function buildSession(opts){
       const order=themeStats().sort((a,b)=>(a.a/a.n)-(b.a/b.n)).map(x=>x.th.code);
       D.q.filter(q=>state(q.id)==='new').sort((a,b)=>order.indexOf(a.t)-order.indexOf(b.t)).slice(0,3).forEach(q=>{if(q.opts)steps.push({k:'qcm',id:q.id,fresh:1});steps.push({k:'open',id:q.id,fresh:1})});
     }
-    title='Séance de 5 minutes';
+    title='Cinq minutes';
   }else if(opts.mode==='trap'){
     shuffle(trapQs()).slice(0,10).forEach(q=>steps.push({k:'qcm',id:q.id}));title='Questions pièges';
   }else{
@@ -164,41 +162,29 @@ function buildSession(opts){
     fresh.forEach(q=>steps.push({k:'open',id:q.id,fresh:1}));
     if(opts.more)title='Séance supplémentaire';
   }
-  return {title,steps,i:0,res:{ok:0,ko:0},failed:[],tlast:Date.now(),t0:Date.now(),opts,done:false,miniAdded:false};
-}
-let DICT=null,DTXT='',DLISTEN=false;
-window.claude&&claude.use&&claude.use('dictation').then(d=>{DICT=d}).catch(()=>{});
-const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
-function dictWire(q){
-  DTXT='';
-  const box=document.getElementById('dic');if(!box||!DICT)return;
-  box.style.display='block';
-  const mic=document.getElementById('mic'),tr=document.getElementById('tr');
-  const stateUi=()=>{mic.textContent=DLISTEN?'⏹ Arrêter la dictée':'Dicter ma réponse'};
-  try{DICT.onPartial(({text})=>{const e=document.getElementById('tr');if(e)e.textContent=(DTXT+' '+text).trim()});
-  DICT.onFinal(({text})=>{DTXT=(DTXT+' '+text).trim();const e=document.getElementById('tr');if(e)e.textContent=DTXT});
-  DICT.onState(({state})=>{DLISTEN=state==='listening';const m2=document.getElementById('mic');if(m2)m2.textContent=DLISTEN?'⏹ Arrêter la dictée':'Dicter ma réponse'})}catch(e){}
-  mic.onclick=()=>{
-    if(DLISTEN){DICT.stop().catch(()=>{});return}
-    DICT.start().catch(e=>{const t=document.getElementById('tr');if(t&&e&&e.code==='not_granted')t.textContent='Micro refusé : tu peux continuer sans dictée.'});
-  };
-}
-function dictCheck(q){
-  const txt=nz(DTXT);if(!txt)return '';
-  if(DLISTEN&&DICT)DICT.stop().catch(()=>{});
-  const keys=[];(q.a||[]).join(' ').replace(/\*\*([^*]{2,60})\*\*/g,(m,k)=>{k=k.trim();if(k&&!keys.includes(k))keys.push(k)});
-  const ks=keys.slice(0,10);
-  if(!ks.length)return `<div class="card"><b>Ta réponse dictée</b><p class="muted">${esc(DTXT)}</p></div>`;
-  const hit=ks.filter(k=>{const toks=nz(k).split(' ').filter(w=>w.length>2||/\d/.test(w));return toks.length&&toks.filter(w=>txt.includes(w)).length>=Math.ceil(toks.length*0.6)});
-  const miss=ks.filter(k=>!hit.includes(k));
-  return `<div class="card"><b>Ta réponse dictée</b><p class="muted">${esc(DTXT)}</p><p>Points clés cités : <b>${hit.length} / ${ks.length}</b></p>${miss.length?`<p>À ne pas oublier : ${miss.map(k=>'<span class="tag warn">'+esc(k)+'</span>').join(' ')}</p>`:'<p><b class="ok-t">Tous les points clés sont là.</b></p>'}<p class="muted">Comparaison automatique par mots : juge toi-même avec la réponse ci-dessous.</p></div>`;
+  return {title,steps,i:0,res:{ok:0,mi:0,ko:0},txt:'',jour:t,failed:[],tlast:Date.now(),t0:Date.now(),opts,done:false,miniAdded:false};
 }
 function tick(){const n=Date.now(),dt=Math.min((n-SES.tlast)/1000,120);SES.tlast=n;S.minutes[today()]=(S.minutes[today()]||0)+dt/60}
+const enonce=q=>q.qo||q.q;
+const nomTheme=q=>{const t=D.themes.find(x=>x.code===q.t);return t?t.title.split(/[,:]/)[0].trim():''};
+/* images montrées avec la question : panneaux cités et photo à commenter */
+function imagesQ(q){
+  const l=(q.s||[]).map(k=>D.signs.find(s=>s.code===k)).filter(Boolean);
+  return(l.length?`<div class="q-pan${l.length>3?' petit':''}">${l.map(s=>`<figure><img src="panneaux/${esc(s.fichier)}" alt="${q.nu?'Panneau':'Panneau '+esc(s.code)}">${q.nu?'':`<figcaption>${esc(s.code)}</figcaption>`}</figure>`).join('')}</div>`:'')+TEMOINS.avant(q);
+}
+const expliquer=(q,titre)=>`<details class="q-plus"><summary>${titre}</summary><div class="in">${answerHtml(q,true)}</div></details>`;
+const essentiel=q=>q.ret?`<div class="ret"><small>L’essentiel</small>${fmt(q.ret)}</div>`:'';
+/* les points attendus, à cocher ou décocher d'un toucher */
+const COCHE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
+const listePoints=(q,ok)=>`<div class="ex-pts">${q.k.map((p,k)=>`<button role="checkbox" aria-checked="${!!ok[k]}" data-c="${k}"><i>${COCHE}</i><span>${fmt(p[0])}</span></button>`).join('')}</div>`;
+function brancherPoints(z,ok,maj){z.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=+b.dataset.c;ok[k]=!ok[k];b.setAttribute('aria-checked',ok[k]);RECO.son('tic');maj()})}
+const VERDICT=[['no','À revoir'],['mi','Presque'],['ok','Juste']];
+
 function vSession(){
   if(!SES||sub.restart||sub.mode||sub.more){SES=buildSession(sub);sub={}}
-  const s=SES,m=$('#main');
-  if(!s.steps.length){m.innerHTML=`<h2>${esc(s.title)}</h2><div class="card"><p>Rien à travailler pour le moment.</p><p class="muted">Pas de révision à faire et plus de nouvelle question prévue. Ouvre la rubrique Cours si tu veux relire le cours.</p><button class="btn y big" id="more">Continuer avec 5 questions de plus</button></div>`;
-    $('#more').onclick=()=>{SES=buildSession({more:true});render()};return}
+  const s=SES,m=$('#main'),quitter=()=>go(s.opts.mode?'reviser':'home');
+  if(!s.steps.length){m.innerHTML=`${titreRetour('q-x',esc(s.title))}<div class="card"><p><b>Rien à travailler pour le moment.</b></p><p class="muted">Toutes tes révisions du jour sont faites.</p></div><button class="btn y big" id="more">Continuer avec 5 questions de plus</button>`;
+    $('#q-x').onclick=quitter;$('#more').onclick=()=>{SES=buildSession({more:true});render()};return}
   if(s.i>=s.steps.length){
     // fin : mini-examen de 5 questions mélangées (une fois), puis bilan
     if(!s.miniAdded&&!s.opts.mode){
@@ -211,76 +197,68 @@ function vSession(){
     if(!s.replayed&&s.failed.length){s.replayed=true;shuffle(s.failed).forEach(id=>s.steps.push({k:'open',id,replay:1}));s.failed=[];return vSession()}
     return summary();
   }
-  const st=s.steps[s.i],q=Qid[st.id];
-  const label=st.mini?'Mini-examen':st.replay?'Encore une fois':st.k==='qcm'?'QCM':st.fresh?'Nouvelle question':'Révision';
-  const th=D.themes.find(x=>x.code===q.t);
-  let h=`<div class="row"><h2 class="grow" style="margin:0">${esc(label)}</h2><span class="muted">${s.i+1} / ${s.steps.length}</span></div><div class="prog" style="margin-top:8px"><i style="width:${s.i*100/s.steps.length}%"></i></div>
-  <div class="card"><div class="row"><span class="tag">${esc(q.t)}</span><span class="muted">${esc(th?th.title.split(',')[0].split(':')[0]:'')}</span>${tagSt(q)}</div>`;
+  const st=s.steps[s.i],q=Qid[st.id],mot=st.mini?'Mini-examen':st.replay?'Encore une fois':'';plein();
+  const suite=()=>{s.i++;s.txt='';render();$('#main').scrollTop=0};
+  const page=(corps,bas)=>{m.innerHTML=`<div class="q-page">${teteQ('q-x',barreQ(s.i,s.steps.length),`${s.i+1} sur ${s.steps.length}`)}<div class="q-corps"><p class="q-sur">${mot?`<span class="tag">${mot}</span> `:''}${esc(nomTheme(q))}</p>${corps}</div><div class="q-bas" id="bas" ${bas?'':'hidden'}>${bas}</div></div>`;$('#q-x').onclick=quitter};
+  /* un seul bouton en bas : le verdict, puis la suite */
+  const conclure=(v,titre,txt)=>{const b=$('#bas');b.hidden=false;b.className='q-bas '+VERDICT[v][0];b.innerHTML=`<p class="q-ver" role="status"><b>${titre}</b>${txt?`<span>${txt}</span>`:''}</p><button class="btn y big" id="nx">Suite</button>`};
   if(st.k==='qcm'){
     const idx=shuffle(q.opts.map((_,i)=>i));
-    h+=`<div class="q">${fmt(q.q)}</div>${TEMOINS.avant(q)}<div id="opts">${idx.map(i=>`<button class="opt" data-i="${i}">${esc(q.opts[i])}</button>`).join('')}</div><div id="fb"></div></div>`;
-    m.innerHTML=h;
+    page(`<h2 class="q">${fmt(q.q)}</h2>${imagesQ(q)}<div id="opts">${idx.map(i=>`<button class="opt" data-i="${i}">${fmt(q.opts[i])}</button>`).join('')}</div><div id="fb"></div>`,'');
     m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
       const ok=+b.dataset.i===q.ci;tick();
       m.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.ci)x.classList.add('good')});
       if(!ok)b.classList.add('bad');
-      const c=card(q.id);if(!c.start)c.start=today();c.qcm=today();c.qok=ok;save();
-      $('#fb').innerHTML=`<p><b class="${ok?'ok-t':''}">${ok?'Juste.':'Pas tout à fait.'}</b></p>${answerHtml(q)}<button class="btn big" id="nx">Suite</button>`;
-      $('#nx').onclick=()=>{s.i++;render()};
-      wireAnswer(q);
+      const c=card(q.id);if(!c.start)c.start=today();c.qcm=today();c.qok=ok;save();RECO.evt(ok?'juste':'faux');
+      $('#fb').innerHTML=essentiel(q)+expliquer(q,'Voir l’explication');
+      conclure(ok?2:0,ok?'Juste':'Pas tout à fait',ok?'':'La bonne réponse est en vert.');
+      $('#nx').onclick=suite;$('#nx').focus({preventScroll:true});wireAnswer(q,m);
+      montrerBas($('#fb'));
     });
-  }else{
-    h+=`<div class="q">${fmt(q.q)}</div>${TEMOINS.avant(q)}<div id="rv"><button class="btn y big" id="flip">Voir la réponse</button><p class="muted" style="text-align:center">Réponds dans ta tête ou à voix haute, puis retourne la carte.</p><div id="dic" style="display:none"><button class="btn ghost big" id="mic">Dicter ma réponse</button><p id="tr" class="muted" style="margin-top:6px"></p></div></div></div>`;
-    m.innerHTML=h;
-    dictWire(q);
-    $('#flip').onclick=()=>{
-      $('#rv').innerHTML=`${dictCheck(q)}${answerHtml(q)}<p style="margin-top:12px"><b>Tu le savais ?</b></p><div class="row"><button class="btn green grow" id="yes">Je savais</button><button class="btn y grow" id="hd">Difficile</button><button class="btn red grow" id="no">Je ne savais pas</button></div><p class="muted" style="margin-top:6px">« Difficile » : tu hésitais ou tu avais oublié un détail. La question revient demain et ne compte pas encore comme acquise.</p>`;
-      wireAnswer(q);
-      const done=(ok,hard)=>{
-        tick();const c=card(q.id);if(!c.start)c.start=today();
-        answerOpen(q.id,ok,hard);
-        if(ok)s.res.ok++;else{s.res.ko++;if(!st.replay&&!s.opts.mode)s.failed.push(q.id);s.weak=(s.weak||{});s.weak[q.t]=(s.weak[q.t]||0)+1}
-        s.i++;render();
-      };
-      $('#yes').onclick=()=>done(true);$('#hd').onclick=()=>done(true,true);$('#no').onclick=()=>done(false);
-    };
+    return;
   }
-  m.querySelector('.card').insertAdjacentHTML('beforeend','');
+  /* réponse écrite, puis correction point par point */
+  const aide=(S.ecrits||0)<3?'<p class="muted" id="aide">L’application cherche les idées, pas les mots exacts. Tu peux aussi dicter avec le micro de ton clavier.</p>':'';
+  page(`<h2 class="q">${fmt(enonce(q))}</h2>${imagesQ(q)}<textarea id="rep" rows="4" placeholder="Écris ta réponse avec tes mots" aria-label="Ta réponse">${esc(s.txt||'')}</textarea>${aide}`,
+    `<div class="q-2"><button class="btn ghost" id="voir">Voir la réponse</button><button class="btn y" id="cor">Corriger</button></div>`);
+  const z=$('#rep'),maj=()=>{s.txt=z.value;$('#cor').disabled=!z.value.trim();z.style.height='auto';z.style.height=Math.min(z.scrollHeight+4,320)+'px'};
+  maj();z.oninput=maj;z.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&z.value.trim())$('#cor').click()};
+  const corriger=txt=>{
+    const c=CORR.corriger(q,txt),ok=c.pts.map(p=>p.ok),n=ok.length;if(txt)S.ecrits=(S.ecrits||0)+1;
+    page(`<h2 class="q moyen">${fmt(enonce(q))}</h2>${txt?`<div class="q-moi"><small>Ta réponse</small>${esc(txt)}</div>`:''}
+    <p class="q-dit">${txt?'Voici les points attendus. Ceux de ta réponse sont cochés. Si l’application s’est trompée, touche le point.':'Touche les points que tu connaissais.'}</p>${listePoints(q,ok)}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,' ');
+    const verdict=()=>{const k=ok.filter(Boolean).length,v=CORR.note(k,n),t=S.cards[q.id]||{},j=LADDER[Math.min(((t.ok||[]).includes(today())?t.ok.length:(t.ok||[]).length+1)-1,LADDER.length-1)];
+      conclure(v,VERDICT[v][1],`${k} point${k>1?'s':''} sur ${n}. ${v===2?`Elle revient ${j>1?`dans ${j} jours`:'demain'}.`:v===1?'Elle revient demain.':!st.replay&&!s.opts.mode?'Elle revient en fin de séance.':'Elle reste dans tes erreurs.'}`);
+      $('#nx').onclick=()=>{
+        tick();const c=card(q.id);if(!c.start)c.start=today();answerOpen(q.id,v>0,v===1);if(v===2)RECO.evt('juste',{muet:1});
+        if(v===2)s.res.ok++;else if(v===1)s.res.mi++;else{s.res.ko++;if(!st.replay&&!s.opts.mode)s.failed.push(q.id);s.weak=s.weak||{};s.weak[q.t]=(s.weak[q.t]||0)+1}
+        suite();
+      };return v};
+    const v=verdict();brancherPoints(m,ok,verdict);wireAnswer(q,m);m.scrollTop=0;if(txt)RECO.son(v===2?'ok':v===1?'tic':'ko');$('#nx').focus({preventScroll:true});
+  };
+  $('#cor').onclick=()=>corriger(z.value.trim());$('#voir').onclick=()=>corriger('');
 }
+/* fait apparaître un bloc au-dessus du bouton collé en bas, sans cacher le haut de la question plus que nécessaire */
+function montrerBas(e){const m=$('#main'),b=$('#bas'),r=e.getBoundingClientRect(),h=(b&&!b.hidden?b.getBoundingClientRect().top:m.getBoundingClientRect().bottom)-12;if(r.bottom>h)m.scrollBy({top:r.bottom-h,behavior:RECO.calme()?'auto':'smooth'})}
+/* le clavier du téléphone s'ouvre : la réponse reste visible au-dessus du bouton */
+addEventListener('resize',()=>{const z=document.activeElement;if(z&&z.tagName==='TEXTAREA'&&z.closest('.q-page'))montrerBas(z)});
 function summary(){
-  const s=SES,m=$('#main'),q=quotaInfo();if(!s.compte){s.compte=1;RECO.evt('seance')}
-  const weak=s.weak?Object.entries(s.weak).sort((a,b)=>b[1]-a[1]).slice(0,4):[];
-  const mins=Math.round(S.minutes[today()]||0);
-  m.innerHTML=`<h2>Séance terminée</h2><div class="card"><p><b>${s.res.ok}</b> réponse${s.res.ok>1?'s':''} sues, <b>${s.res.ko}</b> à revoir.</p>
-  <p class="muted">Temps du jour : ${mins} min.${mins<20?' Il manque un peu pour les 20 minutes : tu peux continuer.':' Objectif atteint.'}</p>
-  ${weak.length?`<p>Thèmes à retravailler : ${weak.map(([c,n])=>`<span class="tag warn">${esc(c)}</span>`).join(' ')}</p>`:''}
-  <p class="muted">Les questions ratées reviennent demain, les réussies à +1, +3 puis +10 jours.</p></div>
-  <button class="btn y big" id="more" ${q.unseen?'':'disabled'}>Continuer avec 5 questions de plus</button>
-  <button class="btn ghost big" id="home" style="margin-top:8px">Retour à l'accueil</button>`;
-  $('#more').onclick=()=>{SES=buildSession({more:true});render()};
-  $('#home').onclick=()=>{SES=null;go('home')};
+  const s=SES,m=$('#main'),q=quotaInfo(),r=s.res,n=r.ok+r.mi+r.ko;if(!s.compte){s.compte=1;RECO.evt('seance')}
+  const weak=s.weak?Object.entries(s.weak).sort((a,b)=>b[1]-a[1]).slice(0,3):[],mins=Math.round(S.minutes[today()]||0);plein(false);
+  m.innerHTML=`<h2>Séance terminée</h2><div class="card"><div class="stats">${[[r.ok,'juste'+(r.ok>1?'s':'')],[r.mi,'presque'],[r.ko,'à revoir']].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('')}</div>${n?'':'<p class="muted" style="margin:12px 0 0">Cette séance n’avait que des questions à choix.</p>'}</div>
+  ${weak.length?`<h3>À relire</h3><div class="liste">${weak.map(([c],k)=>ligne('w'+k,'theme',esc(nomTheme({t:c})),'','',`data-th="${esc(c)}"`)).join('')}</div>`:''}
+  <p class="muted">${mins>1?`${mins} minutes de travail aujourd’hui. `:''}Les questions ratées reviennent demain, les autres un peu plus tard.</p>
+  <button class="btn y big" id="fini">Retour à l’accueil</button>${q.unseen?'<button class="btn ghost big" id="more" style="margin-top:10px">Encore 5 questions</button>':''}`;
+  if($('#more'))$('#more').onclick=()=>{SES=buildSession({more:true});render()};
+  m.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{SES=null;go('study',{tab:'theme',th:b.dataset.th})});
+  $('#fini').onclick=()=>{SES=null;go('home')};
 }
-function tagSt(q){
-  if(q.st==='a_completer')return '<span class="tag bad">à compléter</span>';
-  if(q.st==='a_verifier'||q.st==='partiel')return '<span class="tag warn">à vérifier</span>';
-  if(q.st==='corrige')return '<span class="tag">corrigé</span>';
-  return '';
-}
-function answerHtml(q,noCourse){
-  let h='<div class="ans">';
-  if(q.a&&q.a.length)h+=q.a.map(p=>`<p>${fmt(p)}</p>`).join('');
-  else h+='<p class="muted">Réponse pas encore rédigée : cette question vient de tes photos et n\'est pas dans tes synthèses.</p>';
-  h+='</div>';
-  h+=TEMOINS.apres(q);
-  if(q.ret)h+=`<div class="ret"><small>À retenir</small>${fmt(q.ret)}</div>`;
-  if(q.note&&q.st!=='ok'&&q.st!=='confirme')h+=`<p class="muted">${esc(q.note)}</p>`;
-  if(q.ver)h+=`<p class="muted">À vérifier : ${esc(q.ver)}</p>`;
-  const sc=D.schemas.filter(x=>x.themes.includes(q.t));
-  h+=`<div class="row" style="margin-top:6px">`;
-  if(!noCourse)h+=`<button class="btn ghost sm" data-course="${esc(q.id)}">Voir dans le cours</button>`;
-  h+=`<button class="btn ghost sm" data-fav="${esc(q.id)}">${(S.fav||{})[q.id]?'★ Favori':'☆ Marquer'}</button>`;
-  if(sc.length)h+=`<button class="btn ghost sm" data-sch="${esc(q.t)}">Schémas (${sc.length})</button>`;
-  return h+'</div>';
+/* les lignes qui commencent par une puce forment une vraie liste */
+const paras=l=>l.map(p=>p.startsWith('• ')?`<li>${fmt(p.slice(2))}</li>`:`<p>${fmt(p)}</p>`).join('').replace(/(?:<li>[\s\S]*?<\/li>)+/g,m=>`<ul class="pts">${m}</ul>`);
+const tagSt=q=>q.ver?'<span class="tag warn">à confirmer</span>':'';
+function answerHtml(q,sansRet){
+  const sc=D.schemas.filter(x=>x.themes.includes(q.t)&&!(q.ap||[]).includes(x.id));
+  return`${sansRet?'':essentiel(q)}<div class="ans">${paras(q.a)}</div>${TEMOINS.apres(q)}${q.note&&q.st!=='ok'?`<p class="muted">${fmt(q.note)}</p>`:''}${q.ver?`<p class="muted"><b>À confirmer avec ton formateur.</b> ${fmt(q.ver)}</p>`:''}<div class="row liens"><button class="btn ghost sm" data-course="${esc(q.id)}">Lire le cours</button><button class="btn ghost sm" data-fav="${esc(q.id)}">${(S.fav||{})[q.id]?'★ Dans tes favoris':'☆ Garder en favori'}</button>${sc.length?`<button class="btn ghost sm" data-sch="${esc(q.t)}">Schémas</button>`:''}</div>`;
 }
 function wireAnswer(q,root){
   (root||document).querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>openCourseFor(b.dataset.course));
@@ -288,7 +266,7 @@ function wireAnswer(q,root){
     const id=b.dataset.fav;S.fav=S.fav||{};
     if(S.fav[id])delete S.fav[id];else S.fav[id]=1;
     save();
-    (root||document).querySelectorAll('[data-fav="'+id+'"]').forEach(x=>x.textContent=S.fav[id]?'★ Favori':'☆ Marquer');
+    (root||document).querySelectorAll('[data-fav="'+id+'"]').forEach(x=>x.textContent=S.fav[id]?'★ Dans tes favoris':'☆ Garder en favori');
   });
   (root||document).querySelectorAll('[data-si]').forEach(b=>b.onclick=()=>openSchema(b.dataset.si));
   (root||document).querySelectorAll('[data-sch]').forEach(b=>b.onclick=()=>openSchemaList(b.dataset.sch));
@@ -307,13 +285,13 @@ function openCourseFor(id){
   closeModal();go('study',{tab:isM?'meca':'code',open:best});
 }
 let studyTab='';
-const ONGLETS={theme:'Par thème',code:'Loi et code',meca:'Mécanique',d3:'Maquettes 3D',sch:'Schémas',tem:'Témoins'};
+const ONGLETS={theme:'Questions d’examen',code:'Loi et code',meca:'Mécanique',d3:'Maquettes 3D',sch:'Schémas',tem:'Témoins'};
 function vStudy(){
   studyTab=sub.tab||(sub.th?'theme':'');
   const m=$('#main');$('#app').classList.toggle('large',studyTab==='d3'&&!!sub.m3&&!sub.q);
   if(studyTab==='d3'&&sub.m3&&!sub.q){m.innerHTML='<div id="sb"></div>';return atelier($('#sb'))}
   const dedans=studyTab&&!sub.q,detail=sub.open!=null||sub.th;
-  let h=detail?'':dedans?`<div class="retour"><button class="rond" id="hub" aria-label="Retour au cours">${ico('retour')}</button><h2>${ONGLETS[studyTab]}</h2></div>`:`<h2>Cours</h2><input type="search" id="srch" placeholder="Cherche un mot, un panneau, un témoin" aria-label="Recherche" value="${esc(sub.q||'')}">`;
+  let h=detail?'':dedans?titreRetour('hub',ONGLETS[studyTab],'Retour au cours'):`<h2>Cours</h2><input type="search" id="srch" placeholder="Cherche un mot, un panneau, un témoin" aria-label="Recherche" value="${esc(sub.q||'')}">`;
   if(sub.q){h+=searchHtml(sub.q);m.innerHTML=h;wireSearch();return}
   m.innerHTML=h+'<div id="sb"></div>';wireSearch();if($('#hub'))$('#hub').onclick=()=>go('study');
   const sb=$('#sb');
@@ -332,18 +310,17 @@ function wireSearch(){
 function themeList(sb){
   if(sub.th){return themeDetail(sb,sub.th)}
   const ts=themeStats();
-  const part=(label,list)=>`<h3>${label}</h3>`+list.map(x=>`<button class="cthem" data-th="${esc(x.th.code)}"><span class="code">${esc(x.th.code)}</span><span class="t">${esc(x.th.title)}<br><small>${x.n} question${x.n>1?'s':''} · ${x.a} acquise${x.a>1?'s':''}</small></span></button>`).join('');
-  sb.innerHTML=part('Code et loi',ts.filter(x=>x.th.code[0]!=='M'))+part('Mécanique',ts.filter(x=>x.th.code[0]==='M'))+`<h3>Panneaux</h3><button class="cthem" id="tosigns"><span class="code">P</span><span class="t">Album des ${D.signs.length} panneaux<br><small>Par catégorie, avec le jeu de reconnaissance</small></span></button>`;
+  const part=(label,list)=>`<h3>${label}</h3><div class="liste">`+list.map(x=>`<button class="lig" data-th="${esc(x.th.code)}"><span class="grow"><b>${esc(x.th.title)}</b><small>${pl(x.n,'question')}${x.a?`, ${x.a} acquise${x.a>1?'s':''}`:''}</small></span>${ico('suite')}</button>`).join('')+'</div>';
+  sb.innerHTML=part('Loi et code',ts.filter(x=>x.th.code[0]!=='M'))+part('Mécanique',ts.filter(x=>x.th.code[0]==='M'));
   sb.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>go('study',{tab:'theme',th:b.dataset.th}));
-  $('#tosigns').onclick=()=>go('signs');
 }
 function themeDetail(sb,code){
   const th=D.themes.find(x=>x.code===code),qs=D.q.filter(q=>q.t===code);
   const sc=D.schemas.filter(x=>x.themes.includes(code));
-  let h=`<div class="retour"><button class="rond" id="back" aria-label="Tous les thèmes">${ico('retour')}</button><h2 style="font-size:21px">${esc(th.title)}</h2></div>`;
-  if(th.essentiel)h+=`<div class="ret"><small>L'essentiel</small>${fmt(th.essentiel)}</div>`;
-  if(sc.length)h+=`<div class="row" style="margin:8px 0">${sc.map(x=>`<button class="btn ghost sm" data-s1="${esc(x.id)}">${esc(x.titre)}</button>`).join('')}</div>`;
-  h+=`<h4>Questions d'examen (${qs.length})</h4>`+qs.map(q=>`<details><summary>${fmt(q.q)} ${tagSt(q)}</summary><div class="in">${q.ap?'':TEMOINS.avant(q)}${answerHtml(q)}</div></details>`).join('');
+  let h=titreRetour('back',esc(th.title),'Tous les thèmes');
+  if(th.essentiel)h+=`<div class="ret"><small>L’essentiel</small>${fmt(th.essentiel)}</div>`;
+  h+=qs.map(q=>`<details><summary>${fmt(enonce(q))} ${tagSt(q)}</summary><div class="in">${q.ap?'':imagesQ(q)}${answerHtml(q)}</div></details>`).join('');
+  if(sc.length)h+=`<h3>Schémas</h3><div class="row">${sc.map(x=>`<button class="btn ghost sm" data-s1="${esc(x.id)}">${esc(x.titre)}</button>`).join('')}</div>`;
   sb.innerHTML=h;
   $('#back').onclick=()=>go('study',{tab:'theme'});
   wireAnswer(null,sb);
@@ -375,11 +352,11 @@ function searchHtml(qs){
   const w=norm(qs).split(' ').filter(Boolean);
   if(!w.length)return '';
   const has=t=>w.every(x=>t.includes(x));
-  const rq=D.q.filter(q=>has(norm(q.q+' '+(q.a||[]).join(' ')+' '+q.ret))).slice(0,15);
+  const rq=D.q.filter(q=>has(norm(q.q+' '+enonce(q)+' '+(q.a||[]).join(' ')+' '+q.ret))).slice(0,15);
   const rc=[...D.code.map((s,i)=>({s,i,t:'code'})),...D.meca.map((s,i)=>({s,i,t:'meca'}))].filter(o=>has(norm(o.s.titre+' '+o.s.blocs.join(' ')))).slice(0,12);
   const rs=D.signs.filter(s=>has(norm(s.code+' '+s.nom+' '+s.categorie))).slice(0,16);
   const rh=D.schemas.filter(s=>has(norm(s.titre+' '+s.note))),rt=TEMOINS.chercher(has);
-  let h=`<h3>Questions (${rq.length})</h3>`+(rq.map(q=>`<button class="cthem" data-q="${esc(q.id)}"><span class="code">${esc(q.t)}</span><span class="t">${fmt(q.q).slice(0,200)}</span></button>`).join('')||'<p class="muted">Aucune.</p>');
+  let h=`<h3>Questions (${rq.length})</h3>`+(rq.map(q=>`<button class="cthem" data-q="${esc(q.id)}"><span class="t">${fmt(enonce(q))}</span></button>`).join('')||'<p class="muted">Aucune.</p>');
   h+=`<h3>Cours (${rc.length})</h3>`+(rc.map(o=>`<button class="cthem" data-c="${o.t}:${o.i}"><span class="t">${esc(o.s.titre)}<br><small>${o.t==='code'?'Cours loi':'Cours mécanique'}</small></span></button>`).join('')||'<p class="muted">Aucun.</p>');
   h+=`<h3>Panneaux (${rs.length})</h3><div class="grid">${rs.map(signHtml).join('')}</div>`;
   if(rt.length)h+=`<h3>Témoins (${rt.length})</h3><div class="grid">${rt.map(TEMOINS.carte).join('')}</div>`;
@@ -401,7 +378,7 @@ function modal(html){
   document.body.appendChild(d);$('#mclose').onclick=closeModal;return d;
 }
 function closeModal(){const m=$('#modal');if(m)m.remove()}
-function showQ(id){const q=Qid[id];const d=modal(`<span class="tag">${esc(q.t)}</span> ${tagSt(q)}<div class="q">${fmt(q.q)}</div>${q.ap?'':TEMOINS.avant(q)}${answerHtml(q)}`);wireAnswer(q,d)}
+function showQ(id){const q=Qid[id],d=modal(`<p class="q-sur">${esc(nomTheme(q))} ${tagSt(q)}</p><h2 class="q moyen">${fmt(enonce(q))}</h2>${q.ap?'':imagesQ(q)}${answerHtml(q)}`);wireAnswer(q,d)}
 function openSchema(id){
   const s=D.schemas.find(x=>x.id===id);
   modal(`<h3 style="margin-top:0">${esc(s.titre)}</h3><button class="loupe" id="loupe" aria-pressed="false" aria-label="Agrandir le schéma"><img class="full" src="schemas/${esc(s.file)}" alt="${esc(s.titre)}"></button><p class="muted" id="loupet" style="margin:6px 0 0">Touche l’image pour l’agrandir.</p><div class="ret" style="margin-top:10px"><small>À retenir ou à corriger</small>${esc(s.note)}</div>${s.credit?`<p class="muted" style="margin:8px 0 0;font-size:13px">Image : ${esc(s.credit)}</p>`:''}${s.m3?'<button class="btn y big" id="sm3" style="margin-top:12px">Voir la maquette 3D</button>':''}`);
@@ -417,60 +394,52 @@ function openSchemaList(code){
 }
 
 /* ---------- Panneaux ---------- */
-const CATS=['Danger','Interdiction','Obligation','Indication','Priorité','Panneaux additionnels'];
+const CATS=['Danger','Priorité','Interdiction','Obligation','Stationnement','Indication','Panneaux additionnels'];
 let sgCat='Danger',sgMode='album',GAME=null;
 function signHtml(s){const ok=(S.signs[s.code]||{}).n>=2;return `<button class="sign ${ok?'ok':''}" data-sign="${esc(s.code)}"><img src="panneaux/${esc(s.fichier)}" alt="Panneau ${esc(s.code)}" loading="lazy"><b>${esc(s.code)}</b><span>${esc(s.nom)}</span></button>`}
 function vSigns(){
   const m=$('#main');
-  let h=`<h2>Panneaux</h2><div class="tabs"><button data-m="album" class="${sgMode==='album'?'on':''}">Album</button><button data-m="game" class="${sgMode==='game'?'on':''}">Jeu : reconnaître</button></div>`;
   if(sgMode==='album'){
-    h+=`<div class="tabs">${CATS.map(c=>`<button data-c="${c}" class="${sgCat===c?'on':''}">${c} (${D.signs.filter(s=>s.categorie===c).length})</button>`).join('')}</div>`;
-    const l=D.signs.filter(s=>s.categorie===sgCat);
-    h+=`<p class="muted">Le contour vert signale un panneau reconnu deux fois dans le jeu.</p><div class="grid">${l.map(signHtml).join('')}</div>`;
-    if(sgCat==='Interdiction')h+='<p class="muted">Panneau E7 : pas d\'image disponible dans tes fichiers. Rappel : E7 = stationnement interdit de ce côté du 16 au dernier jour du mois.</p>';
-    if(sgCat==='Obligation')h+='<p class="muted">Cette catégorie est incomplète : ton fichier s\'arrête avant les deux derniers panneaux.</p>';
-    m.innerHTML=h;
+    const l=D.signs.filter(s=>s.categorie===sgCat),su=D.signs.filter(s=>(S.signs[s.code]||{}).n>=2).length;
+    m.innerHTML=`${titreRetour('sg-r','Panneaux','Retour au cours')}${porte('sg-j','jouer','Entraîne-toi',su?`${su} panneau${su>1?'x':''} reconnu${su>1?'s':''} sur ${D.signs.length}`:'10 panneaux à reconnaître','','fort')}
+    <div class="tabs" role="group" aria-label="Catégories">${CATS.map(c=>`<button data-c="${c}" class="${sgCat===c?'on':''}" aria-pressed="${sgCat===c}">${c==='Panneaux additionnels'?'Additionnels':c}</button>`).join('')}</div><div class="grid">${l.map(signHtml).join('')}</div>`;
+    $('#sg-r').onclick=()=>go('study');$('#sg-j').onclick=()=>{sgMode='game';GAME=null;vSigns();m.scrollTop=0};
     m.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>showSign(b.dataset.sign));
-    m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{sgCat=b.dataset.c;vSigns()});
-  }else{
-    if(!GAME||GAME.i>=GAME.l.length){
-      const pool=D.signs.filter(s=>!((S.signs[s.code]||{}).n>=2));
-      GAME={l:shuffle(pool.length>=10?pool:D.signs).slice(0,10),i:0,ok:0};
-    }
-    const s=GAME.l[GAME.i];
-    const same=shuffle(D.signs.filter(x=>x.categorie===s.categorie&&x.nom!==s.nom&&x.code!==s.code));
-    const names=[...new Set([s.nom,...same.map(x=>x.nom)])].slice(0,4);
-    const opts=shuffle(names);
-    if(GAME.stage!=='name'){
-      const CATS=['Danger','Interdiction','Obligation','Priorité','Indication','Panneaux additionnels'];
-      h+=`<div class="prog"><i style="width:${GAME.i*10}%"></i></div><div class="card"><div class="sg"><img src="panneaux/${esc(s.fichier)}" alt="Panneau à reconnaître"></div><div class="q" style="margin-top:12px">Étape 1 : à quelle catégorie appartient ce panneau ?</div><div id="opts">${CATS.map(o=>`<button class="opt">${esc(o==='Panneaux additionnels'?'Panneau additionnel':o)}</button>`).join('')}</div><div id="fb"></div></div>`;
-      m.innerHTML=h;
-      m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sgMode=b.dataset.m;GAME=null;vSigns()});
-      m.querySelectorAll('.opt').forEach((b,ix)=>b.onclick=()=>{
-        const ok=CATS[ix]===s.categorie;GAME.catOk=ok;
-        m.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(CATS[j]===s.categorie)x.classList.add('good')});
-        if(!ok)b.classList.add('bad');
-        $('#fb').innerHTML=`<p><b class="${ok?'ok-t':''}">${ok?'Bonne catégorie.':'Pas la bonne catégorie.'}</b> C'est un panneau de <b>${esc(s.categorie.toLowerCase())}</b>.</p><button class="btn big" id="n1">Suite : son nom</button>`;
-        $('#n1').onclick=()=>{GAME.stage='name';vSigns()};
-      });
-      return;
-    }
-    h+=`<div class="prog"><i style="width:${GAME.i*10}%"></i></div><div class="card"><div class="sg"><img src="panneaux/${esc(s.fichier)}" alt="Panneau à reconnaître"></div><div class="q" style="margin-top:12px">Étape 2 : que signifie ce panneau ? <span class="tag">${esc(s.categorie==='Panneaux additionnels'?'Panneau additionnel':s.categorie)}</span></div><div id="opts">${opts.map(o=>`<button class="opt">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;
-    m.innerHTML=h;
-    m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sgMode=b.dataset.m;GAME=null;vSigns()});
-    m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      const nameOk=b.textContent===s.nom,ok=nameOk&&GAME.catOk!==false;
-      m.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===s.nom)x.classList.add('good')});
-      if(!ok)b.classList.add('bad');
-      const c=S.signs[s.code]||(S.signs[s.code]={n:0});
-      if(ok){if(c.d!==today()){c.n=(c.n||0)+1;c.d=today()}GAME.ok++}else{c.n=0;c.miss=(c.miss||0)+1}
-      save();
-      $('#fb').innerHTML=`<p><b class="${ok?'ok-t':''}">${ok?'Juste.':(nameOk?'Nom juste, mais catégorie ratée.':'Raté.')}</b> ${esc(s.code)} : ${esc(s.nom)} (${esc(s.categorie.toLowerCase())})</p><button class="btn big" id="nx">${GAME.i>=9?'Terminer':'Suite'}</button>`;
-      $('#nx').onclick=()=>{GAME.i++;GAME.stage='cat';GAME.catOk=undefined;if(GAME.i>=GAME.l.length){const g=GAME;GAME=null;m.innerHTML=`<h2>Manche terminée</h2><div class="card"><p><b>${g.ok}</b> sur ${g.l.length}.</p><p class="muted">Un panneau compte comme reconnu quand tu le trouves deux jours différents.</p></div><button class="btn y big" id="again">Une autre manche</button>`;$('#again').onclick=()=>vSigns();return}vSigns()};
+    m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{sgCat=b.dataset.c;const x=m.querySelector('.tabs').scrollLeft,y=m.scrollTop;vSigns();m.querySelector('.tabs').scrollLeft=x;m.scrollTop=Math.min(y,m.scrollHeight)});
+    return;
+  }
+  /* entraînement : la catégorie, puis le nom */
+  if(!GAME){
+    const pool=D.signs.filter(s=>!((S.signs[s.code]||{}).n>=2));
+    GAME={l:shuffle(pool.length>=10?pool:D.signs).slice(0,10),i:0,ok:0};
+  }
+  const g=GAME,s=g.l[g.i],n=g.l.length,album=()=>{sgMode='album';GAME=null;plein(false);vSigns();m.scrollTop=0};plein();
+  const page=(quest,opts,deux)=>{m.innerHTML=`<div class="q-page">${teteQ('q-x',barreQ(g.i,n),`${g.i+1} sur ${n}`)}<div class="q-corps"><div class="sg"><img src="panneaux/${esc(s.fichier)}" alt="Panneau à reconnaître"></div><h2 class="q">${quest}</h2><div id="opts" class="${deux?'q-opt2':''}">${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div></div><div class="q-bas" id="bas" hidden></div></div>`;$('#q-x').onclick=album;m.scrollTop=0};
+  const conclure=(ok,titre,txt,bouton,f)=>{const b=$('#bas');b.hidden=false;b.className='q-bas '+(ok?'ok':'no');b.innerHTML=`<p class="q-ver" role="status"><b>${titre}</b><span>${txt}</span></p><button class="btn y big" id="nx">${bouton}</button>`;$('#nx').onclick=f;$('#nx').focus({preventScroll:true})};
+  if(g.stage!=='name'){
+    page('De quelle catégorie est ce panneau ?',CATS.map(o=>o==='Panneaux additionnels'?'Additionnel':o),true);
+    m.querySelectorAll('.opt').forEach((b,ix)=>b.onclick=()=>{
+      const ok=CATS[ix]===s.categorie;g.catOk=ok;
+      m.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(CATS[j]===s.categorie)x.classList.add('good')});
+      if(!ok)b.classList.add('bad');RECO.son(ok?'ok':'ko');
+      conclure(ok,ok?'Juste':'Pas tout à fait',`Catégorie : ${esc(s.categorie.toLowerCase())}.`,'Suite',()=>{g.stage='name';vSigns()});
     });
     return;
   }
-  m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sgMode=b.dataset.m;GAME=null;vSigns()});
+  const same=shuffle(D.signs.filter(x=>x.categorie===s.categorie&&x.nom!==s.nom&&x.code!==s.code)),opts=shuffle([...new Set([s.nom,...same.map(x=>x.nom)])].slice(0,4));
+  page('Que signifie-t-il ?',opts);
+  m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const nameOk=opts[b.dataset.k]===s.nom,ok=nameOk&&g.catOk!==false;
+    m.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(opts[x.dataset.k]===s.nom)x.classList.add('good')});
+    if(!nameOk)b.classList.add('bad');
+    const c=S.signs[s.code]||(S.signs[s.code]={n:0});
+    if(ok){if(c.d!==today()){c.n=(c.n||0)+1;c.d=today()}g.ok++}else{c.n=0;c.miss=(c.miss||0)+1}
+    save();RECO.evt(ok?'juste':'faux',{panneau:1});
+    conclure(ok,ok?'Juste':nameOk?'Nom juste, catégorie ratée':'Pas tout à fait',`${esc(s.code)} : ${esc(s.nom)}.`,g.i>=n-1?'Résultat':'Suite',()=>{
+      g.i++;g.stage='cat';g.catOk=undefined;if(g.i<n)return vSigns();
+      GAME=null;plein(false);m.innerHTML=`<div class="mj-fin"><h2>${g.ok} sur ${n}</h2><p>Un panneau compte comme reconnu quand tu le trouves deux jours différents.</p><button class="btn y big" id="again">Encore 10 panneaux</button><button class="btn ghost big" id="alb">Retour à l’album</button></div>`;m.scrollTop=0;$('#again').onclick=()=>vSigns();$('#alb').onclick=album;
+    });
+  });
 }
 function showSign(code){
   const s=D.signs.find(x=>x.code===code);
@@ -481,12 +450,11 @@ function showSign(code){
 function vErrors(){
   const l=D.q.filter(q=>(S.cards[q.id]||{}).fail);
   const miss=D.signs.filter(s=>(S.signs[s.code]||{}).miss&&!((S.signs[s.code]||{}).n>=2));
-  let h=`<div class="retour"><button class="rond" id="rev0" aria-label="Retour">${ico('retour')}</button><h2>Erreurs et favoris</h2></div>`;
-  const fv=D.q.filter(q=>(S.fav||{})[q.id]);
-  if(!l.length&&!miss.length)h+='<div class="card"><p>Aucune erreur en attente. Les questions ratées apparaissent ici jusqu\'à ce que tu les réussisses.</p></div>';
-  if(l.length)h+=`<button class="btn y big" id="rev">Réviser ces ${l.length} question${l.length>1?'s':''}</button><div style="height:12px"></div>`+l.map(q=>`<details><summary>${fmt(q.q)}</summary><div class="in">${answerHtml(q)}</div></details>`).join('');
-  if(fv.length)h+=`<h3>Mes favoris (${fv.length})</h3><p class="muted">Les questions pièges que tu as marquées avec ☆.</p><button class="btn ghost big" id="revfav">Réviser mes favoris</button><div style="height:12px"></div>`+fv.map(q=>`<details><summary>${fmt(q.q)}</summary><div class="in">${answerHtml(q)}</div></details>`).join('');
-  else h+=`<p class="muted">Astuce : appuie sur ☆ Marquer sous une réponse pour garder une question piège ici.</p>`;
+  const fv=D.q.filter(q=>(S.fav||{})[q.id]),bloc=q=>`<details><summary>${fmt(enonce(q))}</summary><div class="in">${imagesQ(q)}${answerHtml(q)}</div></details>`;
+  let h=titreRetour('rev0','Erreurs et favoris');
+  if(!l.length&&!miss.length&&!fv.length)h+='<div class="card"><p><b>Rien ici pour le moment.</b></p><p class="muted">Les questions ratées arrivent ici jusqu’à ce que tu les réussisses. Tu peux aussi garder une question en favori, sous son explication.</p></div>';
+  if(l.length)h+=`<button class="btn y big" id="rev">Refaire ${l.length>1?`ces ${l.length} questions`:'cette question'}</button><h3>Questions ratées</h3>`+l.map(bloc).join('');
+  if(fv.length)h+=`<h3>Favoris</h3>`+fv.map(bloc).join('')+`<button class="btn ghost big" id="revfav">Réviser mes favoris</button>`;
   if(miss.length)h+=`<h3>Panneaux ratés</h3><div class="grid">${miss.map(signHtml).join('')}</div>`;
   $('#main').innerHTML=h;$('#rev0').onclick=()=>go('reviser');
   if($('#rev'))$('#rev').onclick=()=>go('session',{mode:'errors'});
@@ -501,6 +469,8 @@ window.appBack=()=>{
   if(tab==='game'&&JEU.back())return true;
   if(tab==='study'&&(sub.tab||sub.th||sub.q)){go('study',!sub.q&&(sub.th||sub.m3||sub.open!=null)?{tab:studyTab}:undefined);return true}
   if(tab==='examen'&&EXAMEN.retour())return true;
+  if(tab==='session'){go(SES&&SES.opts.mode?'reviser':'home');return true}
+  if(tab==='signs'&&sgMode==='game'){sgMode='album';GAME=null;go('signs');return true}
   if(PARENT[tab]){go(PARENT[tab]);return true}
   if(tab!=='home'){go('home');return true}
   return false;

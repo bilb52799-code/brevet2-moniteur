@@ -81,9 +81,14 @@ function page(){
 }
 
 /* ---------- petits messages ---------- */
-function annonce(h){
+/* un seul message à la fois ; il reste plus longtemps s'il est long à lire */
+const FILE=[];let occupe=false;
+function annonce(h){if(!FILE.includes(h)&&FILE.length<5)FILE.push(h);if(!occupe)montrer()}
+function montrer(){
+  const h=FILE.shift();if(!h){occupe=false;return}occupe=true;
   let z=document.getElementById('annonces');if(!z){z=document.createElement('div');z.id='annonces';z.setAttribute('role','status');document.body.append(z)}
-  const d=document.createElement('div');d.innerHTML=h;z.append(d);setTimeout(()=>{d.classList.add('part');setTimeout(()=>d.remove(),300)},3600);
+  const d=document.createElement('div');d.innerHTML=h;z.append(d);
+  setTimeout(()=>{d.classList.add('part');setTimeout(()=>{d.remove();montrer()},300)},Math.max(FILE.length?1800:2800,d.textContent.length*45));
 }
 
 /* ---------- sons fabriqués par l'appareil, sans fichier ---------- */

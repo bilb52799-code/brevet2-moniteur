@@ -15,10 +15,9 @@ const MAJ=(()=>{
     erreur:'Impossible de chercher une mise à jour. Vérifie ta connexion, puis réessaie. L’application marche aussi sans internet.'
   }[e.etat]||'');
   function montrer(){
-    const haut=document.getElementById('maj-haut'),bas=document.getElementById('maj-bas');if(!haut||!bas)return;
-    haut.innerHTML=e&&e.etat==='prete'?`<div class="card maj-prete"><h3>Mise à jour ${h(e.nouveau)} prête</h3><p>${h(e.texte)}</p><button class="btn y big" data-maj="relancer">Mettre à jour maintenant</button><p class="muted">Sinon, elle s’installera à la prochaine ouverture. Ta progression est gardée.</p></div>`:'';
-    bas.innerHTML=e?`<div class="card"><h3 style="margin-top:0">Version ${h(e.nom)}</h3><p class="muted" role="status">${phrase()}</p>${e.etat==='telecharge'?`<div class="bar"><i class="b-ok" style="width:${e.avance}%"></i></div>`:''}${e.etat==='inactif'?'':`<button class="btn ghost" data-maj="verifier" ${occupe()?'disabled':''}>Chercher une mise à jour</button>`}</div>`:'';
-    [haut,bas].forEach(z=>z.onclick=async v=>{const b=v.target.closest('[data-maj]');if(!b)return;b.disabled=true;await cmd(b.dataset.maj);if(b.dataset.maj==='relancer')location.reload();else suivre()});
+    const haut=document.getElementById('maj-haut'),bas=document.getElementById('maj-bas');if(haut)haut.innerHTML=e&&e.etat==='prete'?`<div class="card maj-prete"><h3>Mise à jour ${h(e.nouveau)} prête</h3><p>${h(e.texte)}</p><button class="btn y big" data-maj="relancer">Mettre à jour maintenant</button><p class="muted">Sinon, elle s’installera à la prochaine ouverture. Ta progression est gardée.</p></div>`:'';
+    if(bas)bas.innerHTML=e?`<div class="card"><h3 style="margin-top:0">Version ${h(e.nom)}</h3><p class="muted" role="status">${phrase()}</p>${e.etat==='telecharge'?`<div class="bar"><i class="b-ok" style="width:${e.avance}%"></i></div>`:''}${e.etat==='inactif'?'':`<button class="btn ghost" data-maj="verifier" ${occupe()?'disabled':''}>Chercher une mise à jour</button>`}</div>`:'';
+    [haut,bas].filter(Boolean).forEach(z=>z.onclick=async v=>{const b=v.target.closest('[data-maj]');if(!b)return;b.disabled=true;await cmd(b.dataset.maj);if(b.dataset.maj==='relancer')location.reload();else suivre()});
   }
   const suivre=()=>{clearTimeout(minuteur);montrer();if(occupe())minuteur=setTimeout(async()=>{await cmd('etat');suivre()},700)};
   /* l'application s'affiche bien : le programme peut garder cette version */

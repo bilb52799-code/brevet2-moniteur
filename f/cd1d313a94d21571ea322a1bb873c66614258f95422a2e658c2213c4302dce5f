@@ -1,6 +1,5 @@
 /* Atelier 3D (m3-), mini-jeux (mj-) et récompenses (r-). Couleurs reprises de l'application. */
 [hidden]{display:none!important}
-#app.large{max-width:1180px}
 
 /* ---------- liste des maquettes ---------- */
 .m3-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -73,7 +72,7 @@
 .mj-tete{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .mj-pts{display:flex;gap:5px}
 .mj-pts i{flex:1;height:9px;border-radius:2px;background:var(--line)}
-.mj-pts .ici{background:var(--corail)}.mj-pts .ok{background:var(--oui)}.mj-pts .ko{background:var(--non)}
+.mj-pts .ici{background:var(--eau)}.mj-pts .ok{background:var(--oui)}.mj-pts .ko{background:var(--non)}
 .mj-temps{height:12px;background:var(--line);border-radius:3px;overflow:hidden}
 .mj-temps i{display:block;height:100%;width:100%;background:var(--eau)}
 .mj-temps i.vite{background:var(--non)}
@@ -93,6 +92,8 @@
 .mj-cat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mj-cat button{border:3px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink);font:600 14px var(--f-body);padding:8px 4px;cursor:pointer}
 .mj-cat svg{display:block;width:44px;height:44px;margin:0 auto 4px}
+.mj-cat button:last-child:nth-child(7){grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px}.mj-cat button:last-child:nth-child(7) svg{margin:0;height:34px}
+.plein .jeu>h2,.plein .jeu>.tabs{display:none}
 .mj-scene,.mj-plan{display:block;width:100%;border-radius:var(--r2);background:#4a515c}
 .mj-plan{max-width:min(100%,56vh);margin:0 auto}
 .mj-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -139,7 +140,7 @@
 .r-obj{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .r-obj li{background:var(--card);border-radius:var(--r);padding:14px 8px 12px;display:grid;justify-items:center;align-content:start;gap:9px;text-align:center;font-size:13.5px;font-weight:500;line-height:1.3}
 .r-obj small{display:block;color:var(--muted);font-weight:500}
-.r-obj i{--p:0;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--corail) calc(var(--p)*1%),var(--soft) 0);display:grid;place-items:center;font-style:normal}
+.r-obj i{--p:0;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--eau) calc(var(--p)*1%),var(--soft) 0);display:grid;place-items:center;font-style:normal}
 .r-obj i::before{content:"";grid-area:1/1;width:42px;height:42px;border-radius:50%;background:var(--card)}
 .r-obj i b{grid-area:1/1;font-size:17px;font-variant-numeric:tabular-nums}
 .r-obj .fait i{background:var(--oui)}.r-obj .fait i::before{background:var(--oui)}.r-obj .fait i b{color:var(--card);font-size:20px}
@@ -195,8 +196,8 @@
 .chap small{display:block;font-weight:500;color:var(--muted);margin-top:1px}
 .chap i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
 .chap .fini{background:var(--oui);color:var(--card);font-weight:600;font-size:15px}
-.chap .tour{background:radial-gradient(var(--card) 0 7px,transparent 8px),conic-gradient(var(--corail) calc(var(--p)*1%),var(--line) 0)}
-.etape h3{margin:4px 0 10px;font-size:22px}.etape h3 small{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+.chap .tour{background:radial-gradient(var(--card) 0 7px,transparent 8px),conic-gradient(var(--eau) calc(var(--p)*1%),var(--line) 0)}
+.etape h2{font-size:26px;margin:0 0 16px}.etape h2 small{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
 .etape h4{font-size:17px;margin:20px 0 4px}
 .etape .q{margin-top:4px}
 .pts{list-style:none;margin:8px 0;padding:0;display:grid;gap:11px}
@@ -252,7 +253,7 @@
 }
 
 /* ---------- quiz et garage ---------- */
-.jeu .mini-auto{width:104px;flex:none;overflow:visible}.jeu .hero{gap:16px;padding:18px}
+.jeu .mini-auto{width:104px;flex:none;overflow:visible}.jeu .hero{gap:16px;padding:18px;margin-bottom:12px}
 .jeu .q-carte .pan{display:block;width:auto;max-width:100%;height:132px;object-fit:contain;margin:2px auto 12px}
 .jeu .pans{display:flex;justify-content:center;gap:24px}.jeu .pans .pan{height:96px;margin:2px 0 12px}
 .jeu .vue3{display:block;width:100%;height:170px;object-fit:cover;border-radius:var(--r2);margin-bottom:12px;background:#0f3640}
@@ -272,19 +273,17 @@
 .jeu .go{display:inline-flex;align-items:center;justify-content:center;gap:9px}.jeu .go .ico{flex:none;margin:0}
 
 /* ---------- examen blanc ---------- */
-.ex-mot{background:var(--nuit);color:#fff;border-radius:var(--r);padding:18px 20px}.ex-mot p{margin:0;line-height:1.45;color:#cfe0e2}.ex-mot b{display:block;color:#fff;font-size:19px;margin-bottom:4px}
 .ex-ch{display:flex;flex-wrap:wrap;gap:10px}.ex-ch button{flex:1 1 auto;min-height:50px;padding:10px 18px;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:16px;font:500 16px var(--f-body);cursor:pointer}
 .ex-ch [aria-checked=true]{border-color:var(--corail);font-weight:600}.ex-ch :disabled{color:var(--muted);opacity:.6;cursor:default}
 .ex-hist{display:flex;align-items:flex-end;gap:10px;height:138px}.ex-hist div{flex:1;max-width:54px;text-align:center;font-size:13px}.ex-hist b{font-size:13px;font-weight:600}.ex-hist i{display:block;background:var(--eau);border-radius:6px 6px 2px 2px;margin:4px 0}.ex-hist span{color:var(--muted)}
-.ex-bar{margin-bottom:14px;flex-wrap:nowrap}.ex-n{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}.mj-pts .mi{background:#e0a23a}
+.ex-mini{color:var(--muted);margin:10px 2px}.ex-mini b{color:var(--ink);font-variant-numeric:tabular-nums}.ex-mini.vite b{color:var(--non)}
+.mj-pts .mi{background:#e0a23a}
 .ex-tir{display:grid;gap:14px;justify-items:center;align-content:center;min-height:46vh;text-align:center}
 .ex-carte{width:min(330px,100%);min-height:170px;display:grid;place-items:center;padding:22px;background:var(--card);border-radius:24px;font:600 24px/1.2 var(--f-display);color:var(--muted);text-wrap:balance}.ex-carte.fixe{background:var(--corail);color:#0c2b33}
-.ex-q .q{font-size:22px;line-height:1.28;margin:0 0 10px}
 .ex-chrono{position:relative;width:176px;margin:20px auto}.ex-chrono svg{display:block;width:100%}.ex-chrono div{position:absolute;inset:0;display:grid;align-content:center;justify-items:center}.ex-chrono b{font:600 42px/1 var(--f-display);font-variant-numeric:tabular-nums}.ex-chrono span{font-size:13px;color:var(--muted);margin-top:5px}
 .ex-chrono.vite b{color:var(--non)}
-.ex-pts{display:grid;gap:8px;margin:12px 0}.ex-pts button{display:grid;grid-template-columns:28px 1fr;gap:12px;text-align:left;align-items:start;background:var(--soft);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:12px;font:400 16px/1.42 var(--f-body);cursor:pointer}
+.ex-pts{display:grid;gap:8px;margin:12px 0}.ex-pts button{display:grid;grid-template-columns:28px 1fr;gap:12px;text-align:left;align-items:start;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:12px;font:400 16px/1.42 var(--f-body);cursor:pointer}
 .ex-pts i{width:28px;height:28px;border-radius:9px;border:2px solid var(--muted);display:grid;place-items:center;color:transparent}.ex-pts [aria-checked=true]{background:var(--oui-doux);border-color:var(--oui)}.ex-pts [aria-checked=true] i{background:var(--oui);border-color:var(--oui);color:var(--card)}
-.ex-bas{position:sticky;bottom:-28px;background:var(--bg);padding:8px 0 10px}.ex-bas p{margin:0 0 8px;text-align:center}
 .ex-f{display:flex;align-items:center;gap:14px}.ex-f>div{flex:1;min-width:0}.ex-f .prog{margin:8px 0 0}.ex-f .btn{flex:none}
 .ex-l{display:grid;gap:8px}.ex-l button{display:grid;grid-template-columns:12px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:14px;padding:13px 14px;font:400 15px/1.35 var(--f-body);cursor:pointer}.ex-l i{width:12px;height:12px;border-radius:50%;background:var(--non)}.ex-l .ok{background:var(--oui)}.ex-l .mi{background:#e0a23a}.ex-l b{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:no-preference){.ex-carte.fixe{animation:etoile2 .3s cubic-bezier(.3,1.500,.5,1)}@keyframes etoile2{from{transform:scale(.9)}}.ex-chrono.vite{animation:bat 1s infinite}@keyframes bat{50%{transform:scale(1.030)}}}
