@@ -165,6 +165,7 @@ details .in{padding:0 16px 16px}
 .q-dit{margin:16px 0 10px;font-size:15px;color:var(--muted)}
 .q-moi{border-left:3px solid var(--line);padding:2px 0 2px 14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .q-moi small{display:block;font-size:14px;color:var(--muted)}
+.q-alerte{margin:0 0 10px;padding:11px 14px;border-radius:14px;background:var(--mi-doux);color:var(--mi);font-size:16px;font-weight:600;line-height:1.35}
 .q-mot{margin:14px 0;line-height:1.5}
 .q-plus{background:none;margin:4px 0 0}
 .q-plus>summary{display:inline-block;padding:12px 26px 12px 2px;color:var(--eau)}

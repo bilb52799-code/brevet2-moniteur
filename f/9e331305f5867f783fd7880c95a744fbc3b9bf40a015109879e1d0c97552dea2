@@ -1,0 +1,139 @@
+/* Corrige une réponse écrite, sans internet : cherche les idées attendues (q.k), pas les mots exacts.
+   Motif d'une idée : « a b|c » = (a ET b, proches l'un de l'autre) OU c. « a>b » = a, puis b juste après.
+   « b9:route » = route, entre le code B9 et le code suivant. Dans q.k, un 3e élément est un motif qui contredit l'idée (« ~ » : seulement si l'idée n'est pas trouvée).
+   q.p = paires à ne pas inverser [sujet, ce qui va avec, numéro de l'idée] ; q.ps = sujets écrits en premier ; q.o = ordre attendu. */
+const CORR=(()=>{
+  const SANS=/[\u0300-\u036f]/g;
+  const LETTRES={zero:0,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100,mille:1000,deuxieme:2,deu:2,troi:3,katre:4,cink:5,troisieme:3,quatrieme:4,cinquieme:5,sixieme:6,septieme:7,huitieme:8,dixieme:10};
+  const UNITE=new Set('m metre metres an ans annee mois jour jours heure heures h seconde secondes minute minutes km cm'.split(' '));
+  const NEG=/^(pas|jamais|aucun|aucune|interdit|interdite|interdits|interdiction|ni|sans|non|rien)$/;
+  const POS=/^(peut|peux|peuvent|autorise|autorisee|autorises|obligatoire|oui|toujours|permis|permise|doit|dois|possible|exact|vrai)$/;
+
+  const SMS={ds:'dans',pr:'pour',qd:'quand',kan:'quand',kand:'quand',ac:'avec',avc:'avec',tjr:'toujours',tjrs:'toujours',tjs:'toujours',tj:'toujours',jms:'jamais',jam:'jamais',pdt:'pendant',pdant:'pendant',bcp:'beaucoup',vs:'vous',ns:'nous',ts:'tous',tt:'tout',pcq:'parce',ki:'qui',ke:'que',kil:'qu il',vehic:'vehicule',autor:'autoroute',agglomer:'agglomeration'};
+  const VOC=new Set();
+  /* les mots déjà bien écrits dans les questions ne sont pas pris pour des fautes (« doit » n'est pas « droit ») */
+  const apprendre=l=>l.forEach(q=>[q.q,q.qo,q.ret,...q.a,...(q.opts||[]),...q.k.map(k=>k[0])].forEach(t=>mots(t).forEach(m=>VOC.add(m))));
+  const IGNORE=/^(je )?(ne |n )?(sais|sait|c) pas( du tout)?$|^(aucune|pas d) idee$|^jsp$/;
+
+  function mots(t){
+    t=(t||'').toLowerCase().normalize('NFD').replace(SANS,'').replace(/œ/g,'oe').replace(/₂/g,'2')
+      .replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g,'$1')
+      .replace(/(\d)\s*m\s*(\d\d)\b/g,'$1.$2 m')
+      .replace(/(\d),(\d)/g,'$1.$2')
+      .replace(/(\d)([a-z%])/g,(x,a,b,i,s)=>/[a-z]\d*$/.test(s.slice(Math.max(0,i-3),i+1).replace(/^.*[^a-z0-9]/,''))?x:a+' '+b);
+    const l=(t.replace(/tribunal de (la )?pol[a-z]+/g,'tribunal').match(/[a-z0-9]+(?:\.\d+)?/g)||[]);
+    return l.map((x,i)=>{
+      if(typeof SMS[x]==="string")return SMS[x];
+      if(x in LETTRES)return String(LETTRES[x]);
+      if((x==='un'||x==='une')&&(UNITE.has(l[i+1])||(l[i+1]==='sur'&&/^(deux|2)$/.test(l[i+2]||''))))return '1';
+      return /^\d+\.\d+$/.test(x)?String(parseFloat(x)):x;
+    });
+  }
+  /* distance de frappe (lettre oubliée, ajoutée, changée ou inversée), arrêtée à max */
+  function ecart(a,b,max){
+    if(Math.abs(a.length-b.length)>max)return max+1;
+    let p2=null,p=[...Array(b.length+1).keys()];
+    for(let i=1;i<=a.length;i++){const c=[i];let min=i;
+      for(let j=1;j<=b.length;j++){
+        let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+        if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);
+        c[j]=v;if(v<min)min=v}
+      if(min>max)return max+1;p2=p;p=c}
+    return p[b.length];
+  }
+  /* écriture « au son » d'un mot : « priorité, prioriter, priauriter » donnent la même clé */
+  const CLES=new Map();
+  function cle(w,debut){
+    const id=(debut?'>':'')+w;let s=CLES.get(id);if(s!==undefined)return s;
+    s=w.replace(/ph/g,'f').replace(/s?ch/g,'#').replace(/h/g,'').replace(/gn|ni(?=[aou])/g,'N').replace(/[ea]?aux?/g,'o').replace(/qu|q/g,'k')
+      .replace(/s?c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/gu(?=[eiy])/g,'G').replace(/ge(?=[ao])/g,'j').replace(/g(?=[eiy])/g,'j').replace(/G/g,'g')
+      .replace(/ti(?=on)/g,'si').replace(/ou/g,'U').replace(/oi/g,'W').replace(/y/g,'i');
+    if(!debut)s=s.replace(/(er|ez|et|ee|es|ees|ent|ait|aient|ai)$/,'e');
+    s=s.replace(/(ai|ei|[iu])[nm](?![aeiouUWNnm])/g,'I').replace(/[ae][nm](?![aeiouUWNnm])/g,'A').replace(/o[nm](?![aeiouUWNnm])/g,'O').replace(/ai|ei/g,'e')
+      .replace(/z/g,'s').replace(/(.)\1+/g,'$1');
+    if(!debut)s=s.replace(/[estdpx]+$/,'');
+    if(CLES.size>6000)CLES.clear();CLES.set(id,s);return s;
+  }
+  const variantes=m=>{const l=[cle(m,1)],d=m[m.length-1];if(d==='c')l.push(cle(m.slice(0,-1),1)+'s');if(d==='g')l.push(cle(m.slice(0,-1),1)+'j');if(/[nm]/.test(d))l.push(cle(m.slice(0,-1),1)+d);return l};
+  function auSon(m,mot){
+    if(m.length<4||mot.length<3)return false;
+    const w=cle(mot)||'';
+    return variantes(m).some(k=>{
+      if(k.length>=4&&w.startsWith(k))return true;
+      const c=k.replace(/[estdpx]+$/,'');
+      if((c.length>=3||(c.length===2&&c[0]==='#'))&&w===c)return true;
+      if(k.length<5||w[0]!==k[0])return false;
+      for(let n=k.length-1;n<=k.length+1;n++)if(w.length>=n&&ecart(k,w.slice(0,n),1)<=1)return true;
+      return false});
+  }
+  function pareil(m,mot){
+    if(m[0]==='=')return mot===m.slice(1);
+    if(m.length<4||/\d/.test(m))return mot===m||(m.length===3&&!/\d/.test(m)&&mot.length<=5&&mot.startsWith(m));
+    if(mot.startsWith(m))return true;
+    if(mot.length<3||/\d/.test(mot))return false;
+    if(mot.length>3&&m.startsWith(mot)&&/^(s|e|r|er|es|x|nt|ent|ee|ees)$/.test(m.slice(mot.length)))return true;
+    if(VOC.has(mot))return false;
+    if(auSon(m,mot))return true;
+    const max=m.length>=8?2:m.length>=5?1:0;if(!max||mot.length<4)return false;
+    for(let n=m.length-1;n<=m.length+1;n++)if(mot.length>=n&&mot[0]===m[0]&&ecart(m,mot.slice(0,n),max)<=max)return true;
+    return false;
+  }
+  function sens(l){
+    for(const x of l.slice(0,2)){if(x==='oui')return 'OUI';if(x==='non')return 'NON'}
+    /* le premier mot qui tranche décide : « il peut » = oui, « il ne peut pas » = non */
+    const i=l.findIndex(x=>NEG.test(x)||POS.test(x));
+    if(i<0)return '';
+    return NEG.test(l[i])||l.slice(i+1,i+4).some(x=>/^(pas|jamais|plus|ni|aucun|aucune)$/.test(x))?'NON':'OUI';
+  }
+  const fin=a=>a[a.length-1];
+  let FREIN=[];
+  const CODE=/^[a-f]\d{1,3}[a-z]?$/;
+  /* positions d'un mot, de « a>b » ou de « b9:mot » (jusqu'au code ou au sujet suivant) */
+  function lieux(m,l){
+    let d=m.indexOf(':');
+    if(d>0){const c=m.slice(0,d),x=m.slice(d+1),r=[];l.forEach((y,i)=>{if(!pareil(c,y))return;for(let j=i+1;j<l.length&&!CODE.test(l[j])&&!FREIN.some(s=>pareil(s,l[j]));j++)if(pareil(x,l[j])){r.push(i);break}});return r}
+    const[m1,m2]=m.split('>');return l.reduce((r,x,i)=>(pareil(m1,x)&&(!m2||l.slice(i+1,i+5).some(y=>pareil(m2,y)))&&r.push(i),r),[]);
+  }
+  const partout=(motif,l)=>[...new Set(motif.split('|').flatMap(m=>lieux(m,l)))].sort((a,b)=>a-b);
+  /* renvoie les numéros des idées attribuées au mauvais sujet (« retrait : police » au lieu de « procureur ») */
+  function inversions(q,l){
+    const S=[],sujets=[...new Set(q.p.map(r=>r[0]))];
+    sujets.forEach((m,s)=>partout(m,l).forEach(i=>S.push({i,s})));S.sort((a,b)=>a.i-b.i);
+    if(new Set(S.map(x=>x.s)).size<2)return [];
+    const O=q.p.map(r=>({s:sujets.indexOf(r[0]),n:r[2],l:r[1]?partout(r[1],l).filter(i=>!S.some(x=>x.i===i)):[]})),tous=O.flatMap(o=>o.l);if(!tous.length)return [];
+    const strict=q.ps&&S[0].i<Math.min(...tous)&&fin(S).i<Math.max(...tous);
+    const bon=i=>{const a=fin(S.filter(x=>x.i<i)),b=strict?null:S.find(x=>x.i>i);return O.some(o=>o.l.includes(i)&&((a&&a.s===o.s)||(b&&b.s===o.s)))};
+    return O.filter(o=>o.l.length&&!o.l.some(bon)).map(o=>o.n);
+  }
+  function desordre(o,l){let d=-1;for(const m of o){const p=partout(m,l)[0];if(p===undefined)continue;if(p<d)return true;d=p}return false}
+  function trouve(motif,l){
+    return motif.split('|').some(alt=>{
+      const ms=alt.trim().split(/\s+/);let reste=[];
+      for(const m of ms){if(m==='OUI'||m==='NON'){if(sens(l)!==m)return false}else reste.push(m in LETTRES?String(LETTRES[m]):m)}
+      if(!reste.length)return true;
+      const pos=reste.map(m=>lieux(m,l));
+      if(pos.some(p=>!p.length))return false;
+      if(pos.length===1)return true;
+      return pos[0].some(i=>pos.slice(1).every(p=>p.some(j=>Math.abs(i-j)<=12&&i!==j)));
+    });
+  }
+  /* note : 2 = juste, 1 = presque, 0 = à revoir */
+  const note=(n,total)=>{const s=total?n/total:0;return s>=.7?2:s>=.35?1:0};
+  function corriger(q,texte){
+    let l=IGNORE.test(mots(texte).join(' '))?[]:mots(texte);
+    /* mots collés sans apostrophe : « linterdiction », « sarreter » */
+    l=l.flatMap(x=>{const r=VOC.has(x)||x.length<4?x:x.replace(/^(?:[ldjnscmt]|qu)(?=[aeiouyh])/,'');return r===x?[x]:VOC.has(r)?[r]:x.length<5?[x]:[x,r]});
+    /* « B 9 » écrit en deux morceaux */
+    const codes=new Set(((JSON.stringify(q.k.map(k=>k[1]))+JSON.stringify(q.p||'')).match(/\b[a-f]\d{1,3}[a-z]?\b/g)||[]));
+    if(codes.size)l=l.reduce((r,x)=>{const c=r.length&&fin(r).length===1?fin(r)+x:'';if(codes.has(c))r[r.length-1]=c;else r.push(x);return r},[]);
+    FREIN=q.ps?[...new Set(q.p.map(r=>r[0]))]:[];
+    const s0=q.ps?partout(FREIN.join('|'),l)[0]:0,dabord=!q.ps||(s0!==undefined&&s0<l.findIndex(x=>/^\d/.test(x)));
+    let contre=false;const pts=q.k.map(([lib,m,non])=>{const vu=trouve(m,l),x=(non||'').split('|').filter(a=>a&&(a[0]!=='~'||!vu)).map(a=>a.replace('~','')).join('|'),f=!!x&&dabord&&trouve(x,l);contre=contre||f;return {lib,ok:!f&&vu}});
+    const inv=q.p?inversions(q,l):[];inv.forEach(n=>{if(pts[n])pts[n].ok=false});
+    /* une réponse inversée, contredite ou dans le désordre n'est jamais « juste » */
+    const n=pts.filter(p=>p.ok).length,alerte=inv.length?'inverse':contre?'contre':q.o&&desordre(q.o,l)?'ordre':'';
+    return {pts,n,alerte,note:l.length?Math.min(note(n,pts.length),alerte?1:2):0,vide:!l.length};
+  }
+  return {mots,trouve,corriger,note,sens,apprendre};
+})();
+if(typeof module!=='undefined')module.exports=CORR;

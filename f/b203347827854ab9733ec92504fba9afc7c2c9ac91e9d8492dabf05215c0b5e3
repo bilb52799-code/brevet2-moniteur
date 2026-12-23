@@ -224,20 +224,23 @@ function vSession(){
   const z=$('#rep'),maj=()=>{s.txt=z.value;$('#cor').disabled=!z.value.trim();z.style.height='auto';z.style.height=Math.min(z.scrollHeight+4,320)+'px'};
   maj();z.oninput=maj;z.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&z.value.trim())$('#cor').click()};
   const corriger=txt=>{
-    const c=CORR.corriger(q,txt),ok=c.pts.map(p=>p.ok),n=ok.length;if(txt)S.ecrits=(S.ecrits||0)+1;
+    const c=CORR.corriger(q,txt),ok=c.pts.map(p=>p.ok),n=ok.length;let alerte=c.alerte;if(txt)S.ecrits=(S.ecrits||0)+1;
     page(`<h2 class="q moyen">${fmt(enonce(q))}</h2>${txt?`<div class="q-moi"><small>Ta réponse</small>${esc(txt)}</div>`:''}
-    <p class="q-dit">${txt?'Voici les points attendus. Ceux de ta réponse sont cochés. Si l’application s’est trompée, touche le point.':'Touche les points que tu connaissais.'}</p>${listePoints(q,ok)}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,' ');
-    const verdict=()=>{const k=ok.filter(Boolean).length,v=CORR.note(k,n),t=S.cards[q.id]||{},j=LADDER[Math.min(((t.ok||[]).includes(today())?t.ok.length:(t.ok||[]).length+1)-1,LADDER.length-1)];
+    <p class="q-dit">${txt?'Voici les points attendus. Ceux de ta réponse sont cochés. Si l’application s’est trompée, touche le point.':'Touche les points que tu connaissais.'}</p>${alerteQ(alerte)}${listePoints(q,ok)}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,' ');
+    const verdict=()=>{const k=ok.filter(Boolean).length,v=Math.min(CORR.note(k,n),alerte?1:2),t=S.cards[q.id]||{},j=LADDER[Math.min(((t.ok||[]).includes(today())?t.ok.length:(t.ok||[]).length+1)-1,LADDER.length-1)];
       conclure(v,VERDICT[v][1],`${k} point${k>1?'s':''} sur ${n}. ${v===2?`Elle revient ${j>1?`dans ${j} jours`:'demain'}.`:v===1?'Elle revient demain.':!st.replay&&!s.opts.mode?'Elle revient en fin de séance.':'Elle reste dans tes erreurs.'}`);
       $('#nx').onclick=()=>{
         tick();const c=card(q.id);if(!c.start)c.start=today();answerOpen(q.id,v>0,v===1);if(v===2)RECO.evt('juste',{muet:1});
         if(v===2)s.res.ok++;else if(v===1)s.res.mi++;else{s.res.ko++;if(!st.replay&&!s.opts.mode)s.failed.push(q.id);s.weak=s.weak||{};s.weak[q.t]=(s.weak[q.t]||0)+1}
         suite();
       };return v};
-    const v=verdict();brancherPoints(m,ok,verdict);wireAnswer(q,m);m.scrollTop=0;if(txt)RECO.son(v===2?'ok':v===1?'tic':'ko');$('#nx').focus({preventScroll:true});
+    const v=verdict();brancherPoints(m,ok,()=>{alerte='';const a=$('#alerte');if(a)a.remove();verdict()});wireAnswer(q,m);m.scrollTop=0;if(txt)RECO.son(v===2?'ok':v===1?'tic':'ko');$('#nx').focus({preventScroll:true});
   };
   $('#cor').onclick=()=>corriger(z.value.trim());$('#voir').onclick=()=>corriger('');
 }
+/* réponse inversée, dans le désordre ou contredite : le dire avant la liste des points */
+const ALERTE={inverse:'Attention, tu as sans doute inversé deux choses.',ordre:'Les éléments sont là, mais pas dans le bon ordre.',contre:'Attention, une partie de ta réponse dit le contraire.'};
+const alerteQ=a=>a?`<p class="q-alerte" id="alerte" role="alert">${ALERTE[a]}</p>`:'';
 /* fait apparaître un bloc au-dessus du bouton collé en bas, sans cacher le haut de la question plus que nécessaire */
 function montrerBas(e){const m=$('#main'),b=$('#bas'),r=e.getBoundingClientRect(),h=(b&&!b.hidden?b.getBoundingClientRect().top:m.getBoundingClientRect().bottom)-12;if(r.bottom>h)m.scrollBy({top:r.bottom-h,behavior:RECO.calme()?'auto':'smooth'})}
 /* le clavier du téléphone s'ouvre : la réponse reste visible au-dessus du bouton */
@@ -482,7 +485,7 @@ async function boot(){
   loadLocal();
   try{
     const [q,t,m,c,s,sc,tm,plus]=await Promise.all([j('data/questions.json'),j('data/themes.json'),j('data/cours_meca.json'),j('data/cours_code.json'),j('panneaux/panneaux.json'),j('schemas/schemas.json'),j('data/temoins.json'),j('data/cours_plus.json')]);
-    D={q,themes:t,meca:m,code:c,signs:s,schemas:sc,temoins:tm,plus};
+    CORR.apprendre(q);D={q,themes:t,meca:m,code:c,signs:s,schemas:sc,temoins:tm,plus};
     q.forEach(x=>Qid[x.id]=x);
     render();
     initCloud();
