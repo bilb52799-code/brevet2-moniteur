@@ -79,17 +79,17 @@ function relance(m){
 /* Redire la réponse entière juste après avoir vu les points : la note reste celle du premier essai. */
 function redire(m){
   const q=Qid[X.l[X.i]],n=q.k.length;
-  page(`<p class="q-sur">Deuxième essai</p><h2 class="q">${fmt(enonce(q))}</h2><p class="muted">${n>1?`Il y a ${n} points à dire. Donne-les tous, sans regarder.`:'Il y a un seul point à dire, sans regarder.'}</p>${imagesQ(q)}${rond('Parle à voix haute')}`,`<button class="btn y big" id="ex-f">J’ai fini ma réponse</button>`);
+  page(`<p class="q-sur">Deuxième essai</p><h2 class="q">${fmt(enonce(q))}</h2><p class="muted">${q.d?`Donne au moins ${CORR.demande(q)} réponses, sans regarder.`:n>1?`Il y a ${n} points à dire. Donne-les tous, sans regarder.`:'Il y a un seul point à dire, sans regarder.'}</p>${imagesQ(q)}${rond('Parle à voix haute')}`,`<button class="btn y big" id="ex-f">J’ai fini ma réponse</button>`);
   compter(m,X.m*60,()=>{X.refait=true;X.tard=false;X.etat='correction'});
 }
 function correction(m){
   const q=Qid[X.l[X.i]],n=q.k.length,der=X.i+1>=X.l.length;if(!X.coche){const c=X.e?CORR.corriger(q,X.txt):null;X.coche=c?c.pts.map(p=>p.ok):q.k.map(()=>false);X.alerte=c?c.alerte:''}
-  page(`<p class="q-sur">${X.tard?'<span class="tag warn">Temps écoulé</span> ':''}${esc(court(q.t))}</p><h2 class="q moyen">${fmt(enonce(q))}</h2>${X.e&&X.txt.trim()?`<div class="q-moi"><small>Ta réponse</small>${esc(X.txt.trim())}</div>`:''}<p class="q-dit">${X.refait?'Vérifie que tu as tout dit cette fois. Ta note reste celle du premier essai.':X.e&&X.txt.trim()?'Voici les points attendus. Ceux de ta réponse sont cochés. Si l’application s’est trompée, touche le point.':'Touche les points que tu as donnés, même avec d’autres mots.'}</p>${alerteQ(X.alerte)}${listePoints(q,X.coche)}${X.e?'':'<button class="btn ghost" id="ex-redire">Redire la réponse en entier</button>'}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,`<p class="q-ver" role="status" id="ex-s"></p><button class="btn y big" id="ex-n">${der?'Mon bilan':'Suite'}</button>`);
-  const maj=()=>{const k=X.coche.filter(Boolean).length,v=Math.min(CORR.note(k,n),X.alerte?1:2);$('#bas').className='q-bas '+VERDICT[v][0];$('#ex-s').innerHTML=`<b>${VERDICT[v][1]}</b><span>${k} point${k>1?'s':''} sur ${n}</span>`;const d=$('#ex-redire');if(d)d.hidden=k===n};maj();
+  page(`<p class="q-sur">${X.tard?'<span class="tag warn">Temps écoulé</span> ':''}${esc(court(q.t))}</p><h2 class="q moyen">${fmt(enonce(q))}</h2>${X.e&&X.txt.trim()?`<div class="q-moi"><small>Ta réponse</small>${esc(X.txt.trim())}</div>`:''}<p class="q-dit">${X.refait?'Vérifie que tu as tout dit cette fois. Ta note reste celle du premier essai.':X.e&&X.txt.trim()?`${q.d?`Voici les réponses possibles. Il en fallait ${CORR.demande(q)}. Les tiennes sont cochées.`:'Voici les points attendus. Ceux de ta réponse sont cochés.'} Si l’application s’est trompée, touche le point.`:'Touche les points que tu as donnés, même avec d’autres mots.'}</p>${alerteQ(X.alerte)}${listePoints(q,X.coche)}${X.e?'':'<button class="btn ghost" id="ex-redire">Redire la réponse en entier</button>'}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,`<p class="q-ver" role="status" id="ex-s"></p><button class="btn y big" id="ex-n">${der?'Mon bilan':'Suite'}</button>`);
+  const maj=()=>{const k=X.coche.filter(Boolean).length,v=Math.min(CORR.note(k,CORR.demande(q)),X.alerte?1:2);$('#bas').className='q-bas '+VERDICT[v][0];$('#ex-s').innerHTML=`<b>${VERDICT[v][1]}</b><span>${CORR.bilanPoints(q,k)}</span>`;const d=$('#ex-redire');if(d)d.hidden=k===n};maj();
   const d=$('#ex-redire');if(d)d.onclick=()=>{X.etat='redire';X.reste=X.m*60;vue();m.scrollTop=0};
   brancherPoints(m,X.coche,()=>{X.alerte='';const a=$('#alerte');if(a)a.remove();maj()});wireAnswer(q,m);
   $('#ex-n').onclick=()=>{
-    const s=Math.min(X.coche.filter(Boolean).length/n,X.alerte?.5:1),c=card(q.id);if(!c.start)c.start=today();answerOpen(q.id,s>=.35,s<.7);if(s>=.7)RECO.evt('juste');
+    const s=Math.min(X.coche.filter(Boolean).length/CORR.demande(q),X.alerte?.5:1),c=card(q.id);if(!c.start)c.start=today();answerOpen(q.id,s>=.35,s<.7);if(s>=.7)RECO.evt('juste');
     X.res[X.i]={id:q.id,t:q.t,s};X.coche=null;X.txt='';X.refait=false;X.i++;X.etat=der?'bilan':'tirage';if(der)X.i--;vue();m.scrollTop=0;
   };
 }

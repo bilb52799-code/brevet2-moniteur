@@ -119,6 +119,9 @@ const CORR=(()=>{
   }
   /* note : 2 = juste, 1 = presque, 0 = à revoir */
   const note=(n,total)=>{const s=total?n/total:0;return s>=.7?2:s>=.35?1:0};
+  /* « cites-en au moins quatre » : quatre bonnes réponses suffisent (q.d), même si la liste en compte plus */
+  const demande=q=>Math.min(q.d||q.k.length,q.k.length);
+  const bilanPoints=(q,k)=>q.d?`${k} bonne${k>1?'s':''} réponse${k>1?'s':''}, il en fallait ${demande(q)}`:`${k} point${k>1?'s':''} sur ${q.k.length}`;
   function corriger(q,texte){
     let l=IGNORE.test(mots(texte).join(' '))?[]:mots(texte);
     /* mots collés sans apostrophe : « linterdiction », « sarreter » */
@@ -132,8 +135,8 @@ const CORR=(()=>{
     const inv=q.p?inversions(q,l):[];inv.forEach(n=>{if(pts[n])pts[n].ok=false});
     /* une réponse inversée, contredite ou dans le désordre n'est jamais « juste » */
     const n=pts.filter(p=>p.ok).length,alerte=inv.length?'inverse':contre?'contre':q.o&&desordre(q.o,l)?'ordre':'';
-    return {pts,n,alerte,note:l.length?Math.min(note(n,pts.length),alerte?1:2):0,vide:!l.length};
+    return {pts,n,alerte,note:l.length?Math.min(note(n,demande(q)),alerte?1:2):0,vide:!l.length};
   }
-  return {mots,trouve,corriger,note,sens,apprendre};
+  return {mots,trouve,corriger,note,demande,bilanPoints,sens,apprendre};
 })();
 if(typeof module!=='undefined')module.exports=CORR;
