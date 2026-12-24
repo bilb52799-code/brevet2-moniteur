@@ -1,41 +1,5 @@
 [
  {
-  "code": "A11",
-  "categorie": "Danger",
-  "nom": "Débouché sur un quai ou une berge",
-  "fichier": "A11.png"
- },
- {
-  "code": "A13",
-  "categorie": "Danger",
-  "nom": "Revêtement en mauvais état",
-  "fichier": "A13.png"
- },
- {
-  "code": "A14",
-  "categorie": "Danger",
-  "nom": "Dispositif surélevé",
-  "fichier": "A14.png"
- },
- {
-  "code": "A15",
-  "categorie": "Danger",
-  "nom": "Chaussée glissante",
-  "fichier": "A15.png"
- },
- {
-  "code": "A17",
-  "categorie": "Danger",
-  "nom": "Projection de gravillons",
-  "fichier": "A17.png"
- },
- {
-  "code": "A19",
-  "categorie": "Danger",
-  "nom": "Chutes de pierres ou présence de pierres",
-  "fichier": "A19.png"
- },
- {
   "code": "A1a",
   "categorie": "Danger",
   "nom": "Virage dangereux à gauche",
@@ -60,6 +24,78 @@
   "fichier": "A1d.png"
  },
  {
+  "code": "A3",
+  "categorie": "Danger",
+  "nom": "Descente dangereuse",
+  "fichier": "A3.png"
+ },
+ {
+  "code": "A5",
+  "categorie": "Danger",
+  "nom": "Montée à forte inclinaison",
+  "fichier": "A5.png"
+ },
+ {
+  "code": "A7a",
+  "categorie": "Danger",
+  "nom": "Rétrécissement de la chaussée des deux côtés",
+  "fichier": "A7a.png"
+ },
+ {
+  "code": "A7b",
+  "categorie": "Danger",
+  "nom": "Rétrécissement de la chaussée à gauche",
+  "fichier": "A7b.png"
+ },
+ {
+  "code": "A7c",
+  "categorie": "Danger",
+  "nom": "Rétrécissement de la chaussée à droite",
+  "fichier": "A7c.png"
+ },
+ {
+  "code": "A9",
+  "categorie": "Danger",
+  "nom": "Pont mobile",
+  "fichier": "A9.png"
+ },
+ {
+  "code": "A11",
+  "categorie": "Danger",
+  "nom": "Débouché sur un quai ou une berge",
+  "fichier": "A11.png"
+ },
+ {
+  "code": "A13",
+  "categorie": "Danger",
+  "nom": "Cassis ou dos d’âne",
+  "fichier": "A13.png"
+ },
+ {
+  "code": "A14",
+  "categorie": "Danger",
+  "nom": "Dispositif surélevé",
+  "fichier": "A14.png"
+ },
+ {
+  "code": "A15",
+  "categorie": "Danger",
+  "nom": "Chaussée glissante",
+  "fichier": "A15.png"
+ },
+ {
+  "code": "A17",
+  "categorie": "Danger",
+  "nom": "Projection de gravillons",
+  "fichier": "A17.png"
+ },
+ {
+  "code": "A19",
+  "categorie": "Danger",
+  "nom": "Chutes de pierres",
+  "fichier": "A19.png"
+ },
+ {
   "code": "A21",
   "categorie": "Danger",
   "nom": "Passage pour piétons",
@@ -80,7 +116,7 @@
  {
   "code": "A27",
   "categorie": "Danger",
-  "nom": "Traversée d’animaux",
+  "nom": "Traversée de gros gibier (cerfs, chevreuils)",
   "fichier": "A27.png"
  },
  {
@@ -88,12 +124,6 @@
   "categorie": "Danger",
   "nom": "Traversée de bétail",
   "fichier": "A29.png"
- },
- {
-  "code": "A3",
-  "categorie": "Danger",
-  "nom": "Descente dangereuse",
-  "fichier": "A3.png"
  },
  {
   "code": "A31",
@@ -156,12 +186,6 @@
   "fichier": "A49.png"
  },
  {
-  "code": "A5",
-  "categorie": "Danger",
-  "nom": "Montée dangereuse",
-  "fichier": "A5.png"
- },
- {
   "code": "A50",
   "categorie": "Danger",
   "nom": "File de véhicules",
@@ -174,34 +198,40 @@
   "fichier": "A51.png"
  },
  {
-  "code": "A7a",
-  "categorie": "Danger",
-  "nom": "Rétrécissement de la chaussée des deux côtés",
-  "fichier": "A7a.png"
- },
- {
-  "code": "A7b",
-  "categorie": "Danger",
-  "nom": "Rétrécissement de la chaussée à gauche",
-  "fichier": "A7b.png"
- },
- {
-  "code": "A7c",
-  "categorie": "Danger",
-  "nom": "Rétrécissement de la chaussée à droite",
-  "fichier": "A7c.png"
- },
- {
-  "code": "A9",
-  "categorie": "Danger",
-  "nom": "Pont mobile",
-  "fichier": "A9.png"
- },
- {
   "code": "C1",
   "categorie": "Interdiction",
   "nom": "Sens interdit à tout conducteur",
   "fichier": "C1.png"
+ },
+ {
+  "code": "C3",
+  "categorie": "Interdiction",
+  "nom": "Accès interdit, dans les deux sens, à tout conducteur",
+  "fichier": "C3.png"
+ },
+ {
+  "code": "C5",
+  "categorie": "Interdiction",
+  "nom": "Accès interdit aux véhicules à moteur à plus de deux roues et aux motos avec side-car",
+  "fichier": "C5.png"
+ },
+ {
+  "code": "C6",
+  "categorie": "Interdiction",
+  "nom": "Accès interdit aux véhicules à moteur à quatre roues conçus pour un terrain non aménagé",
+  "fichier": "C6.png"
+ },
+ {
+  "code": "C7",
+  "categorie": "Interdiction",
+  "nom": "Accès interdit aux motocyclettes",
+  "fichier": "C7.png"
+ },
+ {
+  "code": "C9",
+  "categorie": "Interdiction",
+  "nom": "Accès interdit aux cyclomoteurs",
+  "fichier": "C9.png"
  },
  {
   "code": "C11",
@@ -288,16 +318,16 @@
   "fichier": "C29.png"
  },
  {
-  "code": "C3",
-  "categorie": "Interdiction",
-  "nom": "Accès interdit, dans les deux sens, à tout conducteur",
-  "fichier": "C3.png"
- },
- {
   "code": "C31a",
   "categorie": "Interdiction",
   "nom": "Interdiction de tourner à gauche au prochain carrefour",
   "fichier": "C31a.png"
+ },
+ {
+  "code": "C31b",
+  "categorie": "Interdiction",
+  "nom": "Interdiction de tourner à droite au prochain carrefour",
+  "fichier": "C31b.png"
  },
  {
   "code": "C33",
@@ -350,44 +380,14 @@
  {
   "code": "C47",
   "categorie": "Interdiction",
-  "nom": "Interdiction de passer sans payer",
+  "nom": "Poste de péage : interdiction de passer sans s’arrêter",
   "fichier": "C47.png"
- },
- {
-  "code": "C5",
-  "categorie": "Interdiction",
-  "nom": "Accès interdit aux véhicules à moteur à plus de deux roues et aux motos avec side-car",
-  "fichier": "C5.png"
- },
- {
-  "code": "C6",
-  "categorie": "Interdiction",
-  "nom": "Accès interdit aux véhicules à moteur à quatre roues conçus pour un terrain non aménagé",
-  "fichier": "C6.png"
- },
- {
-  "code": "C7",
-  "categorie": "Interdiction",
-  "nom": "Accès interdit aux motocyclettes",
-  "fichier": "C7.png"
- },
- {
-  "code": "C9",
-  "categorie": "Interdiction",
-  "nom": "Accès interdit aux cyclomoteurs",
-  "fichier": "C9.png"
  },
  {
   "code": "D1",
   "categorie": "Obligation",
   "nom": "Obligation de suivre la direction indiquée par la flèche",
   "fichier": "D1.png"
- },
- {
-  "code": "D10",
-  "categorie": "Obligation",
-  "nom": "Partie de la voie partagée par les piétons et les cyclistes",
-  "fichier": "D10.png"
  },
  {
   "code": "D3",
@@ -410,7 +410,7 @@
  {
   "code": "D7",
   "categorie": "Obligation",
-  "nom": "Piste cyclable",
+  "nom": "Piste cyclable obligatoire",
   "fichier": "D7.png"
  },
  {
@@ -418,6 +418,24 @@
   "categorie": "Obligation",
   "nom": "Partie de la voie réservée aux piétons, aux vélos et aux cyclomoteurs de classe A, chacun de son côté",
   "fichier": "D9.png"
+ },
+ {
+  "code": "D10",
+  "categorie": "Obligation",
+  "nom": "Partie de la voie réservée aux piétons et aux cyclistes, sur le même espace",
+  "fichier": "D10.png"
+ },
+ {
+  "code": "D11",
+  "categorie": "Obligation",
+  "nom": "Chemin obligatoire pour les piétons",
+  "fichier": "D11.png"
+ },
+ {
+  "code": "D13",
+  "categorie": "Obligation",
+  "nom": "Chemin obligatoire pour les cavaliers",
+  "fichier": "D13.png"
  },
  {
   "code": "E1",
@@ -498,76 +516,58 @@
   "fichier": "E9i.png"
  },
  {
-  "code": "F101a",
+  "code": "F1a",
   "categorie": "Indication",
-  "nom": "Fin d’un chemin réservé aux piétons, cyclistes, cavaliers et speed pedelecs",
-  "fichier": "F101a.png"
+  "nom": "Début d’agglomération",
+  "fichier": "F1a.png"
  },
  {
-  "code": "F101b",
+  "code": "F3a",
   "categorie": "Indication",
-  "nom": "Fin d’un chemin réservé où chaque catégorie a sa partie",
-  "fichier": "F101b.png"
+  "nom": "Fin d’agglomération",
+  "fichier": "F3a.png"
  },
  {
-  "code": "F101c",
+  "code": "F4a",
   "categorie": "Indication",
-  "nom": "Fin d’un chemin réservé aux véhicules agricoles, piétons, cyclistes et cavaliers",
-  "fichier": "F101c.png"
+  "nom": "Début d’une zone 30",
+  "fichier": "F4a.png"
  },
  {
-  "code": "F103",
+  "code": "F4b",
   "categorie": "Indication",
-  "nom": "Début d’une zone piétonne",
-  "fichier": "F103.png"
+  "nom": "Fin d’une zone 30",
+  "fichier": "F4b.png"
  },
  {
-  "code": "F105",
+  "code": "F5",
   "categorie": "Indication",
-  "nom": "Fin d’une zone piétonne",
-  "fichier": "F105.png"
+  "nom": "Début ou accès d’une autoroute",
+  "fichier": "F5.png"
+ },
+ {
+  "code": "F7",
+  "categorie": "Indication",
+  "nom": "Fin d’autoroute",
+  "fichier": "F7.png"
+ },
+ {
+  "code": "F8",
+  "categorie": "Indication",
+  "nom": "Tunnel de plus de 500 m",
+  "fichier": "F8.png"
+ },
+ {
+  "code": "F9",
+  "categorie": "Indication",
+  "nom": "Route pour automobiles",
+  "fichier": "F9.png"
  },
  {
   "code": "F11",
   "categorie": "Indication",
   "nom": "Fin de route pour automobiles",
   "fichier": "F11.png"
- },
- {
-  "code": "F111",
-  "categorie": "Indication",
-  "nom": "Début d’une zone cyclable",
-  "fichier": "F111.png"
- },
- {
-  "code": "F113",
-  "categorie": "Indication",
-  "nom": "Fin d’une zone cyclable",
-  "fichier": "F113.png"
- },
- {
-  "code": "F117",
-  "categorie": "Indication",
-  "nom": "Début d’une zone de basses émissions",
-  "fichier": "F117.png"
- },
- {
-  "code": "F118",
-  "categorie": "Indication",
-  "nom": "Fin d’une zone de basses émissions",
-  "fichier": "F118.png"
- },
- {
-  "code": "F119",
-  "categorie": "Indication",
-  "nom": "Début d’une zone aéroportuaire",
-  "fichier": "F119.png"
- },
- {
-  "code": "F120",
-  "categorie": "Indication",
-  "nom": "Fin d’une zone aéroportuaire",
-  "fichier": "F120.png"
  },
  {
   "code": "F12a",
@@ -616,12 +616,6 @@
   "categorie": "Indication",
   "nom": "Voie publique à sens unique",
   "fichier": "F19.png"
- },
- {
-  "code": "F1a",
-  "categorie": "Indication",
-  "nom": "Début d’agglomération",
-  "fichier": "F1a.png"
  },
  {
   "code": "F21",
@@ -692,7 +686,7 @@
  {
   "code": "F33c",
   "categorie": "Indication",
-  "nom": "Signal de direction à distance : centre sportif, stade, etc.",
+  "nom": "Signal de direction à distance : lieu touristique, sportif ou de loisirs",
   "fichier": "F33c.png"
  },
  {
@@ -704,13 +698,13 @@
  {
   "code": "F35",
   "categorie": "Indication",
-  "nom": "Signal de direction vers un centre sportif, un stade, etc.",
+  "nom": "Signal de direction proche : lieu touristique, sportif ou de loisirs",
   "fichier": "F35.png"
  },
  {
   "code": "F37",
   "categorie": "Indication",
-  "nom": "Signal de direction vers un hôtel, un restaurant ou une cafétéria",
+  "nom": "Signal de direction vers un hôtel, un restaurant ou un camping",
   "fichier": "F37.png"
  },
  {
@@ -718,12 +712,6 @@
   "categorie": "Indication",
   "nom": "Signal de préavis annonçant une déviation",
   "fichier": "F39.png"
- },
- {
-  "code": "F3a",
-  "categorie": "Indication",
-  "nom": "Fin d’agglomération",
-  "fichier": "F3a.png"
  },
  {
   "code": "F41",
@@ -762,24 +750,6 @@
   "fichier": "F49.png"
  },
  {
-  "code": "F4a",
-  "categorie": "Indication",
-  "nom": "Début d’une zone 30",
-  "fichier": "F4a.png"
- },
- {
-  "code": "F4b",
-  "categorie": "Indication",
-  "nom": "Fin d’une zone 30",
-  "fichier": "F4b.png"
- },
- {
-  "code": "F5",
-  "categorie": "Indication",
-  "nom": "Début ou accès d’une autoroute",
-  "fichier": "F5.png"
- },
- {
   "code": "F50",
   "categorie": "Indication",
   "nom": "Passage pour cyclistes et cyclomoteurs à deux roues",
@@ -812,7 +782,7 @@
  {
   "code": "F53",
   "categorie": "Indication",
-  "nom": "Hôpital",
+  "nom": "Établissement sanitaire (hôpital)",
   "fichier": "F53.png"
  },
  {
@@ -858,6 +828,12 @@
   "fichier": "F62.png"
  },
  {
+  "code": "F63",
+  "categorie": "Indication",
+  "nom": "Station-service",
+  "fichier": "F63.png"
+ },
+ {
   "code": "F65",
   "categorie": "Indication",
   "nom": "Hôtel ou motel",
@@ -872,14 +848,8 @@
  {
   "code": "F69",
   "categorie": "Indication",
-  "nom": "Cafétéria",
+  "nom": "Débit de boissons (café)",
   "fichier": "F69.png"
- },
- {
-  "code": "F7",
-  "categorie": "Indication",
-  "nom": "Fin d’autoroute",
-  "fichier": "F7.png"
  },
  {
   "code": "F71",
@@ -902,7 +872,7 @@
  {
   "code": "F77",
   "categorie": "Indication",
-  "nom": "Point d’information touristique",
+  "nom": "Syndicat d’initiative, information touristique",
   "fichier": "F77.png"
  },
  {
@@ -910,12 +880,6 @@
   "categorie": "Indication",
   "nom": "Annonce de la réduction du nombre de bandes de circulation",
   "fichier": "F79.png"
- },
- {
-  "code": "F8",
-  "categorie": "Indication",
-  "nom": "Tunnel",
-  "fichier": "F8.png"
  },
  {
   "code": "F81",
@@ -948,12 +912,6 @@
   "fichier": "F89.png"
  },
  {
-  "code": "F9",
-  "categorie": "Indication",
-  "nom": "Route pour automobiles",
-  "fichier": "F9.png"
- },
- {
   "code": "F91",
   "categorie": "Indication",
   "nom": "Danger ou règle valable sur certaines bandes",
@@ -980,7 +938,7 @@
  {
   "code": "F98",
   "categorie": "Indication",
-  "nom": "Refuge",
+  "nom": "Garage : place pour s’arrêter en cas d’urgence",
   "fichier": "F98.png"
  },
  {
@@ -1002,10 +960,100 @@
   "fichier": "F99c.png"
  },
  {
+  "code": "F101a",
+  "categorie": "Indication",
+  "nom": "Fin d’un chemin réservé aux piétons, cyclistes, cavaliers et speed pedelecs",
+  "fichier": "F101a.png"
+ },
+ {
+  "code": "F101b",
+  "categorie": "Indication",
+  "nom": "Fin d’un chemin réservé où chaque catégorie a sa partie",
+  "fichier": "F101b.png"
+ },
+ {
+  "code": "F101c",
+  "categorie": "Indication",
+  "nom": "Fin d’un chemin réservé aux véhicules agricoles, piétons, cyclistes et cavaliers",
+  "fichier": "F101c.png"
+ },
+ {
+  "code": "F103",
+  "categorie": "Indication",
+  "nom": "Début d’une zone piétonne",
+  "fichier": "F103.png"
+ },
+ {
+  "code": "F105",
+  "categorie": "Indication",
+  "nom": "Fin d’une zone piétonne",
+  "fichier": "F105.png"
+ },
+ {
+  "code": "F111",
+  "categorie": "Indication",
+  "nom": "Début d’une zone cyclable",
+  "fichier": "F111.png"
+ },
+ {
+  "code": "F113",
+  "categorie": "Indication",
+  "nom": "Fin d’une zone cyclable",
+  "fichier": "F113.png"
+ },
+ {
+  "code": "F117",
+  "categorie": "Indication",
+  "nom": "Début d’une zone de basses émissions",
+  "fichier": "F117.png"
+ },
+ {
+  "code": "F118",
+  "categorie": "Indication",
+  "nom": "Fin d’une zone de basses émissions",
+  "fichier": "F118.png"
+ },
+ {
+  "code": "F119",
+  "categorie": "Indication",
+  "nom": "Début d’une zone aéroportuaire",
+  "fichier": "F119.png"
+ },
+ {
+  "code": "F120",
+  "categorie": "Indication",
+  "nom": "Fin d’une zone aéroportuaire",
+  "fichier": "F120.png"
+ },
+ {
   "code": "B1",
   "categorie": "Priorité",
   "nom": "Céder le passage",
   "fichier": "B1.png"
+ },
+ {
+  "code": "B3",
+  "categorie": "Priorité",
+  "nom": "Annonce du signal B1 (céder le passage)",
+  "fichier": "B3.png"
+ },
+ {
+  "code": "B5",
+  "categorie": "Priorité",
+  "nom": "Marquer l’arrêt et céder le passage",
+  "fichier": "B5.png"
+ },
+ {
+  "code": "B7",
+  "categorie": "Priorité",
+  "nom": "Annonce du signal B5 (stop)",
+  "fichier": "B7.png"
+ },
+ {
+  "code": "B9",
+  "categorie": "Priorité",
+  "nom": "Route prioritaire",
+  "fichier": "B9.png"
  },
  {
   "code": "B11",
@@ -1046,7 +1094,7 @@
  {
   "code": "B22",
   "categorie": "Priorité",
-  "nom": "Les cyclistes peuvent passer au feu rouge ou orange dans le sens des flèches",
+  "nom": "Les cyclistes et speed pedelecs peuvent tourner à droite au feu rouge ou orange",
   "fichier": "B22.png"
  },
  {
@@ -1056,34 +1104,58 @@
   "fichier": "B23.png"
  },
  {
-  "code": "B3",
-  "categorie": "Priorité",
-  "nom": "Annonce du signal B1 (céder le passage)",
-  "fichier": "B3.png"
- },
- {
-  "code": "B5",
-  "categorie": "Priorité",
-  "nom": "Marquer l’arrêt et céder le passage",
-  "fichier": "B5.png"
- },
- {
-  "code": "B7",
-  "categorie": "Priorité",
-  "nom": "Annonce du signal B5 (stop)",
-  "fichier": "B7.png"
- },
- {
-  "code": "B9",
-  "categorie": "Priorité",
-  "nom": "Route prioritaire",
-  "fichier": "B9.png"
- },
- {
   "code": "M1",
   "categorie": "Panneaux additionnels",
   "nom": "Cyclistes (le signal ne vaut que pour eux)",
   "fichier": "M1.png"
+ },
+ {
+  "code": "M2",
+  "categorie": "Panneaux additionnels",
+  "nom": "Excepté cyclistes",
+  "fichier": "M2.png"
+ },
+ {
+  "code": "M3",
+  "categorie": "Panneaux additionnels",
+  "nom": "Excepté cyclistes et cyclomoteurs classe A",
+  "fichier": "M3.png"
+ },
+ {
+  "code": "M4",
+  "categorie": "Panneaux additionnels",
+  "nom": "Cyclistes circulant dans les deux sens",
+  "fichier": "M4.png"
+ },
+ {
+  "code": "M5",
+  "categorie": "Panneaux additionnels",
+  "nom": "Cyclistes et cyclomoteurs classe A circulant dans les deux sens",
+  "fichier": "M5.png"
+ },
+ {
+  "code": "M6",
+  "categorie": "Panneaux additionnels",
+  "nom": "Cyclomoteurs classe B : obligatoire",
+  "fichier": "M6.png"
+ },
+ {
+  "code": "M7",
+  "categorie": "Panneaux additionnels",
+  "nom": "Cyclomoteurs classe B : interdit",
+  "fichier": "M7.png"
+ },
+ {
+  "code": "M8",
+  "categorie": "Panneaux additionnels",
+  "nom": "Cyclistes et cyclomoteurs (le signal ne vaut que pour eux)",
+  "fichier": "M8.png"
+ },
+ {
+  "code": "M9",
+  "categorie": "Panneaux additionnels",
+  "nom": "Cyclistes venant de gauche et de droite",
+  "fichier": "M9.png"
  },
  {
   "code": "M10",
@@ -1146,12 +1218,6 @@
   "fichier": "M19.png"
  },
  {
-  "code": "M2",
-  "categorie": "Panneaux additionnels",
-  "nom": "Excepté cyclistes",
-  "fichier": "M2.png"
- },
- {
   "code": "M20",
   "categorie": "Panneaux additionnels",
   "nom": "Cyclistes et speed pedelecs",
@@ -1180,47 +1246,5 @@
   "categorie": "Panneaux additionnels",
   "nom": "Bicyclettes et engins de déplacement en libre-partage",
   "fichier": "M24.png"
- },
- {
-  "code": "M3",
-  "categorie": "Panneaux additionnels",
-  "nom": "Excepté cyclistes et cyclomoteurs classe A",
-  "fichier": "M3.png"
- },
- {
-  "code": "M4",
-  "categorie": "Panneaux additionnels",
-  "nom": "Cyclistes circulant dans les deux sens",
-  "fichier": "M4.png"
- },
- {
-  "code": "M5",
-  "categorie": "Panneaux additionnels",
-  "nom": "Cyclistes et cyclomoteurs classe A circulant dans les deux sens",
-  "fichier": "M5.png"
- },
- {
-  "code": "M6",
-  "categorie": "Panneaux additionnels",
-  "nom": "Cyclomoteurs classe B : obligatoire",
-  "fichier": "M6.png"
- },
- {
-  "code": "M7",
-  "categorie": "Panneaux additionnels",
-  "nom": "Cyclomoteurs classe B : interdit",
-  "fichier": "M7.png"
- },
- {
-  "code": "M8",
-  "categorie": "Panneaux additionnels",
-  "nom": "Cyclistes et cyclomoteurs (le signal ne vaut que pour eux)",
-  "fichier": "M8.png"
- },
- {
-  "code": "M9",
-  "categorie": "Panneaux additionnels",
-  "nom": "Cyclistes venant de gauche et de droite",
-  "fichier": "M9.png"
  }
 ]
