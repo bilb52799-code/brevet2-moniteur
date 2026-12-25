@@ -1,0 +1,11 @@
+/* Typographie française : un « ? », un « : » ou une unité ne se retrouve jamais seul en début de ligne, et les apostrophes sont courbes.
+   Ne touche que le texte affiché, jamais ce que l'utilisateur écrit. */
+const typo=t=>t.replace(/(\S) (?=[?!;:»%€])/g,'$1\u00a0').replace(/« /g,'«\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u00a0')
+  .replace(/(\d) (?=(?:km\/h|km|m|cm|mm|kg|t|g|mg|h|min|s|bars?|ans?|jours?|mois|heures?|minutes?|secondes?|points?)(?![\wà-ÿ’'-]))/g,'$1\u00a0').replace(/([a-zà-ÿ])'(?=[a-zà-ÿ0-9«])/gi,'$1’');
+(function(){
+  const soin=n=>{
+    if(n.nodeType===3){const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(p.nodeName))return;const v=n.nodeValue,t=v.length>1?typo(v):v;if(t!==v)n.nodeValue=t}
+    else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA|CANVAS)$/.test(n.nodeName)){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode())soin(x)}
+  };
+  new MutationObserver(l=>l.forEach(r=>r.addedNodes.forEach(soin))).observe(document.body,{childList:true,subtree:true});
+})();

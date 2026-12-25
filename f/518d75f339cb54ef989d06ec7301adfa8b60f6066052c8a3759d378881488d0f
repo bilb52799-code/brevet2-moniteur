@@ -1,4 +1,0 @@
-/* Chargé seulement quand on ouvre l'atelier 3D : un appareil trop ancien garde le reste de l'application. */
-import * as A from './atelier.js';
-window.ATELIER=A;
-window.dispatchEvent(new Event('atelier'));

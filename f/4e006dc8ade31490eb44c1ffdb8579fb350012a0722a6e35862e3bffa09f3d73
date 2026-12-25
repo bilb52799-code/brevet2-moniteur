@@ -1,0 +1,27 @@
+/* Onglet « Jeu ». Tout est limité à .jeu et reprend les couleurs de l'application. */
+.jeu small{color:var(--muted)}
+.jeu .hero{display:flex;gap:22px;align-items:center;background:var(--card);border-radius:var(--r);padding:18px 18px 18px 24px}
+.jeu .lv{width:50px;height:50px;flex:none;background:var(--corail);color:#0c2b33;font:700 26px var(--f-display);display:grid;place-items:center;border-radius:9px;transform:rotate(45deg)}
+.jeu .lv span{transform:rotate(-45deg)}
+.jeu .xp,.jeu .pb{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin:6px 0}
+.jeu .xp i,.jeu .pb i{display:block;height:100%;background:var(--eau)}
+.jeu .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.jeu .go{background:var(--corail);color:#0c2b33;border:0;border-radius:var(--r2);font:600 17px var(--f-body);min-height:54px;width:100%;padding:0 12px;cursor:pointer}
+.jeu .go.y{background:var(--corail);color:#0c2b33}
+.jeu .st{color:var(--etoile);letter-spacing:1px;white-space:nowrap}
+.vies{display:flex}
+.jeu .hud{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.jeu .pb{flex:1}
+/* L'application donne un fond blanc et un cadre à .sign : pas ici. */
+.jeu .sign{display:block;width:150px;height:150px;max-width:100%;margin:0 auto;background:none;border:0;padding:0;cursor:default}
+.jeu .zones .sign{width:90px;height:90px}
+.jeu .dg{display:block;width:100%;max-width:420px;margin:0 auto;color:var(--ink)}
+.jeu .dg text:not([fill]){fill:currentColor;font:600 9px var(--f-body)}
+.jeu .dg text[fill]{font:600 11px var(--f-body)}
+.jeu .fb{margin-top:14px;padding:12px;border-radius:var(--r2)}
+.jeu .fb.g{background:var(--oui-doux)}
+.jeu .fb.r{background:var(--non-doux)}
+.jeu .fb p{margin:6px 0 12px}
+.jeu .big:not(.btn){font-size:56px;line-height:1.2;color:var(--corail);text-align:center;letter-spacing:6px}
+.jeu .gar h4{margin-top:0;font-size:17px}
+@media(prefers-reduced-motion:no-preference){.jeu .xp i,.jeu .pb i{transition:width .4s}}

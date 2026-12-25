@@ -1,0 +1,6 @@
+/* Chargé seulement quand on ouvre l'atelier 3D : un appareil trop ancien garde le reste de l'application. */
+import * as A from './atelier.js';
+import * as L from './lecon.js';
+window.LECON3D=L;
+window.ATELIER=A;
+window.dispatchEvent(new Event('atelier'));
