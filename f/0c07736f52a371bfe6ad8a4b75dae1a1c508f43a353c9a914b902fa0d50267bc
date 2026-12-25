@@ -1,0 +1,70 @@
+/* Première ouverture : la voiture-école roule vers le jury en trois étapes, et le jour avance avec elle (matin, jour, soir).
+   Montré une seule fois, et jamais à quelqu'un qui a déjà une progression. */
+const BIENVENUE=(()=>{
+const CIELS=['matin','jour','soir'],PLACE=[6,46,84],DUREE=2200;
+let n=0,avant=-1,svg=null,obs=null;
+const faut=()=>!S.bienvenue&&!JEU.xp()&&!S.cours&&!Object.keys(S.signs).length&&!Object.values(S.cards).some(c=>c&&Object.keys(c).length);
+const jours=()=>diffDays(today(),S.exam);
+const fini=()=>{S.bienvenue=1;save();if(obs)obs.disconnect();obs=null;svg=null};
+
+/* ---------- le paysage : trois fois le même, à trois heures du jour, l'un sur l'autre ---------- */
+function peindre(z){
+  const w=z.clientWidth,h=z.clientHeight;if(!w||!h)return;
+  const W=Math.max(230,Math.round(300*w/h)),x=k=>22+(W-140)*PLACE[k]/100;
+  z.dataset.w=w;svg.setAttribute('viewBox',`0 0 ${W} 300`);
+  svg.innerHTML=CIELS.map((m,k)=>`<g class="bv-ciel" style="opacity:${k<=n?1:0}">${ROUTE.dessin(W,m,0,k+1,3).split('<g class="voit"')[0].replace(/(id="|#)(ci|ph)\b/g,`$1$2${k}`)}</g>`).join('')+`<g id="bv-v" transform="translate(0 206)"><g class="bv-x" style="transform:translateX(${x(n)}px)"><g class="r-saut"><g class="r-caisse">${ROUTE.voiture(false)}</g></g></g></g>`;
+  svg.X=x;svg.W=W;
+}
+/* la voiture avance d'une étape (ou recule), le paysage glisse, l'heure change */
+function rouler(de){
+  const c=svg.querySelectorAll('.bv-ciel'),v=svg.querySelector('.bv-x'),W=svg.W,calme=RECO.calme(),o={duration:DUREE,easing:'cubic-bezier(.45,.05,.2,1)',fill:'forwards'};
+  c.forEach((g,k)=>{g.style.opacity=k<=n?1:0});
+  const X=svg.X(n),D=de<0?-130:svg.X(de);v.style.transform=`translateX(${X}px)`;if(calme||!v.animate)return;
+  v.animate([{transform:`translateX(${D}px)`},{transform:`translateX(${X}px)`}],{...o,fill:'none'});
+  const s=n>=de?1:-1;
+  [['.r-loin',.08],['.r-moyen',.22],['.r-pres',.46]].forEach(([q,k])=>svg.querySelectorAll(q).forEach(g=>g.animate([{transform:`translateX(${-W*k*Math.max(0,de)}px)`},{transform:`translateX(${-W*k*n}px)`}],o)));
+  svg.querySelectorAll('.r-trait').forEach(g=>g.animate([{strokeDashoffset:0},{strokeDashoffset:900*s}],{...o,fill:'none'}));
+  svg.querySelectorAll('.r-roue').forEach(g=>g.animate([{transform:'rotate(0)'},{transform:`rotate(${1440*s}deg)`}],{...o,fill:'none'}));
+  /* elle se cabre au départ et plonge au freinage */
+  const k=svg.querySelector('.r-caisse');k.style.transformOrigin='44px 40px';k.animate([{transform:'none'},{transform:'rotate(-2.2deg)',offset:.16},{transform:'none',offset:.5},{transform:'rotate(1.8deg)',offset:.82},{transform:'none'}],{duration:DUREE+150,easing:'ease-in-out'});
+}
+
+/* ---------- les trois étapes ---------- */
+const pt=(i,t)=>`<li>${ico(i)}<span>${t}</span></li>`;
+const ETAPES=[
+  ()=>({ciel:['Bienvenue','Ici, tu prépares ton Brevet II de moniteur.'],
+    h:'Une étape à la fois',c:`<ul class="bv-pts">${pt('reviser',`${D.q.length} questions, corrigées même quand tu écris avec des fautes`)}${pt('voix','L’oral à voix haute, comme devant le jury')}${pt('volant','Une leçon de conduite en 3D : c’est toi le moniteur')}</ul><p class="muted">Tout marche sans internet.</p>`,
+    b:'En route'}),
+  ()=>({ciel:compte(),
+    h:'C’est quand, ton examen ?',c:`<input type="date" id="bv-d" aria-label="Date de l’examen" min="${today()}" value="${esc(S.exam)}"><p class="muted">Tu ne sais pas encore ? Garde cette date. Tu pourras la changer dans « Ma progression ».</p>`,
+    b:'C’est noté'}),
+  ()=>{const i=seanceInfo();return{ciel:['À toi','Le jury t’attend au bout de la route.'],
+    h:'Par où commencer ?',c:`${porte('bv-s','jouer','Ta première séance',esc(i.txt),'','fort')}<div class="liste">${ligne('bv-l','volant','La leçon en 3D','Ton élève conduit, tu freines à temps')}${ligne('bv-h','home','Visiter l’appli','Tu commences quand tu veux')}</div>`}}
+];
+function compte(){const j=jours();return j>1?[`${j} jours`,`Environ ${pl(quotaInfo().quota,'question')} par jour, et tu as tout vu.`]:j===1?['Demain','On va à l’essentiel.']:['Aujourd’hui','On va à l’essentiel.']}
+
+function vue(){
+  const m=$('#main'),neuf=!svg||!svg.isConnected;plein();$('#app').classList.add('bienvenue');
+  if(jours()<0||isNaN(jours())){S.exam=addDays(today(),60)}
+  if(neuf){
+    m.innerHTML=`<div class="bv"><section class="bv-scene"><div class="bv-dit" aria-live="polite"></div><button class="bv-passer" id="bv-p">Passer</button></section><div class="bv-bas"></div></div>`;
+    const z=m.querySelector('.bv-scene');svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('preserveAspectRatio','xMidYMax slice');svg.setAttribute('aria-hidden','true');z.prepend(svg);
+    peindre(z);avant=-1;if(obs)obs.disconnect();obs=new ResizeObserver(()=>{if(svg&&+z.dataset.w!==z.clientWidth)peindre(z)});obs.observe(z);
+    $('#bv-p').onclick=()=>{fini();go('home')};
+  }
+  if(!svg.W)return;
+  const e=ETAPES[n](),z=m.querySelector('.bv-scene'),b=m.querySelector('.bv-bas'),dit=m.querySelector('.bv-dit');
+  z.classList.toggle('clair',!!ROUTE.CIEL[CIELS[n]].clair);$('#bv-p').hidden=n===2;
+  const ecrire=()=>{dit.innerHTML=`<b>${e.ciel[0]}</b><span>${e.ciel[1]}</span>`};ecrire();
+  b.innerHTML=`<div class="bv-carte"><h2 tabindex="-1">${e.h}</h2>${e.c}</div>${e.b?`<button class="btn y big" id="bv-go">${e.b}</button>`:''}`;m.scrollTop=0;
+  rouler(avant);
+  if(!RECO.calme()&&b.animate){[dit,b.firstChild].forEach((x,k)=>x.animate([{opacity:0,transform:`translateX(${avant>n?-26:26}px)`},{opacity:1,transform:'none'}],{duration:420,delay:k*70,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'}))}
+  if(avant>=0)b.querySelector('h2').focus({preventScroll:true});
+  avant=n;
+  if($('#bv-go'))$('#bv-go').onclick=()=>{RECO.son(n?'tic':'klaxon');save();n++;vue()};
+  if($('#bv-d'))$('#bv-d').onchange=x=>{const v=x.target.value;if(!v||diffDays(today(),v)<0){x.target.value=S.exam;return}S.exam=v;dit.innerHTML=(c=>`<b>${c[0]}</b><span>${c[1]}</span>`)(compte())};
+  if($('#bv-s')){$('#bv-s').onclick=()=>{fini();go('session')};$('#bv-l').onclick=()=>{fini();MINI.ouvrir('lecon')};$('#bv-h').onclick=()=>{fini();go('home')}}
+}
+const retour=()=>{if(!n)return false;n--;vue();return true};
+return{faut,vue,retour,_:x=>{n=x;svg=null}};
+})();

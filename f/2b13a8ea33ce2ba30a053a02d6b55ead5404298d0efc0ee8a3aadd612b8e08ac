@@ -1,0 +1,78 @@
+/* Les faux jumeaux : deux panneaux qui se ressemblent, une question, lequel est le bon ?
+   Chaque paire : [code 1, code 2, [[question, 0 ou 1 = bonne réponse], …], la différence]. Les faits viennent des fiches des panneaux. */
+const JUMEAUX=(()=>{
+const PAIRES=[
+['E1','E3',[['Tu veux juste déposer un passager. Lequel te l’interdit ?',1],['Lequel te laisse t’arrêter pour charger un paquet ?',0]],'Une barre (E1) : pas de stationnement. Une croix (E3) : même pas d’arrêt.'],
+['B19','B21',[['Avec lequel laisses-tu passer ceux d’en face ?',0],['Avec lequel passes-tu avant ceux d’en face ?',1]],'Ta flèche est celle qui monte. Rouge (B19) : tu attends. Blanche (B21) : tu passes.'],
+['B1','B5',[['Personne ne vient. Lequel t’oblige quand même à t’arrêter ?',1],['Avec lequel peux-tu passer sans t’arrêter, si tu ne gênes personne ?',0]],'B1 : tu cèdes le passage. B5 : tu t’arrêtes toujours, puis tu cèdes le passage.'],
+['B9','B15',[['Lequel te rend prioritaire à un seul carrefour ?',1],['Lequel te rend prioritaire de carrefour en carrefour ?',0],['Hors agglomération, lequel interdit de stationner sur la chaussée ?',0]],'Losange (B9) : toute la route. Triangle avec un trait épais (B15) : le prochain carrefour seulement.'],
+['B15','B17',[['Avec lequel laisses-tu passer celui qui vient de droite ?',1],['Avec lequel passes-tu en premier au prochain carrefour ?',0]],'Trait épais (B15) : tu es prioritaire. Croix en X (B17) : priorité de droite.'],
+['B11','B13',[['Avec lequel as-tu encore la priorité pour le moment ?',1],['Avec lequel ta route n’est-elle plus prioritaire dès maintenant ?',0]],'B11 : c’est fini ici. B13 : ce sera fini à la distance écrite.'],
+['B22','B23',[['Au feu rouge, lequel laisse les vélos tourner à droite ?',0],['Au feu rouge, lequel laisse les vélos continuer tout droit ?',1]],'Regarde la flèche sous le vélo. Dans les deux cas, le cycliste cède le passage aux autres.'],
+['C1','C3',[['De quelle rue des voitures peuvent-elles sortir en face de toi ?',0],['Lequel interdit la rue dans les deux sens ?',1]],'C1 : interdit de ce côté seulement. C3 : interdit dans les deux sens.'],
+['C35','C39',[['Tu es en voiture. Lequel t’interdit de dépasser une autre voiture par la gauche ?',0],['Lequel vise seulement les camions de plus de 3 500 kg ?',1]],'C35 vise tout le monde. C39, avec le camion rouge, vise les camions de plus de 3 500 kg.'],
+['C31a','C33',[['Lequel t’interdit de faire demi-tour ?',1],['Lequel t’interdit de tourner à gauche ?',0]],'Flèche pliée (C31a) : pas de virage à gauche. Flèche qui revient (C33) : pas de demi-tour.'],
+['C43','F4a',[['Lequel vaut encore après le prochain carrefour ?',1],['Lequel s’arrête après le prochain carrefour ?',0]],'C43 : jusqu’au prochain carrefour inclus. F4a : toute la zone, jusqu’au panneau F4b.'],
+['C45','C46',[['Lequel met fin à la limite de vitesse et aussi à l’interdiction de dépasser ?',1],['Lequel met fin seulement à la limite de vitesse ?',0]],'Un chiffre barré (C45) : la vitesse. Rien que la barre (C46) : toutes les interdictions locales pour ceux qui roulent.'],
+['C7','C9',[['Lequel interdit la rue aux motos ?',0],['Lequel interdit la rue aux cyclomoteurs ?',1]],'C7 : une grosse moto. C9 : un cyclomoteur, plus léger, avec un cadre bas.'],
+['C9','C11',[['Lequel interdit la rue aux vélos ?',1],['Lequel interdit la rue aux cyclomoteurs ?',0]],'C9 : un cyclomoteur, avec un moteur. C11 : un vélo.'],
+['C22','C23',[['Lequel interdit la rue aux autocars ?',0],['Tu conduis une camionnette de livraison. Lequel t’interdit la rue ?',1]],'Des fenêtres sur toute la longueur (C22) : autocar. Une caisse fermée (C23) : marchandises.'],
+['C5','C23',[['Tu es en voiture. Lequel t’interdit la rue ?',0],['Lequel vise seulement les véhicules de marchandises ?',1]],'C5 : tous les véhicules à moteur à plus de deux roues. C23 : les véhicules construits pour les marchandises.'],
+['C27','C29',[['Tu as un coffre de toit. Lequel dois-tu surveiller ?',1],['Lequel donne une largeur à ne pas dépasser ?',0]],'Triangles à gauche et à droite (C27) : largeur. En haut et en bas (C29) : hauteur.'],
+['A41','A43',[['Lequel annonce un passage à niveau sans barrières ?',1],['Lequel annonce un passage à niveau avec barrières ?',0]],'Une barrière dessinée (A41) : avec barrières. Une locomotive (A43) : sans barrières.'],
+['A45','A47',[['Un train est passé. Lequel te dit qu’un autre peut arriver sur une deuxième voie ?',1],['Avec lequel n’y a-t-il qu’une seule voie de train ?',0]],'Une croix (A45) : une voie. Croix doublée (A47) : deux voies ou plus.'],
+['A21','F49',[['Lequel annonce un passage pour piétons plus loin ?',0],['Lequel est placé au passage pour piétons même ?',1]],'Triangle rouge (A21) : c’est plus loin. Carré bleu (F49) : c’est ici.'],
+['A25','F50',[['Lequel annonce des cyclistes qui traversent plus loin ?',0],['Lequel est placé au passage pour cyclistes même ?',1]],'Triangle rouge (A25) : c’est plus loin. Carré bleu (F50) : c’est ici.'],
+['A14','F87',[['Lequel annonce le ralentisseur ?',0],['Lequel est placé au ralentisseur même ?',1]],'Triangle rouge (A14) : c’est plus loin. Carré bleu (F87) : c’est ici. Dessus : 30 km/h au maximum.'],
+['A13','A14',[['Lequel annonce une route déformée ?',0],['Lequel annonce un ralentisseur construit exprès ?',1]],'Deux bosses (A13) : route déformée. Un plateau (A14) : ralentisseur construit exprès.'],
+['A21','A23',[['Lequel annonce un endroit où il y a souvent des enfants ?',1],['Lequel annonce un passage pour piétons ?',0]],'Une personne sur des bandes (A21) : passage pour piétons. Deux enfants (A23) : école ou plaine de jeux.'],
+['A3','A5',[['Pour lequel passes-tu un rapport plus bas afin que le moteur retienne la voiture ?',0],['Lequel annonce une montée ?',1]],'Lis le dessin de gauche à droite : il descend (A3) ou il monte (A5).'],
+['A1c','A1d',[['Lequel commence par un virage à gauche ?',0],['Lequel commence par un virage à droite ?',1]],'Pars du bas de la flèche : son premier coude donne le sens du premier virage.'],
+['A7b','A7c',[['Avec lequel la route se rétrécit-elle de ton côté ?',1],['Avec lequel ceux d’en face ont-ils moins de place ?',0]],'Le bord qui se plie montre le côté qui se rétrécit : à gauche (A7b) ou à droite (A7c).'],
+['A27','A29',[['Lequel annonce des cerfs ou des sangliers ?',0],['Lequel annonce des animaux de ferme ?',1]],'Un cerf qui saute (A27) : gibier. Une vache (A29) : bétail.'],
+['D1','D3',[['Lequel te laisse choisir entre plusieurs directions ?',1],['Lequel t’impose une seule direction ?',0]],'Une flèche (D1) : une direction. Plusieurs flèches (D3) : tu choisis l’une d’elles.'],
+['D1','F19',[['Lequel t’oblige à suivre la flèche ?',0],['Lequel dit seulement que la rue est à sens unique ?',1]],'Rond bleu (D1) : une obligation. Carré bleu (F19) : une information.'],
+['D9','D10',[['Sur lequel les piétons et les vélos ont-ils chacun leur côté ?',0],['Sur lequel les piétons et les vélos partagent-ils tout l’espace ?',1],['Lequel admet aussi les cyclomoteurs A ?',0]],'Un trait au milieu (D9) : chacun son côté. Pas de trait (D10) : tout le monde ensemble, sans cyclomoteurs.'],
+['E5','E7',[['Nous sommes le 10 du mois. Lequel t’interdit de te garer de ce côté ?',0],['Nous sommes le 20 du mois. Lequel t’interdit de te garer de ce côté ?',1]],'E5 : du 1er au 15. E7 : du 16 à la fin du mois.'],
+['E9a','F59',[['Avec lequel peux-tu te garer ici ?',0],['Lequel t’envoie vers un parking un peu plus loin ?',1]],'Un P seul (E9a) : tu peux te garer ici. Un P avec une flèche (F59) : le parking est par là.'],
+['E9e','E9f',[['Avec lequel laisses-tu deux roues sur la chaussée ?',1],['Avec lequel ne laisses-tu aucune roue sur la chaussée ?',0]],'Regarde les roues sur le dessin : toutes en haut (E9e), ou à moitié (E9f).'],
+['E9e','E9g',[['Lequel t’oblige à te garer sur la chaussée ?',1],['Lequel t’oblige à te garer sur l’accotement ou le trottoir ?',0]],'Regarde les roues sur le dessin : en haut (E9e), ou en bas avec le trottoir barré (E9g).'],
+['F1a','F43',[['Lequel te fait rouler à 50 km/h au maximum, ou à 30 à Bruxelles ?',0],['Lequel ne change aucune règle ?',1]],'Des maisons et un clocher (F1a) : agglomération. Un nom sur fond jaune (F43) : une simple information.'],
+['F5','F9',[['Sur laquelle de ces routes dois-tu rouler à 70 km/h au moins ?',0],['Laquelle est une route pour automobiles, pas une autoroute ?',1]],'Une route avec un pont (F5) : autoroute. Une voiture vue de face (F9) : route pour automobiles.'],
+['F12a','F103',[['Dans laquelle de ces zones peux-tu entrer en voiture, à 20 km/h au maximum ?',0],['Dans laquelle de ces zones n’entres-tu que si tu y as droit ?',1]],'F12a : zone résidentielle ou de rencontre, 20 km/h. F103 : zone piétonne, au pas et seulement si tu y as droit.'],
+['F99a','F111',[['Où peux-tu entrer en voiture, sans dépasser les vélos ?',1],['Lequel est réservé aux usagers dessinés, sans voitures ?',0]],'F99a : chemin réservé. F111 : zone cyclable, les voitures y roulent à 30 km/h au maximum.'],
+['F99a','F99b',[['Sur lequel chaque usager a-t-il sa partie ?',1],['Sur lequel tous les usagers partagent-ils le même espace ?',0]],'Un trait au milieu (F99b) : chacun sa partie. Pas de trait (F99a) : tout le monde ensemble.'],
+['F17','F18',[['Tu vas tourner au carrefour. Sur lequel peux-tu te placer juste avant ?',0],['Sur lequel ne peux-tu pas te placer pour préparer ton virage ?',1]],'F17, traits discontinus : bande bus. F18, traits continus : site spécial.'],
+['F29','F31',[['Lequel te conduit par l’autoroute ?',1],['Lequel te conduit par une route ordinaire ?',0]],'Fond bleu (F29) : route ordinaire. Fond vert (F31) : autoroute.'],
+['F45','F45b',[['Au bout de quelle rue un cycliste peut-il passer ?',1],['Lequel annonce une impasse, sans passage indiqué pour les vélos ?',0]],'Un vélo et un piéton au-dessus de la barre (F45b) : eux peuvent passer.'],
+['F89','F91',[['Lequel annonce ce qui arrive plus loin ?',0],['Lequel s’applique dès maintenant ?',1]],'Une distance en dessous (F89) : c’est plus loin. Pas de distance (F91) : c’est ici.'],
+['F79','F97',[['Lequel est provisoire, à cause de travaux ?',0],['Lequel vaut même sans travaux ?',1]],'Fond orange (F79) : travaux. Fond bleu (F97) : la route est faite comme ça.'],
+['M2','M3',[['Lequel fait aussi une exception pour les cyclomoteurs A ?',1],['Lequel fait une exception pour les vélos seulement ?',0]],'Un vélo (M2) : les cyclistes. Un vélo et un cyclomoteur (M3) : les deux, mais seulement la classe A.'],
+['M2','M11',[['Lequel fait aussi une exception pour les speed pedelecs ?',1],['Lequel fait une exception pour les vélos ordinaires seulement ?',0]],'La lettre P (M11) veut dire speed pedelec.'],
+['C3','C5',[['Lequel interdit la rue à tous les conducteurs, même en moto ?',0],['Lequel laisse passer une moto sans side-car ?',1]],'Rond vide (C3) : personne. Voiture dessinée (C5) : les véhicules à moteur à plus de deux roues, et les motos avec side-car.']
+];
+const signe=c=>D.signs.find(s=>s.code===c),N=10;
+/* les panneaux qui ressemblent à celui-ci, pour la fiche */
+const de=c=>PAIRES.filter(p=>p[0]===c||p[1]===c).map(p=>p[0]===c?p[1]:p[0]);
+const{debut,encours,tete,avance,note,verdict,suivant,presser,fin,haut,etoiles,sh,un,esc,rate}=MINI.outils,Z=()=>MINI.outils.Z;
+/* les paires ratées reviennent en premier */
+const ratees=()=>{const e=RECO.E();if(!Array.isArray(e.jum))e.jum=[];return e.jum};
+function jouer(){
+  const cle=p=>p[0]+' '+p[1],r=ratees(),l=sh(sh(PAIRES).sort((a,b)=>(r.indexOf(cle(b))>=0)-(r.indexOf(cle(a))>=0)).slice(0,N)).map(p=>({p,q:un(p[2]),o:Math.random()<.5?[0,1]:[1,0]})),p=debut('jumeaux',{l});
+  const tour=()=>{if(!encours(p))return;
+    if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'ju':'',phrase:p.faute?'Les paires ratées reviendront en premier la prochaine fois.':'Tu ne confonds plus rien.'});
+    const{p:x,q,o}=l[p.i],s=o.map(k=>signe(x[k])),long=s.some(y=>y.large);
+    Z().innerHTML=tete(p,avance(p,N))+`<p class="mj-q">${esc(q[0])}</p><div class="mj-2${long?' long':''}">${o.map((k,i)=>`<button data-k="${k}" aria-label="Panneau ${i+1}"><img src="panneaux/${esc(s[i].fichier)}" alt=""></button>`).join('')}</div><div id="mj-f"></div>`;
+    haut();presser(p,10,'.mj-2 button',b=>+b.dataset.k===q[1]);
+    Z().querySelector('.mj-2').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled||!encours(p))return;
+      const ok=+b.dataset.k===q[1],i=r.indexOf(cle(x));note(p,ok,{panneau:1});if(ok){if(i>=0)r.splice(i,1)}else{if(i<0)r.push(cle(x));rate(signe(x[q[1]]))}
+      Z().querySelector('.mj-pts').outerHTML=avance(p,N);
+      Z().querySelectorAll('.mj-2 button').forEach((y,j)=>{y.disabled=true;y.classList.add(+y.dataset.k===q[1]?'good':y===b?'bad':'autre');y.insertAdjacentHTML('beforeend',`<b>${esc(s[j].code)}</b>`);y.setAttribute('aria-label',s[j].code+' : '+s[j].nom)});
+      document.getElementById('mj-f').innerHTML=verdict(ok,ok?'Oui.':`Non, c’est ${esc(x[q[1]])}.`,esc(x[3]),p.i+1<N?'Suivant':'Voir le résultat');suivant(()=>{p.i++;tour()})}};
+  tour();
+}
+MINI.ajouter([['jumeaux','Les faux jumeaux','Deux panneaux qui se ressemblent : lequel est le bon ?',jouer,n=>n+' sur 10',()=>`<div class="mj-ap mj-ju">${['E1','E3'].map(c=>`<img src="panneaux/${esc(signe(c).fichier)}" alt="">`).join('')}</div>`]]);
+/* la différence, en une phrase, avec chacun d'eux */
+const diff=c=>PAIRES.filter(p=>p[0]===c||p[1]===c).map(p=>p[3]);
+return{PAIRES,de,diff};
+})();

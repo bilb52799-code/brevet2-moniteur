@@ -1,0 +1,70 @@
+/* Fiche de chaque panneau (ce qu'il veut dire, au volant, à retenir) et exercice oral « Explique le panneau ».
+   Textes : panneaux/fiches.json {code:{r,c,p}}. Résultat de l'oral dans S.signs[code] : o = 1 bien dit, 0 à revoir ; od = date. */
+const FICHES=(()=>{
+const TITRES=[['r','Ce qu’il veut dire'],['c','Au volant'],['p','À retenir']];
+const e=s=>S.signs[s.code]||{},de=s=>(D.fiches||{})[s.code]||{};
+const bloc=(s,quoi='rcp')=>`<div class="fp">${TITRES.filter(t=>quoi.indexOf(t[0])>=0&&de(s)[t[0]]).map(t=>`<p class="fp-${t[0]}"><b>${t[1]}</b>${esc(de(s)[t[0]])}</p>`).join('')}</div>`;
+const image=s=>`<div class="sg"><img src="panneaux/${esc(s.fichier)}" alt="Panneau ${esc(s.code)}"></div>`;
+
+const jumeaux=s=>{const l=JUMEAUX.de(s.code);return l.length?`<div class="fp-j"><span>Ne le confonds pas avec</span>${l.map(c=>`<button data-j="${esc(c)}" aria-label="Voir ${esc(c)}"><img src="panneaux/${esc(D.signs.find(x=>x.code===c).fichier)}" alt=""><b>${esc(c)}</b></button>`).join('')}${JUMEAUX.diff(s.code).map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:''};
+
+/* ---------- une fenêtre à feuilleter (panneaux et pannes) ----------
+   html(x,i) : le contenu ; mots : ce que dit le lecteur d'écran ; nom(x) ; textes(a,b) : ce qui est écrit sur les deux boutons.
+   Rend la fonction qui place la fenêtre sur la fiche i de la liste l. */
+function feuilleter(html,mots,nom,textes,apres){
+  const d=modal('<div id="fp"></div>'),boite=d.firstChild,nav=document.createElement('div'),f=$('#mclose');let l,i;
+  /* les trois boutons restent au même endroit : on peut passer d'une fiche à l'autre sans regarder ses doigts */
+  boite.classList.add('fp-m');nav.className='fp-nav';nav.innerHTML='<button class="btn ghost" id="fp-a"></button><button class="btn ghost" id="fp-b"></button>';
+  boite.appendChild(nav);nav.insertBefore(f,$('#fp-b'));f.className='btn';f.removeAttribute('style');
+  const bouton=(id,x,k)=>{const b=$(id);b.disabled=!x;b.textContent=x?textes(x)[k]:'';if(x)b.setAttribute('aria-label',`${mots[k]} : ${nom(x)}`);else b.removeAttribute('aria-label')};
+  const voir=()=>{
+    $('#fp').innerHTML=html(l[i],i,l);if(apres)apres(boite);
+    bouton('#fp-a',l[i-1],0);bouton('#fp-b',l[i+1],1);boite.scrollTop=0;
+  };
+  $('#fp-a').onclick=()=>{i--;voir()};$('#fp-b').onclick=()=>{i++;voir()};
+  return(nl,ni)=>{l=nl;i=ni;voir()};
+}
+/* la fiche d'un panneau, avec celui d'avant et celui d'après dans la même catégorie */
+function montrer(code){
+  const placer=c=>{const s=D.signs.find(x=>x.code===c),l=D.signs.filter(x=>x.categorie===s.categorie);aller(l,l.indexOf(s))};
+  const aller=feuilleter((s,i,l)=>`${image(s)}<p class="q-sur fp-k">${esc(s.code)}, ${s.categorie==='Panneaux additionnels'?'panneau additionnel':esc(s.categorie.toLowerCase())} (${i+1} sur ${l.length})</p><h2 class="q moyen">${esc(s.nom)}</h2>${bloc(s)}${jumeaux(s)}`,
+    ['Panneau précédent','Panneau suivant'],s=>s.code,s=>['‹ '+s.code,s.code+' ›'],z=>z.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>placer(b.dataset.j)));
+  placer(code);
+}
+
+/* ---------- à l'oral : 10 panneaux à expliquer à voix haute ---------- */
+/* les panneaux qui renseignent seulement (numéro de route, hôtel, téléphone…) viennent en dernier */
+const PLUS_TARD=/^(F(2[3-9]|3|41|43|47|5[1-7]|6|7[1-7]|9[358]|118|119|120)|M(19|2\d))/;
+let O=null;
+const dits=()=>D.signs.filter(s=>e(s).o===1).length;
+const resume=()=>{const n=dits();return n?`${n} panneau${n>1?'x':''} bien expliqué${n>1?'s':''} sur ${D.signs.length}`:'Tu parles, puis tu vérifies, comme au jury'};
+function choisir(n=10){
+  const l=shuffle(D.signs),revoir=l.filter(s=>e(s).o===0),neufs=l.filter(s=>e(s).o===undefined),dit=l.filter(s=>e(s).o===1).sort((a,b)=>String(e(a).od)<String(e(b).od)?-1:1);
+  const r=Math.ceil(n*.4);return shuffle(revoir.slice(0,r).concat(neufs.filter(s=>!PLUS_TARD.test(s.code)),revoir.slice(r),neufs.filter(s=>PLUS_TARD.test(s.code)),dit).slice(0,n));
+}
+function oral(){
+  const m=$('#main');if(!O)O={l:choisir(),i:0,vu:false,revoir:[]};
+  const s=O.l[O.i],n=O.l.length;plein();
+  m.innerHTML=`<div class="q-page">${teteQ('q-x',barreQ(O.i,n),`${O.i+1} sur ${n}`)}<div class="q-corps${O.vu?' fp-o':''}">${O.vu?image(s):image(s).replace(/alt="[^"]*"/,'alt="Panneau à expliquer"')}${O.vu?`<p class="q-sur fp-k">${esc(s.code)}</p><h2 class="q moyen">${esc(s.nom)}</h2>${bloc(s)}`:`<h2 class="q">Explique ce panneau à voix haute, comme à ton élève.</h2><ul class="fp-q"><li>Qu’est-ce qu’il veut dire ?</li><li>Qu’est-ce que tu fais au volant ?</li>${de(s).p?'<li>Qu’est-ce qu’il faut retenir ?</li>':''}</ul>`}</div><div class="q-bas${O.vu?' fp-2':''}" id="bas">${O.vu?'<button class="btn ghost" id="fp-non">À revoir</button><button class="btn y" id="fp-oui">Je l’ai dit</button>':'<button class="btn y big" id="fp-v">Voir la réponse</button>'}</div></div>`;
+  m.scrollTop=0;$('#q-x').onclick=quitter;
+  if(!O.vu){$('#fp-v').onclick=()=>{O.vu=true;oral();$('#fp-oui').focus({preventScroll:true})};return}
+  const noter=ok=>{
+    const c=S.signs[s.code]||(S.signs[s.code]={n:0});c.o=ok?1:0;c.od=today();save();
+    if(ok)RECO.evt('juste',{panneau:1});else O.revoir.push(s);
+    O.vu=false;if(++O.i<n){oral();$('#fp-v').focus({preventScroll:true})}else fin();
+  };
+  $('#fp-oui').onclick=()=>noter(true);$('#fp-non').onclick=()=>noter(false);
+}
+function fin(){
+  const m=$('#main'),r=O.revoir,n=O.l.length,suite=O.suite;O=null;sgMode='album';sub.apres=suite||quitter;plein(false);
+  m.innerHTML=`<div class="mj-fin"><h2>${n-r.length} sur ${n}</h2><p>${r.length?'Relis ces panneaux : ils reviendront en premier la prochaine fois.':'Tout est dit. Les panneaux déjà bien expliqués reviendront plus tard.'}</p></div>${r.length?`<div class="grid">${r.map(signHtml).join('')}</div>`:''}<div class="mj-fin">${suite?'<button class="btn y big" id="suite">Continuer</button>':'<button class="btn y big" id="again">Encore 10 panneaux</button><button class="btn ghost big" id="alb">Retour à l’album</button>'}</div>`;
+  m.scrollTop=0;m.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>montrer(b.dataset.sign));
+  if(suite){$('#suite').onclick=()=>suite(true);return}
+  $('#again').onclick=lancer;$('#alb').onclick=quitter;
+}
+function quitter(){const s=O&&O.suite;O=null;sgMode='album';plein(false);if(s)return s(false);vSigns();$('#main').scrollTop=0}
+/* n panneaux ; suite(fini) est appelée à la fin, ou quand on quitte (l'oral du jour) */
+const serie=(n,suite)=>{O={l:choisir(n),i:0,vu:false,revoir:[],suite};sgMode='oral';go('signs')};
+const lancer=()=>serie(10);
+return{bloc,jumeaux,feuilleter,montrer,oral,quitter,lancer,serie,resume,dits,choisir};
+})();

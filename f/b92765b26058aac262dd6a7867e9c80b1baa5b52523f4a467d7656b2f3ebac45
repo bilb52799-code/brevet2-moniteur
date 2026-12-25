@@ -1,0 +1,30 @@
+/* L'oral du jour : un sujet, trois panneaux et trois pannes à expliquer à voix haute, l'un après l'autre.
+   Utilise EXPOSE, FICHES et DEFAUTS. Retenu dans S.oral : d = jour, f = parties faites, n = nombre de jours finis, j = dernier jour fini. */
+const ORAL=(()=>{
+const P=[
+ ['Un sujet','Deux minutes sans t’arrêter',s=>EXPOSE.ouvrir(EXPOSE.tirer(),s)],
+ ['Trois panneaux','Ce qu’ils veulent dire, ce que tu fais au volant',s=>FICHES.serie(3,s)],
+ ['Trois pannes','La cause, le danger, ce que tu fais',s=>DEFAUTS.serie(3,s)]];
+const J=()=>{const o=objet(S.oral)?S.oral:{};if(o.d!==today()||!Array.isArray(o.f)||o.f.length!==P.length)S.oral={d:today(),f:P.map(()=>0),n:+o.n||0,j:o.j};return S.oral};
+const faites=()=>J().f.filter(Boolean).length;
+const resume=()=>{const n=faites();return n===P.length?'C’est fait pour aujourd’hui':n?`${n} partie${n>1?'s':''} sur ${P.length}`:'Un sujet, 3 panneaux et 3 pannes'};
+/* fini = faux quand on quitte la partie avant la fin : elle reste à faire */
+function partie(k){P[k][2](fini=>{
+  if(fini&&!J().f[k]){J().f[k]=1;
+    if(faites()===P.length){const o=J();if(o.j!==today()){o.j=today();o.n++;JEU.gain(30);RECO.confetti();if(o.n>=5)RECO.donner('vx')}}
+    save()}
+  go('oral');
+})}
+const BILAN=()=>[['Sujets',EXPOSE.bilan()],['Panneaux',[FICHES.dits(),D.signs.length]],['Pannes',[DEFAUTS.dites(),DEFAUTS.tous().length]]];
+function vue(){
+  const f=J().f,k=f.findIndex(x=>!x),n=faites();
+  $('#main').innerHTML=`${titreRetour('or-r','L’oral du jour','Retour à la page À l’oral')}<p>${k<0?'Bravo, tu as parlé de tout aujourd’hui. Reviens demain : l’appli choisira d’autres sujets.':'Ton examen commence par l’oral. Parle à voix haute, comme devant le jury. Il faut environ 8 minutes.'}</p>
+  <div class="liste">${P.map((p,i)=>`<button class="lig" data-or="${i}"><i class="or-n${f[i]?' ok':i===k?' ici':''}">${f[i]?'✓':i+1}</i><span class="grow"><b>${p[0]}</b><small>${f[i]?'Fait':p[1]}</small></span>${ico('suite')}</button>`).join('')}</div>
+  <button class="btn ${k<0?'ghost':'y'} big" id="or-go">${k<0?'Encore une série':n?'Continuer':'Commencer'}</button>
+  <h3>Ce que tu sais déjà expliquer</h3><div class="card or-b">${BILAN().map(([t,[a,b]])=>`<div><p><b>${t}</b><span>${a} sur ${b}</span></p><div class="prog" aria-hidden="true"><i style="width:${a*100/b}%"></i></div></div>`).join('')}</div>`;
+  $('#or-r').onclick=()=>go('expose');
+  $('#or-go').onclick=()=>{if(k<0){J().f=P.map(()=>0);save();return partie(0)}partie(k)};
+  $('#main').querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>partie(+b.dataset.or));
+}
+return{vue,resume,faites,partie,J};
+})();

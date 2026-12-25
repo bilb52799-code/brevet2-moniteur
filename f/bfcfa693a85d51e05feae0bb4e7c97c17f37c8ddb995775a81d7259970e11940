@@ -1,0 +1,532 @@
+[
+{
+"nom": "La direction",
+"l": [
+{
+"id": "dir-jeu",
+"t": "Du jeu dans le volant",
+"s": "Je tourne un peu le volant et les roues ne bougent pas.",
+"c": "Une rotule ou une biellette de direction est usée.",
+"d": "La voiture ne va plus exactement où je veux. Si la rotule casse, je ne peux plus diriger.",
+"f": "Je ne roule plus et j’appelle un dépanneur.",
+"n": 0,
+"g": "i:volant"
+},
+{
+"id": "dir-dur",
+"t": "Le volant devient très dur",
+"s": "Le volant est devenu très dur d’un coup.",
+"c": "L’assistance de direction est en panne.",
+"d": "Je peux encore diriger, mais il faut forcer. Dans un virage serré, je risque de tourner trop tard.",
+"f": "Je ralentis, je tiens le volant à deux mains et je m’arrête en sécurité. Je fais réparer avant de repartir.",
+"n": 0,
+"g": "i:volant"
+},
+{
+"id": "dir-tremble",
+"t": "Le volant tremble à grande vitesse",
+"s": "Le volant tremble quand je roule vite, même sans freiner.",
+"c": "Une roue avant est mal équilibrée.",
+"d": "Je tiens moins bien la route. Les pneus et la direction s’usent plus vite.",
+"f": "Je roule moins vite et je fais équilibrer les roues au garage.",
+"n": 1,
+"g": "i:volant"
+},
+{
+"id": "dir-tire",
+"t": "La voiture tire d’un côté",
+"s": "La voiture tire toujours d’un côté quand je roule tout droit.",
+"c": "La géométrie est déréglée, ou un pneu n’est pas assez gonflé.",
+"d": "La voiture quitte sa trajectoire dès que je tiens moins bien le volant. Un pneu s’use d’un seul côté.",
+"f": "Je contrôle d’abord la pression des pneus. Si elle est bonne, je fais régler la géométrie au garage.",
+"n": 1,
+"g": "i:volant tire"
+}
+]
+},
+{
+"nom": "La suspension",
+"l": [
+{
+"id": "sus-rebond",
+"t": "La voiture rebondit",
+"s": "Après une bosse, la voiture rebondit plusieurs fois.",
+"c": "Les amortisseurs sont usés.",
+"d": "Les roues collent moins à la route : je freine plus long, je tiens moins bien en virage et l’aquaplaning vient plus vite.",
+"f": "Je roule plus doucement et je fais changer les amortisseurs, toujours les deux du même essieu.",
+"n": 1,
+"g": "rebond"
+},
+{
+"id": "sus-claque",
+"t": "Un claquement sur les bosses",
+"s": "J’entends un claquement sous la voiture à chaque bosse.",
+"c": "Une rotule, un silentbloc ou un amortisseur est usé.",
+"d": "Si la pièce casse, la roue n’est plus bien tenue.",
+"f": "Je roule doucement jusqu’au garage, sans attendre.",
+"n": 1,
+"g": "son:roue"
+},
+{
+"id": "sus-penche",
+"t": "La voiture penche",
+"s": "La voiture penche d’un côté, même vide et à l’arrêt.",
+"c": "Un ressort de suspension est cassé.",
+"d": "Le bout cassé peut couper le pneu, et la voiture tient mal en virage.",
+"f": "Je ne roule plus et j’appelle un dépanneur.",
+"n": 0,
+"g": "son:roue i:ressort"
+}
+]
+},
+{
+"nom": "Les freins",
+"l": [
+{
+"id": "fr-molle",
+"t": "La pédale de frein est molle",
+"s": "La pédale de frein est molle, elle s’enfonce trop.",
+"c": "Il y a de l’air ou une fuite dans le circuit de frein.",
+"d": "La voiture peut ne plus freiner du tout.",
+"f": "Je ne roule plus et j’appelle un dépanneur. Si ça arrive en route, je pompe sur la pédale, je rétrograde et je serre le frein à main petit à petit.",
+"n": 0,
+"g": "i:pedale"
+},
+{
+"id": "fr-dure",
+"t": "La pédale de frein est très dure",
+"s": "La pédale de frein est devenue très dure.",
+"c": "Le servofrein n’aide plus.",
+"d": "Je dois appuyer beaucoup plus fort, et la voiture met plus longtemps à s’arrêter.",
+"f": "J’appuie de toutes mes forces, je m’arrête en sécurité et j’appelle un dépanneur. Moteur coupé, une pédale dure est normale.",
+"n": 0,
+"g": "i:pedale"
+},
+{
+"id": "fr-grince",
+"t": "Un bruit de métal au freinage",
+"s": "J’entends un bruit de métal quand je freine.",
+"c": "Les plaquettes sont usées.",
+"d": "Le métal frotte sur le disque : je freine moins bien et le disque s’abîme.",
+"f": "Je vais vite au garage faire changer les plaquettes.",
+"n": 1,
+"g": "son:roue"
+},
+{
+"id": "fr-tire",
+"t": "La voiture tire au freinage",
+"s": "La voiture part d’un côté quand je freine.",
+"c": "Un étrier est grippé, ou des plaquettes sont grasses.",
+"d": "Si je freine fort, la voiture peut se mettre de travers.",
+"f": "Je garde plus de distance, je freine doucement et je vais tout de suite au garage.",
+"n": 1,
+"g": "i:pedale tire"
+},
+{
+"id": "fr-tremble",
+"t": "La pédale de frein tremble",
+"s": "La pédale tremble, même quand je freine doucement.",
+"c": "Les disques de frein sont voilés.",
+"d": "Je freine moins bien et je m’arrête plus loin.",
+"f": "Je garde plus de distance et je vais au garage. Si la pédale vibre seulement quand je freine très fort, c’est l’ABS : c’est normal.",
+"n": 1,
+"g": "i:pedale"
+},
+{
+"id": "fr-main",
+"t": "Le frein à main ne tient pas",
+"s": "La voiture recule dans une côte alors que le frein à main est serré.",
+"c": "Le câble est détendu, ou les garnitures sont usées.",
+"d": "Une fois garée, la voiture peut partir toute seule.",
+"f": "Je me gare à plat, avec une vitesse engagée, et je fais régler le frein au garage.",
+"n": 1,
+"g": "t:frein"
+},
+{
+"id": "fr-temoin",
+"t": "Le témoin de frein reste allumé",
+"s": "Ce témoin rouge reste allumé, alors que le frein à main est desserré.",
+"c": "Il n’y a plus assez de liquide de frein.",
+"d": "S’il y a une fuite, les freins peuvent lâcher.",
+"f": "Je m’arrête en sécurité, je ne roule plus et j’appelle un dépanneur.",
+"n": 0,
+"g": "t:frein"
+},
+{
+"id": "fr-abs",
+"t": "Le témoin ABS reste allumé",
+"s": "Ce témoin orange reste allumé.",
+"c": "L’ABS est en panne.",
+"d": "Je peux encore freiner, mais les roues peuvent se bloquer. Je ne peux alors plus éviter l’obstacle.",
+"f": "Je roule calmement, je garde plus de distance et je vais au garage. Si le témoin rouge du frein s’allume aussi, je m’arrête.",
+"n": 1,
+"g": "t:abs"
+}
+]
+},
+{
+"nom": "Les pneus",
+"l": [
+{
+"id": "pn-bosse",
+"t": "Une bosse sur le pneu",
+"s": "Il y a une bosse sur le côté d’un pneu.",
+"c": "Le pneu est cassé à l’intérieur, souvent après un choc contre un trottoir.",
+"d": "Il peut éclater d’un coup.",
+"f": "Je ne roule plus avec ce pneu : je monte la roue de secours ou j’appelle un dépanneur.",
+"n": 0,
+"g": "i:pbosse"
+},
+{
+"id": "pn-bords",
+"t": "Un pneu usé sur ses deux bords",
+"s": "Un pneu est usé sur ses deux bords, mais pas au milieu.",
+"c": "Il n’est pas assez gonflé.",
+"d": "Il chauffe et il peut éclater. La voiture consomme plus et tient moins bien la route.",
+"f": "Je règle la pression quand le pneu est froid, avec les chiffres du constructeur. S’il est trop usé, je le change.",
+"n": 2,
+"g": "i:pbords"
+},
+{
+"id": "pn-centre",
+"t": "Un pneu usé au centre",
+"s": "Un pneu est usé au milieu, mais pas sur les bords.",
+"c": "Il est trop gonflé.",
+"d": "Il touche moins la route : il accroche moins et je freine plus long.",
+"f": "Je règle la pression quand le pneu est froid, avec les chiffres du constructeur. S’il est trop usé, je le change.",
+"n": 2,
+"g": "i:pcentre"
+},
+{
+"id": "pn-un",
+"t": "Un pneu usé sur un seul bord",
+"s": "Un pneu est usé sur un seul bord.",
+"c": "La géométrie est déréglée.",
+"d": "La voiture garde moins bien sa trajectoire, et le pneu s’use très vite.",
+"f": "Je fais régler la géométrie au garage. S’il est trop usé, je change le pneu.",
+"n": 1,
+"g": "i:pun"
+},
+{
+"id": "pn-lisse",
+"t": "Un pneu lisse",
+"s": "Les rainures du pneu sont au même niveau que les témoins d’usure.",
+"c": "Le pneu est usé : il reste 1,6 mm ou moins.",
+"d": "Sous la pluie, il ne chasse plus l’eau. C’est l’aquaplaning : la voiture glisse.",
+"f": "Je change le pneu avant de rouler. En dessous de 1,6 mm, c’est interdit.",
+"n": 0,
+"g": "i:plisse"
+},
+{
+"id": "pn-temoin",
+"t": "Le témoin des pneus s’allume",
+"s": "Ce témoin orange s’allume pendant que je roule.",
+"c": "Au moins un pneu manque d’air.",
+"d": "Un pneu à plat chauffe et peut éclater. La voiture répond mal au volant.",
+"f": "Je m’arrête dès que c’est sûr, je regarde les quatre pneus et je contrôle la pression. Avec un pneu crevé, je ne roule plus.",
+"n": 2,
+"g": "t:pneus"
+}
+]
+},
+{
+"nom": "Les feux et les catadioptres",
+"l": [
+{
+"id": "fe-vite",
+"t": "Le clignotant bat trop vite",
+"s": "Mon clignotant gauche bat beaucoup plus vite que le droit.",
+"c": "Une ampoule de ce côté est grillée.",
+"d": "Les autres voient mal que je vais tourner.",
+"f": "Je change l’ampoule. Si rien ne change, je vais au garage.",
+"n": 2,
+"g": "i:fleche"
+},
+{
+"id": "fe-phare",
+"t": "Un phare n’éclaire plus",
+"s": "Un de mes deux phares n’éclaire plus.",
+"c": "L’ampoule est grillée.",
+"d": "Je vois moins bien, et de loin on me prend pour une moto.",
+"f": "Je change l’ampoule tout de suite, avant de rouler la nuit.",
+"n": 2,
+"g": "i:phare"
+},
+{
+"id": "fe-stop",
+"t": "Les feux stop ne marchent plus",
+"s": "On me dit que mes feux stop ne s’allument plus.",
+"c": "Un fusible est grillé, ou le contacteur de la pédale de frein est en panne.",
+"d": "Celui qui me suit ne voit pas que je freine : il peut me rentrer dedans.",
+"f": "Je contrôle le fusible et les ampoules avant de repartir. Si ça ne marche toujours pas, j’appelle un garage.",
+"n": 2,
+"g": "i:pedale son:arriere"
+},
+{
+"id": "fe-gauche",
+"t": "Tous les feux d’un côté éteints",
+"s": "Tous les feux de gauche se sont éteints en même temps.",
+"c": "Un fusible est grillé.",
+"d": "Les autres voient mal ma voiture, surtout la nuit.",
+"f": "Je mets un fusible de la même valeur. S’il grille encore, je vais au garage.",
+"n": 2,
+"g": "i:fusible"
+},
+{
+"id": "fe-fusible",
+"t": "Le fusible grille encore",
+"s": "Je change un fusible et il grille encore.",
+"c": "Il y a un court-circuit.",
+"d": "Avec un fusible plus fort, les fils chauffent et peuvent prendre feu.",
+"f": "Je ne mets jamais un fusible plus fort. Je vais au garage.",
+"n": 1,
+"g": "i:fusible"
+},
+{
+"id": "fe-cata",
+"t": "Un catadioptre cassé",
+"s": "Un catadioptre rouge est cassé à l’arrière.",
+"c": "Il a reçu un choc.",
+"d": "La nuit, si mes feux sont éteints ou en panne, il ne renvoie plus la lumière des autres : on ne me voit pas.",
+"f": "Je le fais remplacer.",
+"n": 1,
+"g": "i:cata son:arriere"
+}
+]
+},
+{
+"nom": "Les vitres et les rétroviseurs",
+"l": [
+{
+"id": "vi-balais",
+"t": "Les essuie-glaces laissent des traces",
+"s": "Les essuie-glaces sautent et laissent des traces.",
+"c": "Les balais sont usés, ou le pare-brise est gras.",
+"d": "Sous la pluie, je vois mal la route.",
+"f": "Je nettoie le pare-brise. Si les traces restent, je change les balais.",
+"n": 2,
+"g": "i:balai"
+},
+{
+"id": "vi-lave",
+"t": "Le lave-glace ne sort plus",
+"s": "J’actionne le lave-glace, et rien ne sort.",
+"c": "Le réservoir est vide, ou un gicleur est bouché ou gelé.",
+"d": "Avec un pare-brise sale et le soleil en face, je ne vois plus rien.",
+"f": "Je remplis le réservoir, avec un produit antigel en hiver, et je débouche le gicleur. Si rien ne change, je vais au garage : la pompe est peut-être en panne.",
+"n": 2,
+"g": "i:gicleur"
+},
+{
+"id": "vi-retro",
+"t": "Un rétroviseur cassé",
+"s": "Mon rétroviseur extérieur gauche est cassé.",
+"c": "Il a reçu un choc.",
+"d": "Avant de changer de bande, je ne vois plus qui arrive derrière moi.",
+"f": "Je le fais remplacer avant de reprendre la route.",
+"n": 1,
+"g": "i:retro"
+}
+]
+},
+{
+"nom": "L’échappement",
+"l": [
+{
+"id": "ec-bruit",
+"t": "Un bruit de moto",
+"s": "Ma voiture fait un bruit de moto depuis hier.",
+"c": "L’échappement est percé.",
+"d": "Le monoxyde de carbone peut entrer dans la voiture. Il ne se sent pas et il peut tuer.",
+"f": "J’ouvre les vitres et je vais au garage. Si j’ai mal à la tête, je m’arrête et je sors.",
+"n": 1,
+"g": "son:pot"
+},
+{
+"id": "ec-bleue",
+"t": "De la fumée bleue",
+"s": "De la fumée bleue sort du pot.",
+"c": "Le moteur brûle de l’huile.",
+"d": "S’il n’y a plus assez d’huile, le moteur casse.",
+"f": "Je contrôle le niveau d’huile et je vais au garage.",
+"n": 1,
+"g": "bleue"
+},
+{
+"id": "ec-noire",
+"t": "De la fumée noire",
+"s": "De la fumée noire sort du pot.",
+"c": "La combustion est mauvaise : trop de carburant ou pas assez d’air. L’injection ou la vanne EGR est à contrôler.",
+"d": "La voiture pollue, manque de force et peut boucher son filtre à particules.",
+"f": "Je vais au garage.",
+"n": 1,
+"g": "noire"
+},
+{
+"id": "ec-blanche",
+"t": "Une épaisse fumée blanche",
+"s": "Une épaisse fumée blanche sort du pot, même quand le moteur est chaud.",
+"c": "Du liquide de refroidissement brûle : le joint de culasse est abîmé.",
+"d": "Le moteur perd son liquide, chauffe trop et peut casser.",
+"f": "Je m’arrête, je coupe le moteur et j’appelle un dépanneur. Un peu de vapeur à froid, par contre, c’est normal.",
+"n": 0,
+"g": "blanche"
+}
+]
+},
+{
+"nom": "Les ceintures et le klaxon",
+"l": [
+{
+"id": "ce-bloque",
+"t": "La ceinture ne se bloque pas",
+"s": "Je tire d’un coup sec sur la ceinture, et elle ne se bloque pas.",
+"c": "L’enrouleur est abîmé.",
+"d": "En cas de choc, elle ne retient pas la personne.",
+"f": "Personne ne s’assoit à cette place. Je fais changer la ceinture.",
+"n": 1,
+"g": "t:ceinture"
+},
+{
+"id": "ce-fil",
+"t": "La ceinture est abîmée",
+"s": "La sangle de la ceinture est coupée ou effilochée.",
+"c": "Elle a frotté quelque part, ou elle a servi dans un choc.",
+"d": "Elle peut casser au moment où on en a besoin.",
+"f": "Personne ne s’assoit à cette place. Je fais changer la ceinture, comme après un accident.",
+"n": 1,
+"g": "t:ceinture"
+},
+{
+"id": "ce-klaxon",
+"t": "Le klaxon est muet",
+"s": "J’appuie sur le klaxon, et il ne fait aucun bruit.",
+"c": "Le fusible est grillé, ou le klaxon est en panne.",
+"d": "Je ne peux plus avertir quelqu’un d’un danger.",
+"f": "Je contrôle le fusible. S’il est bon, je vais au garage.",
+"n": 2,
+"g": "i:klaxon"
+}
+]
+},
+{
+"nom": "Le moteur et la batterie",
+"l": [
+{
+"id": "mo-huile",
+"t": "Le témoin d’huile s’allume",
+"s": "Ce témoin rouge s’allume et reste allumé.",
+"c": "Il n’y a plus assez de pression d’huile.",
+"d": "Le moteur n’est plus bien graissé et peut casser très vite.",
+"f": "Je m’arrête tout de suite, je coupe le moteur et je contrôle le niveau d’huile. Si le témoin reste allumé, j’appelle un dépanneur.",
+"n": 0,
+"g": "t:huile"
+},
+{
+"id": "mo-chaud",
+"t": "Le moteur chauffe",
+"s": "L’aiguille de température monte dans le rouge.",
+"c": "Le moteur n’est plus assez refroidi : il manque du liquide, ou le circuit est en panne.",
+"d": "Le moteur peut casser. Le liquide brûlant peut gicler si on ouvre le bouchon.",
+"f": "Je m’arrête, je coupe le moteur et je laisse refroidir. Je n’ouvre jamais le bouchon à chaud.",
+"n": 0,
+"g": "vapeur t:temperature"
+},
+{
+"id": "mo-batterie",
+"t": "Le témoin de batterie s’allume",
+"s": "Ce témoin rouge s’allume pendant que je roule.",
+"c": "La batterie n’est plus rechargée : l’alternateur ou sa courroie est en panne.",
+"d": "La voiture roule sur la batterie et finira par s’arrêter.",
+"f": "J’éteins la radio, la clim et le dégivrage, et je vais au garage le plus proche. Si le volant devient dur ou si le moteur chauffe, je m’arrête.",
+"n": 1,
+"g": "t:batterie"
+},
+{
+"id": "mo-clic",
+"t": "Un clic au démarrage",
+"s": "Je tourne la clé : un clic, et le moteur ne part pas.",
+"c": "La batterie est faible, ou le démarreur est en panne.",
+"d": "Je reste bloqué. Avec des câbles mal branchés, une étincelle peut faire exploser la batterie.",
+"f": "Je démarre avec des câbles : le plus sur le plus, puis le moins sur une partie en métal de la voiture en panne. Ensuite, je fais tester la batterie.",
+"n": 2,
+"g": "son:avant"
+},
+{
+"id": "mo-turbo",
+"t": "Un sifflement et moins de force",
+"s": "J’entends un sifflement anormal et la voiture manque de force.",
+"c": "Le turbo est abîmé.",
+"d": "Un dépassement devient dangereux, et le moteur peut s’abîmer.",
+"f": "Je roule doucement jusqu’au garage, sans accélérer fort.",
+"n": 1,
+"g": "son:avant"
+},
+{
+"id": "mo-voyant",
+"t": "Le témoin moteur s’allume",
+"s": "Ce témoin orange s’allume.",
+"c": "Il y a un problème dans la gestion du moteur ou dans l’antipollution, par exemple une sonde lambda.",
+"d": "La voiture peut manquer de force et abîmer son catalyseur.",
+"f": "Je roule calmement jusqu’au garage. S’il clignote, je lève le pied et je m’arrête dès que possible.",
+"n": 1,
+"g": "t:moteur"
+},
+{
+"id": "mo-fap",
+"t": "Le voyant du filtre à particules",
+"s": "Je ne fais que de petits trajets, et le voyant du filtre à particules s’allume.",
+"c": "Le filtre est plein de suie.",
+"d": "S’il se bouche, la voiture manque de force et il faut le remplacer.",
+"f": "Je roule 15 à 20 minutes à régime soutenu, là où c’est permis. Si le voyant reste allumé, je vais au garage.",
+"n": 2,
+"g": "son:pot"
+},
+{
+"id": "mo-fuite",
+"t": "Une tache sous la voiture",
+"s": "Je trouve une tache sous la voiture garée.",
+"c": "C’est peut-être de l’huile, du liquide de refroidissement ou du liquide de frein.",
+"d": "Sans son liquide, le moteur casse ou les freins lâchent.",
+"f": "Avant de partir, je contrôle les niveaux. S’il en manque, je ne roule pas. De l’eau claire sous une voiture climatisée, c’est normal.",
+"n": 0,
+"g": "son:dessous"
+}
+]
+},
+{
+"nom": "L’embrayage et la boîte de vitesses",
+"l": [
+{
+"id": "tr-patine",
+"t": "L’embrayage patine",
+"s": "Le moteur monte dans les tours, mais la voiture n’accélère pas.",
+"c": "Le disque d’embrayage est usé : il patine.",
+"d": "Je n’ai plus assez de force pour dépasser ou pour monter une côte.",
+"f": "J’accélère doucement et je fais changer l’embrayage au garage.",
+"n": 1,
+"g": "i:compte"
+},
+{
+"id": "tr-craque",
+"t": "Un craquement en passant une vitesse",
+"s": "Ça craque quand je passe une vitesse.",
+"c": "La pédale d’embrayage n’est pas assez enfoncée, ou un synchroniseur est usé.",
+"d": "La boîte de vitesses s’abîme, et une vitesse peut ne plus passer.",
+"f": "J’enfonce la pédale à fond. Si ça craque encore, je vais au garage.",
+"n": 1,
+"g": "i:levier"
+},
+{
+"id": "tr-brule",
+"t": "Une odeur de brûlé dans une côte",
+"s": "Ça sent le brûlé après plusieurs démarrages en côte.",
+"c": "L’embrayage a surchauffé.",
+"d": "Le disque s’use très vite, et il finit par patiner.",
+"f": "Je m’arrête et je laisse refroidir. Ensuite, je reste moins longtemps au point de patinage.",
+"n": 2,
+"g": "son:dessous"
+}
+]
+}
+]

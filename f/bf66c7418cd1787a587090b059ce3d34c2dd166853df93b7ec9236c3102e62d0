@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Brevet II moniteur</title>
+<meta name="claude:search" content="Application de mémorisation pour le brevet II moniteur : 267 questions d'examen, panneaux, mécanique et schémas.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="polices/polices.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+<link href="jeu.css" rel="stylesheet">
+<link href="plus.css" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+<script src="typo.js"></script>
+<script src="jeu.js"></script>
+<script src="recompenses.js"></script>
+<script src="temoins.js"></script>
+<script src="minijeux.js"></script>
+<script src="correction.js"></script>
+<script src="accueil.js"></script>
+<script src="cours.js"></script>
+<script src="jeux2.js"></script>
+<script src="jumeaux.js"></script>
+<script src="lecon.js"></script>
+<script src="examen.js"></script>
+<script src="expose-mots.js"></script>
+<script src="expose.js"></script>
+<script src="bienvenue.js"></script>
+<script src="fiches.js"></script>
+<script src="defauts.js"></script>
+<script src="oral.js"></script>
+<script>
+"use strict";
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const ins=s=>s.replace(/ ([:;?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
+const fmt=s=>ins(esc(s)).replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>');
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='brevet2-v1';
+
+/* ---------- état et sauvegarde ---------- */
+let S={exam:'2027-01-30',cards:{},signs:{},minutes:{},updated:0};
+let D={q:[],themes:[],meca:[],code:[],signs:[],schemas:[],temoins:[],pannes:[]};
+let cloud=null, cloudBusy=false, cloudTimer=null, cloudMsg='Ta progression est enregistrée sur cet appareil.';
+const objet=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+/* retire seulement ce qui n'a pas la bonne forme : une donnée abîmée ne doit jamais bloquer un écran */
+function propre(o){
+  for(const k of['cards','signs','minutes'])if(!objet(o[k]))o[k]={};
+  for(const k of['fav','cours','expo','reglex','def','oral'])if(k in o&&!objet(o[k]))delete o[k];
+  for(const k of['cards','signs','cours','expo','def'])for(const i in o[k])if(!objet(o[k][i]))delete o[k][i];
+  for(const i in o.minutes)if(!isFinite(o.minutes[i]))delete o.minutes[i];
+  for(const i in o.cours)if(!Array.isArray(o.cours[i].e))o.cours[i].e=[];
+  if('blancs'in o)o.blancs=Array.isArray(o.blancs)?o.blancs.filter(objet):[];
+  if(o.exam&&!/^\d{4}-\d\d-\d\d$/.test(o.exam))delete o.exam;
+  return o;
+}
+/* une copie de la progression et du jeu par jour : si l'enregistrement est abîmé, on repart de la copie */
+const COPIE='brevet2-copie',lire=k=>{try{const o=JSON.parse(localStorage.getItem(k));return objet(o)?o:null}catch(e){return null}};
+function loadLocal(){
+  let c=lire(COPIE),o=lire(KEY);
+  if(c&&!objet(c.cards))c=null;
+  if(c&&objet(c.jeu)&&!lire('b2game'))JEU.restore(c.jeu);
+  if((!o||!objet(o.cards))&&c){o=Object.assign({},c);delete o.copie;delete o.jeu}
+  if(o)S=Object.assign(S,propre(o));
+  const n=x=>Object.keys(x.cards).length;
+  if(o&&(!c||c.copie!==today()&&(n(S)>=n(c)||diffDays(c.copie,today())>7)))try{localStorage.setItem(COPIE,JSON.stringify(Object.assign({},S,{copie:today(),jeu:JEU.data()})))}catch(e){}
+  /* l'ancienne date de départ (26 janvier) devient celle de l'examen officiel, une seule fois : une date choisie ensuite est gardée */
+  if(!S.d30){if(S.exam==='2027-01-26')S.exam='2027-01-30';S.d30=1}
+  if(S.signs&&S.signs.F52b){S.signs.F52bis=S.signs.F52b;delete S.signs.F52b}}
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloud,2500)}
+}
+async function pushCloud(){
+  if(!cloud||cloudBusy)return;cloudBusy=true;
+  try{await cloud.set({json:JSON.stringify(S),t:S.updated});cloudMsg='Sauvegardé sur ton compte à '+new Date().toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'})+'.'}catch(e){cloudMsg='Sauvegarde sur ton compte impossible ici : ta progression reste sur cet appareil. Utilise la copie par texte ci-dessous.'}
+  cloudBusy=false;var c=document.getElementById('cmsg');if(c)c.textContent=cloudMsg;
+}
+async function initCloud(){
+  if(!window.claude)return; // application installée : sauvegarde locale uniquement
+  try{
+    const user=await claude.use('user'),db=await claude.use('db');
+    if(!user||!db){cloudMsg='Sauvegarde sur ton compte indisponible pour ce compte : ta progression reste sur cet appareil. Utilise la copie par texte ci-dessous.';var c0=document.getElementById('cmsg');if(c0)c0.textContent=cloudMsg;return}
+    const id=await user.id();
+    const ref=db.doc('data/users/'+id+'/progress');
+    const snap=await ref.get();
+    if(snap&&snap.exists){
+      const d=snap.data();
+      if(d&&d.json&&d.t>(S.updated||0)){try{const o=JSON.parse(d.json);if(o&&o.cards){S=Object.assign({exam:'2027-01-30',cards:{},signs:{},minutes:{}},o);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};render()}}catch(e){}}
+    }
+    cloud=ref; // l'écriture ne démarre qu'après la lecture
+    cloudMsg='Sauvegarde en ligne : connectée.';var c1=document.getElementById('cmsg');if(c1)c1.textContent=cloudMsg;
+    if(S.updated&&Object.keys(S.cards).length)pushCloud();
+  }catch(e){cloudMsg='Sauvegarde sur ton compte impossible ici : ta progression reste sur cet appareil. Utilise la copie par texte ci-dessous.';var c2=document.getElementById('cmsg');if(c2)c2.textContent=cloudMsg}
+}
+
+/* ---------- cartes ---------- */
+const card=id=>S.cards[id]||(S.cards[id]={});
+const Qid={};
+function isAcq(c){return c&&c.ok&&c.ok.length>=2}
+function state(id){const c=S.cards[id];if(!c||!c.start)return 'new';return isAcq(c)?'acq':'mid'}
+const LADDER=[1,3,10,20];
+function answerOpen(id,ok,hard){
+  const c=card(id),t=today();
+  c.ok=c.ok||[];
+  if(ok&&hard){c.hard=(c.hard||0)+1;c.fail=false;c.due=addDays(t,1)}
+  else if(ok){
+    if(!c.ok.includes(t))c.ok.push(t);
+    const n=c.ok.length;
+    c.due=addDays(t,LADDER[Math.min(n-1,LADDER.length-1)]);
+    c.fail=false;
+  }else{
+    c.ok.pop();c.fail=true;c.wrong=(c.wrong||0)+1;c.due=t;
+  }
+  c.last=t;save();
+}
+function themeStats(){
+  return D.themes.map(th=>{
+    const qs=D.q.filter(q=>q.t===th.code);
+    const a=qs.filter(q=>state(q.id)==='acq').length;
+    const m=qs.filter(q=>state(q.id)==='mid').length;
+    return {th,n:qs.length,a,m,done:qs.length>0&&a===qs.length};
+  });
+}
+function prepScore(){
+  if(!D.q.length)return 0;
+  return Math.round(D.q.reduce((t,q)=>{const st=state(q.id),c=S.cards[q.id]||{};return t+(st==='acq'?1:st==='mid'?(c.fail?0.1:0.4):0)},0)*100/D.q.length);
+}
+function quotaInfo(){
+  const t=today(),left=diffDays(t,S.exam);
+  const unseen=D.q.filter(q=>state(q.id)==='new').length;
+  const startedToday=D.q.filter(q=>(S.cards[q.id]||{}).start===t).length;
+  const days=Math.max(1,left-7);
+  const base=Math.ceil((unseen+startedToday)/days);
+  const u=unseen+startedToday,max=Math.min(30,Math.max(25,Math.ceil(u/Math.max(1,left))));  /* peu de jours : un peu plus par jour, pour tout voir une fois */
+  const quota=u?Math.min(max,Math.max(4,base)):0;
+  return {left,unseen,startedToday,quota,todayNew:Math.min(unseen,Math.max(0,quota-startedToday))};
+}
+/* Jour où une question revient. Si ce jour tombe après l'examen, elle revient quand même une fois dans les 7 derniers jours :
+   le rang de la question répartit ces dernières révisions sur toute la semaine. */
+function echeance(c,i){
+  const f=S.exam,s=addDays(f,-7);
+  if(!c.due||c.due<f||c.last>=s||today()>=f)return c.due;
+  const a=addDays(s,i%7),b=addDays(c.last,4);return a>b?a:b;
+}
+function dueCards(){const t=today();return D.q.filter((q,i)=>{const c=S.cards[q.id];return c&&c.start&&c.due&&echeance(c,i)<=t})}
+/* les ratées d'abord, puis celles qui attendent depuis le plus longtemps par rapport à leur rythme */
+const urgence=q=>{const c=S.cards[q.id]||{};return(c.fail?99:0)+diffDays(c.last||today(),today())/(LADDER[Math.min((c.ok||[]).length,LADDER.length)-1]||1)};
+const parUrgence=l=>shuffle(l).sort((a,b)=>urgence(b)-urgence(a));
+/* une séance = une vingtaine de questions ; s'il y en a plus aujourd'hui, la suite se fait quand on veut */
+function bloc(plus){
+  const l=dueCards().length,i=quotaInfo(),n=plus?Math.min(5,i.unseen):i.todayNew;if(l+n<=26)return{d:l,n,reste:0};
+  const d=Math.min(l,Math.max(14,20-n)),k=Math.min(n,20-d);return{d,n:k,reste:l+n-d-k};
+}
+
+/* ---------- navigation ---------- */
+let tab='home',sub={};
+/* la rubrique du bas qui reste allumée */
+const haut=t=>PARENT[t]?haut(PARENT[t]):t;
+const NAV=[['home','Accueil'],['reviser','Réviser'],['study','Cours'],['game','Jeux']],PARENT={session:'home',errors:'reviser',examen:'reviser',fiche:'reviser',expose:'reviser',oral:'expose',signs:'study',moi:'home'};
+function go(t,s){if(tab==='game'&&t!=='game')MINI.arreter();const autre=t!==tab;tab=t;sub=s||{};render();const m=$('#main');m.scrollTop=0;if(autre&&!RECO.calme()&&m.animate)m.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'})}
+function render(){
+  $('#nav').innerHTML=NAV.map(([k,l])=>`<button class="${haut(tab)===k?'on':''}" ${haut(tab)===k?'aria-current="page"':''} data-go="${k}">${ico(k)}${l}</button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  $('#app').classList.remove('large','accueil','plein','bienvenue');
+  ({home:vHome,moi:vMoi,reviser:vReviser,session:vSession,study:vStudy,signs:vSigns,game:()=>JEU.show($('#main')),errors:vErrors,fiche:vFiche,examen:EXAMEN.vue,expose:EXPOSE.vue,oral:ORAL.vue,bienvenue:BIENVENUE.vue})[tab]();
+}
+
+/* ---------- Séance ---------- */
+let SES=null;
+function trapQs(){
+  const seen=D.q.filter(q=>q.opts&&q.opts.filter(o=>/\d+(?:[.,]\d+)?\s*(?:h|heures?|m|km|km\/h|mg|g|%|jours?|ans|mois|min|minutes?|secondes?|cm|mm|bars?|t|kg|l|mg\/l)(?![a-zéèà])/i.test(o)).length>=3);
+  const v=seen.filter(q=>state(q.id)!=='new');
+  return v.length>=3?v:seen;
+}
+function buildSession(opts){
+  const t=today();let steps=[],title='Séance du jour';
+  if(opts.mode==='errors'){
+    shuffle(D.q.filter(q=>(S.cards[q.id]||{}).fail)).forEach(q=>steps.push({k:'open',id:q.id}));title='Mes erreurs';
+  }else if(opts.mode==='favs'){
+    shuffle(D.q.filter(q=>(S.fav||{})[q.id])).forEach(q=>steps.push({k:'open',id:q.id,fav:1}));title='Mes favoris';
+  }else if(opts.mode==='quick'){
+    let due=parUrgence(dueCards()).slice(0,8);
+    due.forEach(q=>steps.push({k:'open',id:q.id}));
+    if(due.length<4){
+      piocher(3).forEach(q=>{if(q.opts)steps.push({k:'qcm',id:q.id,fresh:1});steps.push({k:'open',id:q.id,fresh:1})});
+    }
+    title='Cinq minutes';
+  }else if(opts.mode==='trap'){
+    shuffle(trapQs()).slice(0,10).forEach(q=>steps.push({k:'qcm',id:q.id}));title='Questions pièges';
+  }else{
+    const b=bloc(opts.more),n=b.n;
+    shuffle(parUrgence(dueCards()).slice(0,b.d)).forEach(q=>steps.push({k:'open',id:q.id}));
+    const fresh=piocher(n);
+    fresh.forEach(q=>{if(q.opts)steps.push({k:'qcm',id:q.id,fresh:1})});
+    shuffle(fresh).forEach(q=>steps.push({k:'open',id:q.id,fresh:1}));
+    if(opts.more){
+      /* toujours 5 questions : s'il n'y a plus assez de nouvelles, on reprend celles qui attendent depuis le plus longtemps */
+      const pris=steps.map(x=>x.id),vues=parUrgence(D.q.filter(q=>state(q.id)!=='new'&&!pris.includes(q.id))),jour=q=>(S.cards[q.id]||{}).last===t?1:0;
+      vues.sort((a,b)=>jour(a)-jour(b)).slice(0,Math.max(0,5-b.d-fresh.length)).forEach(q=>steps.push({k:'open',id:q.id}));
+      title='Séance supplémentaire';
+    }
+  }
+  return {title,steps,i:0,res:{ok:0,mi:0,ko:0},txt:'',jour:t,failed:[],tlast:Date.now(),t0:Date.now(),opts,done:false,miniAdded:false};
+}
+/* nouvelles questions : au hasard, en changeant de thème à chaque fois. Tous les thèmes avancent ensemble. */
+function piocher(n){
+  const T={};D.q.forEach(q=>{const x=T[q.t]=T[q.t]||{t:q.t,n:0,vu:0,l:[]};x.n++;state(q.id)==='new'?x.l.push(q):x.vu++});
+  const L=Object.values(T);L.forEach(x=>{x.l=shuffle(x.l)});const r=[];let avant='';
+  while(r.length<n){
+    const libre=L.filter(x=>x.l.length);if(!libre.length)break;
+    const c=libre.filter(x=>x.t!==avant),rang=x=>x.vu/x.n+Math.random()*.15,x=(c.length?c:libre).map(y=>[rang(y),y]).sort((a,b)=>a[0]-b[0])[0][1];
+    r.push(x.l.pop());x.vu++;avant=x.t;
+  }
+  return r;
+}
+function tick(){const n=Date.now(),dt=Math.min((n-SES.tlast)/1000,120);SES.tlast=n;S.minutes[today()]=(S.minutes[today()]||0)+dt/60}
+const enonce=q=>q.qo||q.q;
+const nomTheme=q=>{const t=D.themes.find(x=>x.code===q.t);return t?t.title.split(/[,:]/)[0].trim():''};
+/* images montrées avec la question : panneaux cités et photo à commenter */
+function imagesQ(q){
+  const l=(q.s||[]).map(k=>D.signs.find(s=>s.code===k)).filter(Boolean);
+  return(l.length?`<div class="q-pan${l.length>3?' petit':''}">${l.map(s=>`<figure><img src="panneaux/${esc(s.fichier)}" alt="${q.nu?'Panneau':'Panneau '+esc(s.code)}">${q.nu?'':`<figcaption>${esc(s.code)}</figcaption>`}</figure>`).join('')}</div>`:'')+TEMOINS.avant(q);
+}
+const expliquer=(q,titre)=>`<details class="q-plus"><summary>${titre}</summary><div class="in">${answerHtml(q,true)}</div></details>`;
+const essentiel=q=>q.ret?`<div class="ret"><small>L’essentiel</small>${fmt(q.ret)}</div>`:'';
+/* les points attendus, à cocher ou décocher d'un toucher */
+const COCHE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
+const listePoints=(q,ok)=>`<div class="ex-pts">${q.k.map((p,k)=>`<button role="checkbox" aria-checked="${!!ok[k]}" data-c="${k}"><i>${COCHE}</i><span>${fmt(p[0])}</span></button>`).join('')}</div>`;
+function brancherPoints(z,ok,maj){z.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=+b.dataset.c;ok[k]=!ok[k];b.setAttribute('aria-checked',ok[k]);RECO.son('tic');maj()})}
+const VERDICT=[['no','À revoir'],['mi','Presque'],['ok','Juste']];
+
+function vSession(){
+  if(!SES||sub.restart||sub.mode||sub.more){SES=buildSession(sub);sub={}}
+  const s=SES,m=$('#main'),quitter=()=>go(s.opts.mode?'reviser':'home');
+  if(!s.steps.length){m.innerHTML=`${titreRetour('q-x',esc(s.title))}<div class="card"><p><b>Rien à travailler pour le moment.</b></p><p class="muted">Toutes tes révisions du jour sont faites.</p></div><button class="btn y big" id="more">Continuer avec 5 questions de plus</button>`;
+    $('#q-x').onclick=quitter;$('#more').onclick=()=>{SES=buildSession({more:true});render()};return}
+  if(s.i>=s.steps.length){
+    // fin : mini-examen de 5 questions mélangées, pas encore vues aujourd'hui (une fois par jour), puis bilan
+    if(!s.miniAdded&&!s.opts.mode&&S.mini!==today()){
+      s.miniAdded=true;
+      const pick=shuffle(D.q.filter(q=>state(q.id)!=='new'&&S.cards[q.id].last!==today())).slice(0,5);
+      if(pick.length>=5){S.mini=today();save();pick.forEach(q=>s.steps.push({k:'open',id:q.id,mini:1}));return vSession()}
+    }
+    // rejouer une fois les ratés du jour
+    if(!s.replayed&&s.failed.length){s.replayed=true;shuffle(s.failed).forEach(id=>s.steps.push({k:'open',id,replay:1}));s.failed=[];return vSession()}
+    return summary();
+  }
+  const st=s.steps[s.i],q=Qid[st.id],mot=st.mini?'Mini-examen':st.replay?'Encore une fois':'';plein();
+  const suite=()=>{s.i++;s.txt='';render();$('#main').scrollTop=0};
+  const page=(corps,bas)=>{m.innerHTML=`<div class="q-page">${teteQ('q-x',barreQ(s.i,s.steps.length),`${s.i+1} sur ${s.steps.length}`)}<div class="q-corps"><p class="q-sur">${mot?`<span class="tag">${mot}</span> `:''}${esc(nomTheme(q))}</p>${corps}</div><div class="q-bas" id="bas" ${bas?'':'hidden'}>${bas}</div></div>`;$('#q-x').onclick=quitter};
+  /* un seul bouton en bas : le verdict, puis la suite */
+  const conclure=(v,titre,txt)=>{const b=$('#bas');b.hidden=false;b.className='q-bas '+VERDICT[v][0];b.innerHTML=`<p class="q-ver" role="status"><b>${titre}</b>${txt?`<span>${txt}</span>`:''}</p><button class="btn y big" id="nx">Suite</button>`};
+  if(st.k==='qcm'){
+    const idx=shuffle(q.opts.map((_,i)=>i));
+    page(`<h2 class="q">${fmt(q.q)}</h2>${imagesQ(q)}<div id="opts">${idx.map(i=>`<button class="opt" data-i="${i}">${fmt(q.opts[i])}</button>`).join('')}</div><div id="fb"></div>`,'');
+    m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=+b.dataset.i===q.ci;tick();
+      m.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.ci)x.classList.add('good')});
+      if(!ok)b.classList.add('bad');
+      const c=card(q.id);if(!c.start)c.start=today();c.qcm=today();c.qok=ok;save();RECO.evt(ok?'juste':'faux');
+      $('#fb').innerHTML=essentiel(q)+expliquer(q,'Voir l’explication');
+      conclure(ok?2:0,ok?'Juste':'Pas tout à fait',ok?'':'La bonne réponse est en vert.');
+      $('#nx').onclick=suite;$('#nx').focus({preventScroll:true});wireAnswer(q,m);
+      montrerBas($('#fb'));
+    });
+    return;
+  }
+  /* réponse écrite, puis correction point par point */
+  const voix=!!S.voix,change=()=>{S.voix=voix?0:1;save();render()};
+  const nb=CORR.demande(q),attendu=`<p class="muted">${nb>1?`${nb} points attendus`:'1 seul point attendu'}</p>`;
+  const corps=t=>`<h2 class="q">${fmt(enonce(q))}</h2>${attendu}${imagesQ(q)}${t}`;
+  const aide=(S.ecrits||0)<3?'<p class="muted" id="aide">L’application cherche les idées, pas les mots exacts. Tu peux aussi dicter avec le micro de ton clavier.</p>':'';
+  if(voix)page(corps(`<p>Réponds à voix haute, avec des phrases complètes, comme devant le jury.</p><button class="btn ghost sm" id="mode" style="margin-top:10px">Répondre par écrit</button>`),`<button class="btn y big" id="voir">J’ai répondu</button>`);
+  else page(corps(`<textarea id="rep" rows="4" placeholder="Écris avec tes mots, même très court" aria-label="Ta réponse">${esc(s.txt||'')}</textarea>${aide}<button class="btn ghost sm" id="mode" style="margin-top:10px">Répondre à voix haute</button>`),
+    `<div class="q-2"><button class="btn ghost" id="voir">Voir la réponse</button><button class="btn y" id="cor">Corriger</button></div>`);
+  $('#mode').onclick=change;
+  const z=$('#rep'),maj=()=>{s.txt=z.value;$('#cor').disabled=!z.value.trim();z.style.height='auto';z.style.height=Math.min(z.scrollHeight+4,320)+'px'};
+  if(z){maj();z.oninput=maj;z.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&z.value.trim())$('#cor').click()}}
+  const corriger=txt=>{
+    const c=CORR.corriger(q,txt),ok=c.pts.map(p=>p.ok);let alerte=c.alerte;if(txt)S.ecrits=(S.ecrits||0)+1;
+    page(`<h2 class="q moyen">${fmt(enonce(q))}</h2>${txt?`<div class="q-moi"><small>Ta réponse</small>${esc(txt)}</div>`:''}
+    <p class="q-dit">${txt?`${q.d?`Voici les réponses possibles. Il en fallait ${CORR.demande(q)}. Les tiennes sont cochées.`:'Voici les points attendus. Ceux de ta réponse sont cochés.'} Si l’application s’est trompée, touche le point.`:voix?'Touche les points que tu as dits, même avec d’autres mots.':'Touche les points que tu connaissais.'}</p>${alerteQ(alerte)}${listePoints(q,ok)}${essentiel(q)}${expliquer(q,'Voir la réponse complète')}`,' ');
+    const verdict=()=>{const k=ok.filter(Boolean).length,v=Math.min(CORR.note(k,CORR.demande(q)),alerte?1:2),t=S.cards[q.id]||{},d=echeance({due:addDays(today(),LADDER[Math.min(((t.ok||[]).includes(today())?t.ok.length:(t.ok||[]).length+1)-1,LADDER.length-1)]),last:today()},D.q.indexOf(q)),j=diffDays(today(),d);
+      conclure(v,VERDICT[v][1],`${CORR.bilanPoints(q,k,alerte)}. ${v===2?(d>=S.exam&&today()<S.exam?'Elle est prête pour l’examen.':`Elle revient ${j>1?`dans ${j} jours`:'demain'}.`):v===1?'Elle revient demain.':!st.replay&&!s.opts.mode?'Elle revient en fin de séance.':'Elle reste dans tes erreurs.'}`);
+      $('#nx').onclick=()=>{
+        tick();const c=card(q.id);if(!c.start)c.start=today();answerOpen(q.id,v>0,v===1);if(v===2)RECO.evt('juste',{muet:1});
+        if(v===2)s.res.ok++;else if(v===1)s.res.mi++;else{s.res.ko++;if(!st.replay&&!s.opts.mode)s.failed.push(q.id);s.weak=s.weak||{};s.weak[q.t]=(s.weak[q.t]||0)+1}
+        suite();
+      };return v};
+    const v=verdict();brancherPoints(m,ok,()=>{alerte='';const a=$('#alerte');if(a)a.remove();verdict()});wireAnswer(q,m);m.scrollTop=0;if(txt)RECO.son(v===2?'ok':v===1?'tic':'ko');$('#nx').focus({preventScroll:true});
+  };
+  if(z)$('#cor').onclick=()=>corriger(z.value.trim());$('#voir').onclick=()=>corriger('');
+}
+/* réponse inversée, dans le désordre ou contredite : le dire avant la liste des points */
+const ALERTE={inverse:'Attention, tu as sans doute inversé deux choses.',ordre:'Les éléments sont là, mais pas dans le bon ordre.',contre:'Attention, une partie de ta réponse dit le contraire.',hesite:'Tu donnes deux réponses. Devant le jury, choisis-en une seule.',chiffre:'Attention, un de tes chiffres n’est pas bon.',sens:'Attention au sens : plus ou moins, minimum ou maximum ?'};
+const alerteQ=a=>a?`<p class="q-alerte" id="alerte" role="alert">${ALERTE[a]}</p>`:'';
+/* fait apparaître un bloc au-dessus du bouton collé en bas, sans cacher le haut de la question plus que nécessaire */
+function montrerBas(e){const m=$('#main'),b=$('#bas'),r=e.getBoundingClientRect(),h=(b&&!b.hidden?b.getBoundingClientRect().top:m.getBoundingClientRect().bottom)-12;if(r.bottom>h)m.scrollBy({top:r.bottom-h,behavior:RECO.calme()?'auto':'smooth'})}
+/* le clavier du téléphone s'ouvre : la réponse reste visible au-dessus du bouton */
+addEventListener('resize',()=>{const z=document.activeElement;if(z&&z.tagName==='TEXTAREA'&&z.closest('.q-page'))montrerBas(z)});
+function summary(){
+  const s=SES,m=$('#main'),q=quotaInfo(),b=bloc(),encore=s.opts.mode?0:b.d+b.n+b.reste,r=s.res,n=r.ok+r.mi+r.ko;if(!s.compte){s.compte=1;if(!s.opts.mode){S.fait=today();save()}RECO.evt('seance')}
+  const weak=s.weak?Object.entries(s.weak).sort((a,b)=>b[1]-a[1]).slice(0,3):[],mins=Math.round(S.minutes[today()]||0);plein(false);
+  m.innerHTML=`<h2>Séance terminée</h2><div class="card"><div class="stats">${[[r.ok,'juste'+(r.ok>1?'s':'')],[r.mi,'presque'],[r.ko,'à revoir']].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('')}</div>${n?'':'<p class="muted" style="margin:12px 0 0">Cette séance n’avait que des questions à choix.</p>'}</div>
+  ${weak.length?`<h3>À relire</h3><div class="liste">${weak.map(([c],k)=>ligne('w'+k,'theme',esc(nomTheme({t:c})),'','',`data-th="${esc(c)}"`)).join('')}</div>`:''}
+  <p class="muted">${mins>1?`${mins} minutes de travail aujourd’hui. `:''}Les questions ratées reviennent demain, les autres un peu plus tard.</p>
+  ${encore?`<button class="btn y big" id="encore">Continuer</button><p class="muted" style="text-align:center;margin:8px 0 14px">Il reste ${encore} question${encore>1?'s':''} pour aujourd’hui. Tu peux aussi les faire plus tard.</p>`:''}<button class="btn ${encore?'ghost':'y'} big" id="fini">Retour à l’accueil</button>${!encore?'<button class="btn ghost big" id="more" style="margin-top:10px">Encore 5 questions</button>':''}`;
+  if($('#more'))$('#more').onclick=()=>{SES=buildSession({more:true});render()};
+  if($('#encore'))$('#encore').onclick=()=>{SES=buildSession({});render();m.scrollTop=0};
+  m.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{SES=null;go('study',{tab:'theme',th:b.dataset.th})});
+  $('#fini').onclick=()=>{SES=null;go('home')};
+}
+/* les lignes qui commencent par une puce forment une vraie liste */
+const paras=l=>l.map(p=>p.startsWith('• ')?`<li>${fmt(p.slice(2))}</li>`:`<p>${fmt(p)}</p>`).join('').replace(/(?:<li>[\s\S]*?<\/li>)+/g,m=>`<ul class="pts">${m}</ul>`);
+const tagSt=q=>q.ver?'<span class="tag warn">à confirmer</span>':'';
+function answerHtml(q,sansRet){
+  const sc=D.schemas.filter(x=>x.themes.includes(q.t)&&!(q.ap||[]).includes(x.id));
+  return`${sansRet?'':essentiel(q)}<div class="ans">${paras(q.a)}</div>${TEMOINS.apres(q)}${q.note&&q.st!=='ok'?`<p class="muted">${fmt(q.note)}</p>`:''}${q.ver?`<p class="muted"><b>À confirmer avec ton formateur.</b> ${fmt(q.ver)}</p>`:''}<div class="row liens"><button class="btn ghost sm" data-course="${esc(q.id)}">Lire le cours</button><button class="btn ghost sm" data-fav="${esc(q.id)}">${(S.fav||{})[q.id]?'★ Dans tes favoris':'☆ Garder en favori'}</button>${sc.length?`<button class="btn ghost sm" data-sch="${esc(q.t)}">Schémas</button>`:''}</div>`;
+}
+function wireAnswer(q,root){
+  (root||document).querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>openCourseFor(b.dataset.course));
+  (root||document).querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.fav;S.fav=S.fav||{};
+    if(S.fav[id])delete S.fav[id];else S.fav[id]=1;
+    save();
+    (root||document).querySelectorAll('[data-fav="'+id+'"]').forEach(x=>x.textContent=S.fav[id]?'★ Dans tes favoris':'☆ Garder en favori');
+  });
+  (root||document).querySelectorAll('[data-si]').forEach(b=>b.onclick=()=>openSchema(b.dataset.si));
+  (root||document).querySelectorAll('[data-sch]').forEach(b=>b.onclick=()=>openSchemaList(b.dataset.sch));
+}
+
+/* ---------- Étude ---------- */
+function courseScore(sec,toks){
+  const txt=' '+norm(sec.titre+' '+sec.blocs.join(' '))+' ';let s=0;
+  toks.forEach(t=>{if(txt.includes(' '+t))s+=1});return s;
+}
+function openCourseFor(id){
+  const q=Qid[id];const isM=q.t[0]==='M';
+  const src=isM?D.meca:D.code;
+  const toks=[...new Set(norm(q.q+' '+(q.a||[]).join(' ')).split(' ').filter(w=>w.length>4))];
+  let best=0,bs=-1;src.forEach((sec,i)=>{const sc=courseScore(sec,toks)+(norm(sec.titre).split(' ').filter(w=>w.length>4&&toks.includes(w)).length*3);if(sc>bs){bs=sc;best=i}});
+  closeModal();go('study',{tab:isM?'meca':'code',open:best});
+}
+let studyTab='';
+const ONGLETS={theme:'Questions d’examen',code:'Loi et code',meca:'Mécanique',d3:'Maquettes 3D',sch:'Schémas',tem:'Témoins',pan:'Pannes'};
+function vStudy(){
+  studyTab=sub.tab||(sub.th?'theme':'');
+  const m=$('#main');$('#app').classList.toggle('large',studyTab==='d3'&&!!sub.m3&&!sub.q);
+  if(studyTab==='d3'&&sub.m3&&!sub.q){m.innerHTML='<div id="sb"></div>';return atelier($('#sb'))}
+  const dedans=studyTab&&!sub.q,detail=sub.open!=null||sub.th;
+  let h=detail?'':dedans?titreRetour('hub',ONGLETS[studyTab],'Retour au cours'):`<h2>Cours</h2><input type="search" id="srch" placeholder="Cherche un mot, un panneau, un témoin" aria-label="Recherche" value="${esc(sub.q||'')}">`;
+  if(sub.q){h+=searchHtml(sub.q);m.innerHTML=h;wireSearch();return}
+  m.innerHTML=h+'<div id="sb"></div>';wireSearch();if($('#hub'))$('#hub').onclick=()=>go('study');
+  const sb=$('#sb');
+  if(!studyTab)coursAccueil(sb);
+  else if(studyTab==='theme')themeList(sb);
+  else if(studyTab==='sch')schemaGrid(sb);
+  else if(studyTab==='tem')TEMOINS.liste(sb);
+  else if(studyTab==='pan')DEFAUTS.liste(sb);
+  else if(studyTab==='d3')atelier(sb);
+  else if(sub.open!=null&&D[studyTab][sub.open])COURS.ouvrir(sb,studyTab,sub.open);
+  else COURS.liste(sb,studyTab);
+}
+function wireSearch(){
+  const i=$('#srch');if(!i)return;
+  let t;i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{if(tab!=='study'||!i.isConnected)return;sub={q:i.value.trim()};const pos=i.selectionStart;vStudy();const j=$('#srch');j.focus();j.setSelectionRange(pos,pos)},350)};
+}
+function themeList(sb){
+  if(sub.th){return themeDetail(sb,sub.th)}
+  const ts=themeStats();
+  const part=(label,list)=>`<h3>${label}</h3><div class="liste">`+list.map(x=>`<button class="lig" data-th="${esc(x.th.code)}"><span class="grow"><b>${esc(x.th.title)}</b><small>${pl(x.n,'question')}${x.a?`, ${x.a} acquise${x.a>1?'s':''}`:''}</small></span>${ico('suite')}</button>`).join('')+'</div>';
+  sb.innerHTML=part('Loi et code',ts.filter(x=>x.th.code[0]!=='M'))+part('Mécanique',ts.filter(x=>x.th.code[0]==='M'));
+  sb.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>go('study',{tab:'theme',th:b.dataset.th}));
+}
+function themeDetail(sb,code){
+  const th=D.themes.find(x=>x.code===code),qs=D.q.filter(q=>q.t===code);
+  const sc=D.schemas.filter(x=>x.themes.includes(code));
+  let h=titreRetour('back',esc(th.title),'Tous les thèmes');
+  h+=`<div class="ret"><small>L’essentiel</small>${listeEss(th)}</div>`;
+  h+=qs.map(q=>`<details><summary>${fmt(enonce(q))} ${tagSt(q)}</summary><div class="in">${q.ap?'':imagesQ(q)}${answerHtml(q)}</div></details>`).join('');
+  if(sc.length)h+=`<h3>Schémas</h3><div class="row">${sc.map(x=>`<button class="btn ghost sm" data-s1="${esc(x.id)}">${esc(x.titre)}</button>`).join('')}</div>`;
+  sb.innerHTML=h;
+  $('#back').onclick=()=>go('study',{tab:'theme'});
+  wireAnswer(null,sb);
+  sb.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>openSchema(b.dataset.s1));
+}
+/* ---------- Atelier 3D : chargé à la demande ---------- */
+const M3={'la boite de vitesses':'boite','l alternateur':'alternateur','la batterie courant continu et alternatif':'alternateur','la direction':'direction','le turbo':'turbo','lubrification et refroidissement':'refroidissement','le moteur 4 temps':'4temps','la chaine ou courroie de distribution':'4temps','l embrayage':'embrayage','le systeme de freinage':'freins','le differentiel':'differentiel'};
+let atl=null;
+function chargerAtelier(){
+  return atl||(atl=new Promise((ok,ko)=>{
+    if(window.ATELIER)return ok(window.ATELIER);
+    window.addEventListener('atelier',()=>ok(window.ATELIER),{once:true});
+    const s=document.createElement('script');s.type='module';s.src='trois/entree.js';s.onerror=ko;document.head.appendChild(s);setTimeout(ko,20000);
+  }).catch(e=>{atl=null;throw e||new Error('3D')}));
+}
+function atelier(sb){
+  const id=sub.m3;sb.innerHTML='<p class="muted">Chargement des maquettes…</p>';
+  chargerAtelier().then(A=>{
+    if(!sb.isConnected)return;
+    if(!id)return A.liste(sb,x=>{go('study',{tab:'d3',m3:x})});
+    A.ouvrir(sb,id,{evt:RECO.evt,retour:()=>go('study',{tab:'d3'}),cours:t=>{const i=D.meca.findIndex(s=>norm(s.titre)===norm(t));go('study',{tab:'meca',open:i<0?null:i})}});
+  }).catch(e=>{console.error(e);if(sb.isConnected)sb.innerHTML='<div class="card"><p><b>Les maquettes 3D ne s\'ouvrent pas sur cet appareil.</b></p><p class="muted">Mets à jour « Android System WebView » (téléphone) ou Microsoft Edge (PC), puis réessaie. Les schémas restent disponibles.</p></div>'});
+}
+function schemaGrid(sb){
+  sb.innerHTML='<p class="muted">Touche un schéma pour l\'agrandir et lire les corrections.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+D.schemas.map(x=>`<button class="sign" data-s1="${esc(x.id)}"><img src="schemas/${esc(x.file)}" alt="${esc(x.titre)}" loading="lazy"><b style="font-size:14px">${esc(x.titre)}</b></button>`).join('')+'</div><button class="btn ghost big" id="cred" style="margin-top:16px">Crédits des images</button>';$('#cred').onclick=TEMOINS.credits;
+  sb.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>openSchema(b.dataset.s1));
+}
+function searchHtml(qs){
+  const w=norm(qs).split(' ').filter(Boolean);
+  if(!w.length)return '';
+  const has=t=>w.every(x=>t.includes(x));
+  const rq=D.q.filter(q=>has(norm(q.q+' '+enonce(q)+' '+(q.a||[]).join(' ')+' '+q.ret))).slice(0,15);
+  const rc=[...D.code.map((s,i)=>({s,i,t:'code'})),...D.meca.map((s,i)=>({s,i,t:'meca'}))].filter(o=>has(norm(o.s.titre+' '+o.s.blocs.join(' ')))).slice(0,12);
+  const rs=D.signs.filter(s=>has(norm(s.code+' '+s.nom+' '+s.categorie))).slice(0,16);
+  const rh=D.schemas.filter(s=>has(norm(s.titre+' '+s.note))),rt=TEMOINS.chercher(has),rp=DEFAUTS.chercher(has).slice(0,12);
+  let h=`<h3>Questions (${rq.length})</h3>`+(rq.map(q=>`<button class="cthem" data-q="${esc(q.id)}"><span class="t">${fmt(enonce(q))}</span></button>`).join('')||'<p class="muted">Aucune.</p>');
+  h+=`<h3>Cours (${rc.length})</h3>`+(rc.map(o=>`<button class="cthem" data-c="${o.t}:${o.i}"><span class="t">${esc(o.s.titre)}<br><small>${o.t==='code'?'Cours loi':'Cours mécanique'}</small></span></button>`).join('')||'<p class="muted">Aucun.</p>');
+  h+=`<h3>Panneaux (${rs.length})</h3><div class="grid">${rs.map(signHtml).join('')}</div>`;
+  if(rp.length)h+=`<h3>Pannes (${rp.length})</h3><div class="liste">${rp.map(DEFAUTS.rang).join('')}</div>`;
+  if(rt.length)h+=`<h3>Témoins (${rt.length})</h3><div class="grid">${rt.map(TEMOINS.carte).join('')}</div>`;
+  if(rh.length)h+=`<h3>Schémas</h3><div class="row">${rh.map(x=>`<button class="btn ghost sm" data-s1="${esc(x.id)}">${esc(x.titre)}</button>`).join('')}</div>`;
+  setTimeout(()=>{const m=$('#main');TEMOINS.brancher(m);DEFAUTS.brancher(m);
+    m.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>showQ(b.dataset.q));
+    m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.c.split(':');sub={tab:t,open:+i};vStudy()});
+    m.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>showSign(b.dataset.sign));
+    m.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>openSchema(b.dataset.s1));},0);
+  return h;
+}
+
+/* ---------- fenêtres ---------- */
+function modal(html){
+  closeModal();
+  const d=document.createElement('div');d.className='modal';d.id='modal';
+  d.innerHTML=`<div role="dialog" aria-modal="true">${html}<button class="btn big" id="mclose" style="margin-top:12px">Fermer</button></div>`;
+  d.onclick=e=>{if(e.target===d)closeModal()};
+  document.body.appendChild(d);$('#mclose').onclick=closeModal;return d;
+}
+function closeModal(){const m=$('#modal');if(m)m.remove()}
+function showQ(id){const q=Qid[id],d=modal(`<p class="q-sur">${esc(nomTheme(q))} ${tagSt(q)}</p><h2 class="q moyen">${fmt(enonce(q))}</h2>${q.ap?'':imagesQ(q)}${answerHtml(q)}`);wireAnswer(q,d)}
+function openSchema(id){
+  const s=D.schemas.find(x=>x.id===id);
+  modal(`<h3 style="margin-top:0">${esc(s.titre)}</h3><button class="loupe" id="loupe" aria-pressed="false" aria-label="Agrandir le schéma"><img class="full" src="schemas/${esc(s.file)}" alt="${esc(s.titre)}"></button><p class="muted" id="loupet" style="margin:6px 0 0">Touche l’image pour l’agrandir.</p><div class="ret" style="margin-top:10px"><small>À retenir ou à corriger</small>${esc(s.note)}</div>${s.credit?`<p class="muted" style="margin:8px 0 0;font-size:13px">Image : ${esc(s.credit)}</p>`:''}${s.m3?'<button class="btn y big" id="sm3" style="margin-top:12px">Voir la maquette 3D</button>':''}`);
+  const z=$('#loupe');z.onclick=e=>{const b=z.getBoundingClientRect(),i=z.firstChild,fx=e.clientX?(e.clientX-b.left+z.scrollLeft)/i.offsetWidth:.5,fy=e.clientY?(e.clientY-b.top+z.scrollTop)/i.offsetHeight:.5,g=z.classList.toggle('grand');
+    z.setAttribute('aria-pressed',g);$('#loupet').textContent=g?'Glisse pour te déplacer. Touche l’image pour revenir.':'Touche l’image pour l’agrandir.';if(g){z.scrollLeft=fx*i.offsetWidth-z.clientWidth/2;z.scrollTop=fy*i.offsetHeight-z.clientHeight/2}};
+  if(s.m3)$('#sm3').onclick=()=>{closeModal();go('study',{tab:'d3',m3:s.m3})};
+}
+function openSchemaList(code){
+  const l=D.schemas.filter(x=>x.themes.includes(code));
+  if(l.length===1)return openSchema(l[0].id);
+  const d=modal(`<h3 style="margin-top:0">Schémas du thème ${esc(code)}</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${l.map(x=>`<button class="sign" data-s1="${esc(x.id)}"><img src="schemas/${esc(x.file)}" alt="${esc(x.titre)}"><b style="font-size:14px">${esc(x.titre)}</b></button>`).join('')}</div>`);
+  d.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>openSchema(b.dataset.s1));
+}
+
+/* ---------- Panneaux ---------- */
+const CATS=['Danger','Priorité','Interdiction','Obligation','Stationnement','Indication','Panneaux additionnels'];
+let sgCat='Danger',sgMode='album',GAME=null;
+function signHtml(s){const ok=(S.signs[s.code]||{}).n>=2;return `<button class="sign${s.large?' large':''}${ok?' ok':''}" data-sign="${esc(s.code)}"><img src="panneaux/${esc(s.fichier)}" alt="Panneau ${esc(s.code)}" loading="lazy"><b>${esc(s.code)}</b><span>${esc(s.nom)}</span></button>`}
+function vSigns(){
+  const m=$('#main');
+  if(sgMode==='album'){
+    const l=D.signs.filter(s=>s.categorie===sgCat),su=D.signs.filter(s=>(S.signs[s.code]||{}).n>=2).length;
+    m.innerHTML=`${titreRetour('sg-r','Panneaux','Retour au cours')}${porte('sg-j','jouer','Entraîne-toi',su?`${su} panneau${su>1?'x':''} reconnu${su>1?'s':''} sur ${D.signs.length}`:'10 panneaux à reconnaître','','fort')}${porte('sg-o','voix','Explique à voix haute',FICHES.resume())}
+    <div class="tabs" role="group" aria-label="Catégories">${CATS.map(c=>`<button data-c="${c}" class="${sgCat===c?'on':''}" aria-pressed="${sgCat===c}">${c==='Panneaux additionnels'?'Additionnels':c}</button>`).join('')}</div><div class="grid">${l.map(signHtml).join('')}</div>`;
+    $('#sg-r').onclick=()=>go('study');$('#sg-j').onclick=()=>{sgMode='game';GAME=null;vSigns();m.scrollTop=0};$('#sg-o').onclick=FICHES.lancer;
+    m.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>showSign(b.dataset.sign));
+    m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{sgCat=b.dataset.c;const x=m.querySelector('.tabs').scrollLeft,y=m.scrollTop;vSigns();m.querySelector('.tabs').scrollLeft=x;m.scrollTop=Math.min(y,m.scrollHeight)});
+    return;
+  }
+  if(sgMode==='oral')return FICHES.oral();
+  /* entraînement : la catégorie, puis le nom */
+  if(!GAME){
+    const pool=D.signs.filter(s=>!((S.signs[s.code]||{}).n>=2));
+    GAME={l:shuffle(pool.length>=10?pool:D.signs).slice(0,10),i:0,ok:0};
+  }
+  const g=GAME,s=g.l[g.i],n=g.l.length,album=()=>{sgMode='album';GAME=null;plein(false);vSigns();m.scrollTop=0};plein();
+  const page=(quest,opts,deux)=>{m.innerHTML=`<div class="q-page">${teteQ('q-x',barreQ(g.i,n),`${g.i+1} sur ${n}`)}<div class="q-corps"><div class="sg"><img src="panneaux/${esc(s.fichier)}" alt="Panneau à reconnaître"></div><h2 class="q">${quest}</h2><div id="opts" class="${deux?'q-opt2':''}">${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div></div><div class="q-bas" id="bas" hidden></div></div>`;$('#q-x').onclick=album;m.scrollTop=0};
+  const conclure=(ok,titre,txt,bouton,f)=>{const b=$('#bas');b.hidden=false;b.className='q-bas '+(ok?'ok':'no');b.innerHTML=`<p class="q-ver" role="status"><b>${titre}</b><span>${txt}</span></p><button class="btn y big" id="nx">${bouton}</button>`;$('#nx').onclick=f;$('#nx').focus({preventScroll:true})};
+  if(g.stage!=='name'){
+    page('De quelle catégorie est ce panneau ?',CATS.map(o=>o==='Panneaux additionnels'?'Additionnel':o),true);
+    m.querySelectorAll('.opt').forEach((b,ix)=>b.onclick=()=>{
+      const ok=CATS[ix]===s.categorie;g.catOk=ok;
+      m.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(CATS[j]===s.categorie)x.classList.add('good')});
+      if(!ok)b.classList.add('bad');RECO.son(ok?'ok':'ko');
+      conclure(ok,ok?'Juste':'Pas tout à fait',`Catégorie : ${esc(s.categorie.toLowerCase())}.`,'Suite',()=>{g.stage='name';vSigns()});
+    });
+    return;
+  }
+  const same=shuffle(D.signs.filter(x=>x.categorie===s.categorie&&x.nom!==s.nom&&x.code!==s.code)),opts=shuffle([...new Set([s.nom,...same.map(x=>x.nom)])].slice(0,4));
+  page('Que signifie-t-il ?',opts);
+  m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const nameOk=opts[b.dataset.k]===s.nom,ok=nameOk&&g.catOk!==false;
+    m.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(opts[x.dataset.k]===s.nom)x.classList.add('good')});
+    if(!nameOk)b.classList.add('bad');
+    m.querySelectorAll('.opt:not(.good):not(.bad)').forEach(x=>x.remove());$('#opts').insertAdjacentHTML('afterend',FICHES.bloc(s));$('.q-corps').classList.add('fp-o');
+    const c=S.signs[s.code]||(S.signs[s.code]={n:0});
+    if(ok){if(c.d!==today()){c.n=(c.n||0)+1;c.d=today()}g.ok++}else{c.n=0;c.miss=(c.miss||0)+1}
+    save();RECO.evt(ok?'juste':'faux',{panneau:1});
+    conclure(ok,ok?'Juste':nameOk?'Nom juste, catégorie ratée':'Pas tout à fait',`${esc(s.code)} : ${esc(s.nom)}.`,g.i>=n-1?'Résultat':'Suite',()=>{
+      g.i++;g.stage='cat';g.catOk=undefined;if(g.i<n)return vSigns();
+      GAME=null;plein(false);m.innerHTML=`<div class="mj-fin"><h2>${g.ok} sur ${n}</h2><p>Un panneau compte comme reconnu quand tu le trouves deux jours différents.</p><button class="btn y big" id="again">Encore 10 panneaux</button><button class="btn ghost big" id="alb">Retour à l’album</button></div>`;m.scrollTop=0;$('#again').onclick=()=>vSigns();$('#alb').onclick=album;
+    });
+  });
+}
+const showSign=code=>FICHES.montrer(code);
+
+/* ---------- Erreurs ---------- */
+function vErrors(){
+  const l=D.q.filter(q=>(S.cards[q.id]||{}).fail);
+  const miss=D.signs.filter(s=>(S.signs[s.code]||{}).miss&&!((S.signs[s.code]||{}).n>=2));
+  const fv=D.q.filter(q=>(S.fav||{})[q.id]),bloc=q=>`<details><summary>${fmt(enonce(q))}</summary><div class="in">${imagesQ(q)}${answerHtml(q)}</div></details>`;
+  let h=titreRetour('rev0','Erreurs et favoris');
+  if(!l.length&&!miss.length&&!fv.length)h+='<div class="card"><p><b>Rien ici pour le moment.</b></p><p class="muted">Les questions ratées arrivent ici jusqu’à ce que tu les réussisses. Tu peux aussi garder une question en favori, sous son explication.</p></div>';
+  if(l.length)h+=`<button class="btn y big" id="rev">Refaire ${l.length>1?`ces ${l.length} questions`:'cette question'}</button><h3>Questions ratées</h3>`+l.map(bloc).join('');
+  if(fv.length)h+=`<h3>Favoris</h3>`+fv.map(bloc).join('')+`<button class="btn ghost big" id="revfav">Réviser mes favoris</button>`;
+  if(miss.length)h+=`<h3>Panneaux ratés</h3><div class="grid">${miss.map(signHtml).join('')}</div>`;
+  $('#main').innerHTML=h;$('#rev0').onclick=()=>go('reviser');
+  if($('#rev'))$('#rev').onclick=()=>go('session',{mode:'errors'});
+  if($('#revfav'))$('#revfav').onclick=()=>go('session',{mode:'favs'});
+  wireAnswer(null,$('#main'));
+  $('#main').querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>showSign(b.dataset.sign));
+}
+
+/* ---------- bouton Retour (Android) : vrai si l'application a géré le retour ---------- */
+window.appBack=()=>{
+  if($('#modal')){closeModal();return true}
+  /* page de résultat d'un exercice oral : elle dit elle-même où l'on revient */
+  if(sub.apres){sub.apres(true);return true}
+  if(tab==='game'&&JEU.back())return true;
+  if(tab==='study'&&sub.oral){DEFAUTS.quitter();return true}
+  if(tab==='study'&&(sub.tab||sub.th||sub.q)){go('study',!sub.q&&(sub.th||sub.m3||sub.open!=null)?{tab:studyTab}:undefined);return true}
+  if(tab==='examen'&&EXAMEN.retour())return true;
+  if(tab==='expose'&&EXPOSE.retour())return true;
+  if(tab==='bienvenue')return BIENVENUE.retour();
+  if(tab==='session'){go(SES&&SES.opts.mode?'reviser':'home');return true}
+  if(tab==='signs'&&sgMode!=='album'){GAME=null;FICHES.quitter();return true}
+  if(PARENT[tab]){go(PARENT[tab]);return true}
+  if(tab!=='home'){go('home');return true}
+  return false;
+};
+
+/* ---------- double appui : le 2e ne touche pas le bouton de l'écran qui vient d'arriver sous le doigt ---------- */
+(()=>{let t=0,x=0,y=0,b=null;
+addEventListener('click',e=>{
+  if(!e.detail||!e.target.closest)return;
+  const n=performance.now(),c=e.target.closest('button,summary,a,[role=button]');
+  /* le premier bouton a disparu, a bougé ou est recouvert : le 2e appui n'était pas pour celui-ci */
+  if(b&&c!==b&&n-t<400&&Math.hypot(e.clientX-x,e.clientY-y)<30&&(!b.isConnected||!b.contains(document.elementFromPoint(x,y)))){e.stopPropagation();e.preventDefault();return}
+  t=n;x=e.clientX;y=e.clientY;b=c;
+},true)})();
+
+/* ---------- démarrage ---------- */
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+async function boot(){
+  loadLocal();
+  try{
+    const [q,t,m,c,s,sc,tm,plus,fiches,pannes]=await Promise.all([j('data/questions.json'),j('data/themes.json'),j('data/cours_meca.json'),j('data/cours_code.json'),j('panneaux/panneaux.json'),j('schemas/schemas.json'),j('data/temoins.json'),j('data/cours_plus.json'),j('panneaux/fiches.json'),j('data/pannes.json')]);
+    CORR.apprendre(q);D={q,themes:t,meca:m,code:c,signs:s,schemas:sc,temoins:tm,plus,fiches,pannes};
+    q.forEach(x=>Qid[x.id]=x);
+    if(BIENVENUE.faut())go('bienvenue');else render();
+    initCloud();
+  }catch(e){$('#main').innerHTML='<div class="card"><p><b>Les données ne se sont pas chargées.</b></p><p class="muted">Ferme la page et rouvre-la. Ta progression est conservée.</p></div>'}
+}
+boot();
+</script>
+<script src="maj.js"></script>
+</body>
+</html>

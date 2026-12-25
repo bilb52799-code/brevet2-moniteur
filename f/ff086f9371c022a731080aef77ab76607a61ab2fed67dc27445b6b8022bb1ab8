@@ -1,0 +1,959 @@
+{
+"A1a": {
+"r": "La route tourne à gauche et le virage est dangereux.",
+"c": "Ralentis avant le virage, pas dedans. Reste à droite et ne dépasse pas si tu ne vois pas assez loin."
+},
+"A1b": {
+"r": "La route tourne à droite et le virage est dangereux.",
+"c": "Ralentis avant le virage, pas dedans. Reste à droite, sans mordre sur l’accotement."
+},
+"A1c": {
+"r": "Au moins deux virages se suivent. Le premier tourne à gauche.",
+"c": "Garde une vitesse basse jusqu’à la fin du dernier virage : ne réaccélère pas entre les deux.",
+"p": "Regarde le bas de la flèche et son premier coude : il donne le sens du premier virage."
+},
+"A1d": {
+"r": "Au moins deux virages se suivent. Le premier tourne à droite.",
+"c": "Garde une vitesse basse jusqu’à la fin du dernier virage : ne réaccélère pas entre les deux.",
+"p": "Regarde le bas de la flèche et son premier coude : il donne le sens du premier virage."
+},
+"A3": {
+"r": "La route descend fort. 10 % veut dire environ 10 m de descente tous les 100 m.",
+"c": "Passe un rapport plus bas avant de descendre : le moteur retient la voiture et les freins ne chauffent pas."
+},
+"A5": {
+"r": "La route monte fort. 10 % veut dire environ 10 m de montée tous les 100 m.",
+"c": "Rétrograde avant de perdre ta vitesse. Garde ta distance derrière un camion lent.",
+"p": "Lis le dessin de gauche à droite : s’il monte, c’est A5 ; s’il descend, c’est A3."
+},
+"A7a": {
+"r": "La chaussée devient plus étroite des deux côtés.",
+"c": "Ralentis et regarde en face. Si vous ne passez pas à deux, attends avant de t’engager.",
+"p": "Il ne donne la priorité à personne : ça, c’est le rôle de B19 et B21."
+},
+"A7b": {
+"r": "La chaussée devient plus étroite du côté gauche.",
+"c": "Ralentis et serre à droite : ceux d’en face ont moins de place et peuvent se rapprocher de toi.",
+"p": "Il ne donne la priorité à personne : ça, c’est le rôle de B19 et B21."
+},
+"A7c": {
+"r": "La chaussée devient plus étroite du côté droit, donc du tien.",
+"c": "Ralentis. Décale-toi vers la gauche seulement si la voie est libre en face.",
+"p": "Il ne donne la priorité à personne : ça, c’est le rôle de B19 et B21."
+},
+"A9": {
+"r": "Un pont peut s’ouvrir pour laisser passer les bateaux.",
+"c": "Ralentis et prépare-toi à t’arrêter aux feux ou aux barrières."
+},
+"A11": {
+"r": "La route arrive au bord de l’eau : un quai ou une berge.",
+"c": "Ralentis nettement, surtout la nuit et par brouillard."
+},
+"A13": {
+"r": "La route est déformée : un creux (cassis) ou une bosse (dos d’âne).",
+"c": "Ralentis avant, tiens bien le volant et relâche le frein au moment de passer.",
+"p": "A14 annonce un ralentisseur construit exprès. A13 annonce une route déformée."
+},
+"A14": {
+"r": "Un ralentisseur ou un plateau est construit plus loin pour faire ralentir.",
+"c": "Passe dessus à 30 km/h au maximum. Dessus, tu ne peux pas dépasser une voiture par la gauche, et en principe ni t’arrêter ni stationner.",
+"p": "A14 l’annonce. F87, carré bleu, est placé à l’endroit du dispositif."
+},
+"A15": {
+"r": "La route peut glisser : pluie, boue, feuilles, neige, verglas.",
+"c": "Ralentis, augmente ta distance et évite les gestes brusques au volant, au frein et à l’accélérateur.",
+"p": "Un panneau en dessous peut préciser qu’il s’agit de verglas ou de neige."
+},
+"A17": {
+"r": "Des petits cailloux sur la route peuvent être projetés par les roues.",
+"c": "Ralentis, garde une grande distance et évite de dépasser : ces cailloux cassent les pare-brise."
+},
+"A19": {
+"r": "Des pierres peuvent tomber, ou se trouver déjà sur la route.",
+"c": "Regarde loin devant, ralentis et ne t’arrête pas à cet endroit."
+},
+"A21": {
+"r": "Un passage pour piétons se trouve plus loin.",
+"c": "Lève le pied et regarde les deux trottoirs. Tu dois laisser passer le piéton engagé ou sur le point de s’engager.",
+"p": "Triangle rouge (A21) : il annonce. Carré bleu (F49) : le passage est là."
+},
+"A23": {
+"r": "Des enfants sont souvent à cet endroit : école, plaine de jeux.",
+"c": "Lève le pied, sois prêt à freiner et regarde entre les voitures garées.",
+"p": "Devant une école, il va avec le panneau zone 30 (F4a)."
+},
+"A25": {
+"r": "Un passage pour cyclistes, ou un endroit où ils quittent la piste cyclable pour venir sur la chaussée.",
+"c": "Ralentis et regarde des deux côtés. Si tu dépasses un cycliste, laisse 1 m, et 1,50 m hors agglomération.",
+"p": "C’est aussi valable pour les cyclomoteurs à deux roues."
+},
+"A27": {
+"r": "Des cerfs, des chevreuils ou des sangliers traversent ici.",
+"c": "Ralentis, surtout à l’aube et au crépuscule. Un animal qui passe est souvent suivi d’un autre. Freine droit, sans coup de volant."
+},
+"A29": {
+"r": "Des vaches ou d’autres animaux de ferme traversent ici.",
+"c": "Ralentis, arrête-toi si besoin et laisse passer le troupeau sans klaxonner."
+},
+"A31": {
+"r": "Un chantier : ouvriers, engins, route plus étroite ou déviée.",
+"c": "Respecte la vitesse affichée, garde ta distance et suis les marques orange au sol."
+},
+"A33": {
+"r": "Des feux règlent le passage plus loin, parfois à un endroit où on ne les attend pas.",
+"c": "Lève le pied et prépare-toi à t’arrêter.",
+"p": "Quand les feux fonctionnent, les panneaux de priorité placés sur la même voie ne comptent plus. Au feu orange clignotant, ils comptent de nouveau."
+},
+"A35": {
+"r": "Des avions passent bas au-dessus de la route.",
+"c": "Ne te laisse pas surprendre par le bruit : garde ta ligne et ta vitesse."
+},
+"A37": {
+"r": "Le vent peut souffler fort de côté : sur un pont, à la sortie d’un bois ou d’un tunnel.",
+"c": "Tiens le volant à deux mains, ralentis et laisse plus de place aux motos, aux camions et aux caravanes."
+},
+"A39": {
+"r": "Ta route était à sens unique. À partir d’ici, des véhicules viennent aussi en face.",
+"c": "Reviens bien à droite et regarde loin devant avant tout dépassement."
+},
+"A41": {
+"r": "Un passage à niveau avec barrières se trouve plus loin.",
+"c": "Ralentis. Ne passe pas si les feux rouges clignotent, si ça sonne ou si les barrières bougent. Ne t’engage pas si tu risques de rester bloqué dessus.",
+"p": "Barrière dessinée : A41. Locomotive dessinée : A43, sans barrières."
+},
+"A43": {
+"r": "Un passage à niveau sans barrières se trouve plus loin.",
+"c": "Ralentis, regarde et écoute des deux côtés. Sans feux, ou s’ils sont en panne, ne passe qu’après t’être assuré qu’aucun train n’arrive.",
+"p": "Locomotive dessinée : A43. Barrière dessinée : A41."
+},
+"A45": {
+"r": "Le passage à niveau est ici, et il n’y a qu’une seule voie de train.",
+"c": "Arrête-toi avant lui si un train arrive. Sans barrières ni feux, tu ne peux pas y dépasser une voiture par la gauche.",
+"p": "Il est placé au passage même. Les triangles de danger, eux, sont en général à environ 150 m du danger."
+},
+"A47": {
+"r": "Le passage à niveau est ici, et il y a au moins deux voies de train.",
+"c": "Un train peut en cacher un autre : après le premier, regarde encore des deux côtés avant de passer.",
+"p": "Une croix : une voie (A45). Croix doublée : deux voies ou plus (A47)."
+},
+"A49": {
+"r": "Des rails de tram ou de train traversent la chaussée.",
+"c": "Laisse passer le véhicule sur rails et écarte-toi des rails dès que possible, sauf si un feu ou un agent règle le passage."
+},
+"A50": {
+"r": "Des voitures sont arrêtées ou roulent très lentement plus loin.",
+"c": "Freine tôt et regarde dans ton rétroviseur. Si quelqu’un risque de te rentrer dedans, préviens-le avec tes feux de détresse."
+},
+"A51": {
+"r": "Un danger qui n’a pas de dessin à lui. Le panneau en dessous dit lequel.",
+"c": "Lis le panneau du dessous et adapte ta vitesse."
+},
+"C1": {
+"r": "Aucun conducteur ne peut entrer dans cette rue par ce côté.",
+"c": "Prends une autre rue. Attends-toi à voir des voitures en sortir.",
+"p": "Avec « excepté cyclistes » en dessous (M2), les vélos peuvent entrer."
+},
+"C3": {
+"r": "Aucun conducteur ne peut entrer, ni dans un sens ni dans l’autre.",
+"c": "Lis le panneau du dessous : il peut donner une exception, par exemple la circulation locale.",
+"p": "C1 interdit un seul sens, C3 les deux."
+},
+"C5": {
+"r": "Interdit aux voitures, aux camions et à tout véhicule à moteur à plus de deux roues, ainsi qu’aux motos avec side-car.",
+"c": "En voiture, tu ne peux pas entrer. Une moto sans side-car peut passer.",
+"p": "Avec « excepté 2+ » ou « 3+ », une voiture peut passer si elle transporte au moins 2 ou 3 personnes."
+},
+"C6": {
+"r": "Interdit aux quads : quatre roues, un guidon et une selle.",
+"c": "En voiture, tu peux passer."
+},
+"C7": {
+"r": "Interdit aux motos.",
+"c": "En voiture, tu peux passer.",
+"p": "La moto, c’est C7. Le cyclomoteur, c’est C9."
+},
+"C9": {
+"r": "Interdit aux cyclomoteurs.",
+"c": "En voiture, tu peux passer.",
+"p": "Le cyclomoteur, c’est C9. La moto, c’est C7."
+},
+"C11": {
+"r": "Interdit aux cyclistes.",
+"c": "En voiture, tu peux passer.",
+"p": "Un cycliste qui descend et pousse son vélo devient un piéton : il peut passer."
+},
+"C13": {
+"r": "Interdit aux véhicules tirés par un animal.",
+"c": "En voiture, tu peux passer."
+},
+"C15": {
+"r": "Interdit aux personnes à cheval.",
+"c": "En voiture, tu peux passer."
+},
+"C17": {
+"r": "Interdit aux charrettes poussées ou tirées à la main.",
+"c": "En voiture, tu peux passer."
+},
+"C19": {
+"r": "Interdit aux piétons.",
+"c": "Tu peux passer. Si un piéton est quand même là, ralentis et protège-le."
+},
+"C21": {
+"r": "Interdit aux véhicules qui pèsent plus que le chiffre indiqué, avec leur chargement.",
+"c": "Compte le poids réel : le véhicule, les personnes et le chargement.",
+"p": "C’est la masse en charge, donc le poids réel, et pas la masse maximale autorisée."
+},
+"C22": {
+"r": "Interdit aux autocars, c’est-à-dire aux cars de voyage.",
+"c": "En voiture, tu peux passer."
+},
+"C23": {
+"r": "Interdit aux véhicules construits pour transporter des marchandises.",
+"c": "En camionnette ou en camion, tu ne peux pas entrer. En voiture, tu peux passer.",
+"p": "Un panneau en dessous peut limiter l’interdiction aux véhicules au-dessus d’une certaine masse maximale autorisée."
+},
+"C24a": {
+"r": "Interdit aux véhicules qui transportent des marchandises dangereuses.",
+"c": "En voiture, tu peux passer. Garde une grande distance derrière un camion à plaque orange.",
+"p": "Une lettre B, C, D ou E en dessous indique la catégorie de tunnel concernée."
+},
+"C24b": {
+"r": "Interdit aux véhicules qui transportent des marchandises qui peuvent brûler ou exploser.",
+"c": "En voiture, tu peux passer."
+},
+"C24c": {
+"r": "Interdit aux véhicules qui transportent des marchandises qui peuvent polluer l’eau.",
+"c": "En voiture, tu peux passer.",
+"p": "Il protège les captages d’eau, les lacs et les rivières."
+},
+"C25": {
+"r": "Interdit aux véhicules ou aux ensembles plus longs que le chiffre indiqué.",
+"c": "Avec une remorque ou une caravane, compte la longueur totale, chargement compris."
+},
+"C27": {
+"r": "Interdit aux véhicules plus larges que le chiffre indiqué.",
+"c": "Connais la largeur de ton véhicule, chargement compris.",
+"p": "Triangles à gauche et à droite : largeur (C27). En haut et en bas : hauteur (C29)."
+},
+"C29": {
+"r": "Interdit aux véhicules plus hauts que le chiffre indiqué.",
+"c": "Coffre de toit, vélos sur le toit, camionnette : connais ta hauteur avant d’arriver.",
+"p": "Triangles en haut et en bas : hauteur (C29). À gauche et à droite : largeur (C27)."
+},
+"C31a": {
+"r": "Au prochain carrefour, tu ne peux pas tourner à gauche.",
+"c": "Continue dans une autre direction permise.",
+"p": "Il ne vaut que pour ce carrefour."
+},
+"C31b": {
+"r": "Au prochain carrefour, tu ne peux pas tourner à droite.",
+"c": "Continue dans une autre direction permise.",
+"p": "Il ne vaut que pour ce carrefour."
+},
+"C33": {
+"r": "Du panneau jusqu’au prochain carrefour inclus, tu ne peux pas faire demi-tour.",
+"c": "Continue et cherche un endroit sûr et permis plus loin.",
+"p": "Il interdit le demi-tour, pas de tourner à gauche : ça, c’est C31a."
+},
+"C35": {
+"r": "Du panneau jusqu’au prochain carrefour inclus, tu ne peux pas dépasser par la gauche une voiture, ni aucun véhicule à plus de deux roues.",
+"c": "Reste derrière, garde ta distance.",
+"p": "Tu peux encore dépasser un deux-roues : vélo, cyclomoteur ou moto."
+},
+"C37": {
+"r": "L’interdiction de dépasser du panneau C35 s’arrête ici.",
+"c": "Tu peux de nouveau dépasser, si tu vois assez loin et si rien d’autre ne l’interdit."
+},
+"C39": {
+"r": "Du panneau jusqu’au prochain carrefour inclus, les camions de plus de 3 500 kg ne peuvent pas dépasser par la gauche une voiture, ni aucun véhicule à plus de deux roues.",
+"c": "En voiture, tu n’es pas visé.",
+"p": "C’est la masse maximale autorisée qui compte, même si le camion est vide."
+},
+"C41": {
+"r": "L’interdiction de dépasser du panneau C39 s’arrête ici.",
+"c": "En voiture, rien ne change. Un camion peut maintenant se déporter pour dépasser."
+},
+"C43": {
+"r": "Vitesse maximale, du panneau jusqu’au prochain carrefour inclus.",
+"c": "Sois à la bonne vitesse au panneau, pas après.",
+"p": "Il s’arrête aussi à un autre C43 et à l’entrée ou à la sortie d’une agglomération. Avec le mot « zone », il vaut dans toute la zone, même après les carrefours."
+},
+"C45": {
+"r": "La limite de vitesse du panneau C43 s’arrête ici.",
+"c": "Reviens à la vitesse normale de la route où tu es, si la situation le permet."
+},
+"C46": {
+"r": "Toutes les interdictions locales pour les véhicules qui roulent s’arrêtent ici : vitesse, dépassement.",
+"c": "Reviens aux règles normales de la route où tu es.",
+"p": "Il ne change rien au stationnement."
+},
+"C47": {
+"r": "Un poste de péage : interdit de passer sans s’arrêter.",
+"c": "Ralentis, choisis ta file et arrête-toi au poste."
+},
+"D1": {
+"r": "Tu dois suivre la direction de la flèche.",
+"c": "Suis la flèche : les autres directions sont interdites.",
+"p": "Posé sur un obstacle avec une flèche droite, il oblige à passer du côté indiqué."
+},
+"D3": {
+"r": "Tu dois suivre une des directions des flèches.",
+"c": "Choisis une des flèches et place-toi à temps. Les autres directions sont interdites.",
+"p": "Une seule flèche : D1. Plusieurs flèches au choix : D3."
+},
+"D4": {
+"r": "Les véhicules qui transportent des marchandises dangereuses doivent suivre la flèche.",
+"c": "En voiture, tu n’es pas visé.",
+"p": "Une lettre B, C, D ou E en dessous indique la catégorie de tunnel concernée."
+},
+"D5": {
+"r": "Tu dois tourner dans le sens des flèches autour du rond-point.",
+"c": "Cède le passage à ceux qui sont dans l’anneau, puis mets ton clignotant droit pour sortir.",
+"p": "À l’entrée d’un rond-point, il y a toujours aussi un B1 ou un B5."
+},
+"D7": {
+"r": "Une piste cyclable. Les cyclistes et les cyclomoteurs A doivent l’utiliser.",
+"c": "Ne roule pas et ne t’arrête pas dessus. Si tu la traverses, cède le passage.",
+"p": "Jusqu’à 50 km/h, les cyclomoteurs B et les speed pedelecs ont le choix. Au-dessus, ils doivent l’utiliser, sauf panneau contraire."
+},
+"D9": {
+"r": "Un chemin en deux parties : une pour les piétons, une pour les vélos et les cyclomoteurs A.",
+"c": "N’y roule pas et ne t’y arrête pas. Cède le passage si tu le traverses.",
+"p": "Trait au milieu (D9) : chacun son côté. Pas de trait (D10) : tout le monde sur le même espace."
+},
+"D10": {
+"r": "Un chemin que les piétons et les cyclistes partagent, sur le même espace.",
+"c": "N’y roule pas et ne t’y arrête pas. Cède le passage si tu le traverses.",
+"p": "Pas de trait (D10) : même espace, sans cyclomoteurs A. Avec un trait (D9) : chacun son côté."
+},
+"D11": {
+"r": "Un chemin que les piétons doivent suivre.",
+"c": "N’y roule pas."
+},
+"D13": {
+"r": "Un chemin que les cavaliers doivent suivre.",
+"c": "N’y roule pas. Près d’un cheval, ralentis, garde ta distance et ne klaxonne pas."
+},
+"E1": {
+"r": "Stationnement interdit du côté du panneau, jusqu’au prochain carrefour, sur la chaussée et sur l’accotement.",
+"c": "Tu peux encore t’arrêter le temps de faire monter ou descendre quelqu’un, ou de charger et décharger.",
+"p": "Une barre : pas de stationnement (E1). Une croix : même pas d’arrêt (E3)."
+},
+"E3": {
+"r": "Arrêt et stationnement interdits du côté du panneau, jusqu’au prochain carrefour, sur la chaussée et sur l’accotement.",
+"c": "Même pour déposer quelqu’un, cherche un autre endroit.",
+"p": "Une croix : même pas d’arrêt (E3). Une barre : pas de stationnement (E1)."
+},
+"E5": {
+"r": "Du 1er au 15 du mois, stationnement interdit sur la chaussée de ce côté.",
+"c": "Gare-toi en face pendant cette période, si le stationnement y est permis.",
+"p": "On change de côté le dernier jour de la période, entre 19 h 30 et 20 h."
+},
+"E7": {
+"r": "Du 16 à la fin du mois, stationnement interdit sur la chaussée de ce côté.",
+"c": "Gare-toi en face pendant cette période, si le stationnement y est permis.",
+"p": "On change de côté le dernier jour de la période, entre 19 h 30 et 20 h."
+},
+"E9a": {
+"r": "Tu peux stationner de ce côté, jusqu’au prochain carrefour, ou dans le parking signalé.",
+"c": "Lis le panneau du dessous : disque, ticket, riverains, personnes handicapées, voitures électriques."
+},
+"E9b": {
+"r": "Places réservées aux motos, aux voitures, aux voitures mixtes et aux minibus.",
+"c": "En voiture, tu peux t’y garer. Une camionnette ou un camion, non."
+},
+"E9c": {
+"r": "Places réservées aux camionnettes et aux camions.",
+"c": "En voiture, ne t’y gare pas."
+},
+"E9d": {
+"r": "Places réservées aux autocars.",
+"c": "En voiture, ne t’y gare pas."
+},
+"E9e": {
+"r": "Tu dois te garer entièrement sur l’accotement ou sur le trottoir.",
+"c": "Ne laisse aucune roue sur la chaussée.",
+"p": "Regarde les roues sur le dessin : toutes en haut (E9e), à moitié (E9f), toutes en bas (E9g)."
+},
+"E9f": {
+"r": "Tu dois te garer en partie sur l’accotement ou le trottoir.",
+"c": "Mets deux roues sur l’accotement ou le trottoir et deux roues sur la chaussée.",
+"p": "Regarde les roues sur le dessin : toutes en haut (E9e), à moitié (E9f), toutes en bas (E9g)."
+},
+"E9g": {
+"r": "Tu dois te garer entièrement sur la chaussée.",
+"c": "Ne mets aucune roue sur le trottoir ou l’accotement.",
+"p": "Regarde les roues sur le dessin : toutes en haut (E9e), à moitié (E9f), toutes en bas (E9g)."
+},
+"E9h": {
+"r": "Places réservées aux motorhomes.",
+"c": "En voiture, ne t’y gare pas."
+},
+"E9i": {
+"r": "Places réservées aux motos.",
+"c": "En voiture, ne t’y gare pas."
+},
+"E9j": {
+"r": "Places réservées aux vélos à certaines heures, et aux motos, voitures et minibus aux autres heures.",
+"c": "Lis les heures avant de te garer, et pars avant l’heure des vélos."
+},
+"E11": {
+"r": "Placé au-dessus du panneau d’agglomération : dans toute l’agglomération, on se gare d’un côté puis de l’autre.",
+"c": "Du 1er au 15 : côté des numéros impairs. Du 16 à la fin du mois : côté des numéros pairs.",
+"p": "On change de côté le dernier jour de la période, entre 19 h 30 et 20 h."
+},
+"F1a": {
+"r": "Ici commence l’agglomération : ses règles s’appliquent à partir du panneau.",
+"c": "Roule à 50 km/h au maximum en Wallonie et en Flandre, à 30 km/h à Bruxelles, sauf autre panneau.",
+"p": "En agglomération, tu dois aussi laisser repartir le bus qui a mis son clignotant pour quitter son arrêt."
+},
+"F1b": {
+"r": "Ici commence l’agglomération : ses règles s’appliquent à partir du panneau.",
+"c": "Roule à 50 km/h au maximum en Wallonie et en Flandre, à 30 km/h à Bruxelles, sauf autre panneau.",
+"p": "En agglomération, tu dois aussi laisser repartir le bus qui a mis son clignotant pour quitter son arrêt."
+},
+"F3a": {
+"r": "Ici finit l’agglomération.",
+"c": "Sur une route ordinaire, la limite devient 90 km/h en Wallonie, 70 km/h en Flandre et à Bruxelles, sauf autre panneau.",
+"p": "F43 porte aussi un nom de localité, mais ne change aucune règle."
+},
+"F3b": {
+"r": "Ici finit l’agglomération.",
+"c": "Sur une route ordinaire, la limite devient 90 km/h en Wallonie, 70 km/h en Flandre et à Bruxelles, sauf autre panneau.",
+"p": "F43 porte aussi un nom de localité, mais ne change aucune règle."
+},
+"F4a": {
+"r": "Ici commence une zone 30. Elle vaut jusqu’au panneau F4b, même après les carrefours.",
+"c": "Roule à 30 km/h au maximum. Attends-toi à des ralentisseurs, même sans autre panneau.",
+"p": "C43 s’arrête après le prochain carrefour. La zone 30, non."
+},
+"F4b": {
+"r": "Ici finit la zone 30.",
+"c": "Reviens à la vitesse normale de la rue, si la situation le permet."
+},
+"F5": {
+"r": "Les règles de l’autoroute commencent ici.",
+"c": "Roule à 120 km/h au maximum et 70 au minimum. Pas de demi-tour, pas de marche arrière, pas d’arrêt en dehors des aires de stationnement.",
+"p": "Interdit entre autres aux piétons, aux vélos, aux cyclomoteurs, aux véhicules agricoles et aux véhicules qui n’atteignent pas 70 km/h sur le plat."
+},
+"F7": {
+"r": "Ici finit l’autoroute : les règles des routes ordinaires reviennent.",
+"c": "Contrôle ton compteur : après l’autoroute, on roule trop vite sans s’en rendre compte."
+},
+"F8": {
+"r": "Un tunnel de plus de 500 m. Sa longueur est écrite en dessous.",
+"c": "Allume tes feux de croisement, garde une grande distance et repère les issues de secours. L’arrêt est interdit sur la chaussée d’un tunnel."
+},
+"F9": {
+"r": "Une route réservée aux véhicules à moteur, sauf les cyclomoteurs, les véhicules agricoles, les convois forains et les quads sans habitacle.",
+"c": "Comme sur autoroute : pas de demi-tour, pas de marche arrière, pas d’arrêt en dehors des aires de stationnement.",
+"p": "Ce n’est pas une autoroute : la vitesse minimale de 70 km/h n’y est pas obligatoire."
+},
+"F11": {
+"r": "Ici finit la route pour automobiles.",
+"c": "Attends-toi de nouveau à des vélos, des piétons et des véhicules agricoles."
+},
+"F12a": {
+"r": "Ici commence une zone résidentielle ou de rencontre. Les piétons utilisent toute la largeur et les enfants peuvent y jouer.",
+"c": "Roule à 20 km/h au maximum, laisse la place aux piétons et arrête-toi au besoin. Stationne seulement aux emplacements prévus."
+},
+"F12b": {
+"r": "Ici finit la zone résidentielle ou de rencontre.",
+"c": "Reviens à la vitesse de la rue. Au carrefour suivant, regarde les panneaux ; sinon, la priorité de droite s’applique.",
+"p": "Si tu traverses un trottoir en sortant, laisse passer ceux qui sont dessus."
+},
+"F13": {
+"r": "Des flèches au sol arrivent. Tu dois choisir la bande de ta direction.",
+"c": "Place-toi tôt, avec ton clignotant. Une fois sur une bande fléchée, suis sa flèche."
+},
+"F14": {
+"r": "Devant les feux, une zone entre deux lignes d’arrêt est réservée aux vélos et aux cyclomoteurs à deux roues.",
+"c": "Au feu rouge, arrête-toi à la première ligne et laisse la zone libre."
+},
+"F15": {
+"r": "Chaque flèche correspond à une bande et à une direction.",
+"c": "Place-toi à temps sur la bande de ta direction. Si tu t’es trompé, continue : ne coupe pas au dernier moment."
+},
+"F17": {
+"r": "Une bande est réservée aux bus. Elle est tracée avec de larges traits discontinus.",
+"c": "Tu peux y aller juste avant un carrefour pour tourner, ou pour contourner un obstacle. Tu peux la traverser pour rejoindre une entrée ou une place de parking.",
+"p": "F17, traits discontinus : bande bus. F18, traits continus : site spécial, interdit pour préparer un virage."
+},
+"F18": {
+"r": "Un espace réservé aux bus et aux trams. Il est tracé avec de larges lignes continues.",
+"c": "Tu peux seulement contourner un obstacle, ou le traverser : au carrefour, ou pour rejoindre une entrée ou une place de parking.",
+"p": "F18, traits continus : site spécial, interdit pour préparer un virage. F17, traits discontinus : bande bus."
+},
+"F19": {
+"r": "Toute la circulation va dans le même sens.",
+"c": "Tu peux te garer à droite ou à gauche. Pour tourner à gauche, serre à gauche.",
+"p": "Avec M4 en dessous, des vélos viennent en face."
+},
+"F21": {
+"r": "Tu peux passer à droite ou à gauche de l’obstacle.",
+"c": "Choisis ton côté tôt et ne change plus.",
+"p": "Un rond bleu avec une seule flèche (D1), lui, oblige à passer de son côté."
+},
+"F23a": {
+"r": "Le numéro d’une route ordinaire : la lettre N et un chiffre.",
+"c": "Il t’aide à suivre ton itinéraire. Il ne change aucune règle."
+},
+"F23b": {
+"r": "Le numéro d’une autoroute belge : la lettre A et un chiffre.",
+"c": "Il t’aide à suivre ton itinéraire. Les règles de l’autoroute, elles, commencent au panneau F5."
+},
+"F23c": {
+"r": "Le numéro d’une route européenne : la lettre E et un chiffre.",
+"c": "Il t’aide à suivre ton itinéraire, même d’un pays à l’autre."
+},
+"F23d": {
+"r": "Le numéro d’un ring, la route qui fait le tour d’une ville : la lettre R et un chiffre.",
+"c": "Il t’aide à suivre ton itinéraire. Il ne change aucune règle."
+},
+"F25": {
+"r": "Il montre le prochain carrefour vu d’en haut, avec les directions.",
+"c": "Repère ta direction et place-toi à temps."
+},
+"F27": {
+"r": "Il donne la liste des directions du prochain carrefour.",
+"c": "Repère ta direction et place-toi à temps."
+},
+"F29": {
+"r": "La pointe montre la direction de la ville. Le chiffre donne la distance en kilomètres.",
+"c": "Suis la pointe, sans freiner au dernier moment."
+},
+"F31": {
+"r": "Pour aller dans cette ville, l’itinéraire passe par l’autoroute.",
+"c": "Suis-le si tu veux prendre l’autoroute.",
+"p": "Fond vert : par autoroute (F31). Fond bleu : par route ordinaire (F29)."
+},
+"F33a": {
+"r": "La direction d’un lieu important encore loin : ring, aéroport, hôpital, zone industrielle.",
+"c": "Suis la pointe jusqu’aux panneaux plus précis."
+},
+"F33b": {
+"r": "La direction d’une vallée ou d’un cours d’eau touristique.",
+"c": "Suis la pointe si c’est ta destination."
+},
+"F33c": {
+"r": "La direction d’un lieu touristique, sportif ou de loisirs encore loin.",
+"c": "Suis la pointe si c’est ta destination.",
+"p": "Fond brun : tourisme et loisirs."
+},
+"F34a": {
+"r": "La direction d’un lieu utile tout proche : gare, police, hôpital, maison communale.",
+"c": "Le lieu est proche : ralentis et prépare-toi à tourner."
+},
+"F34b": {
+"r": "Un itinéraire conseillé aux usagers dessinés : cyclistes, cavaliers ou piétons.",
+"c": "Il ne t’est pas destiné en voiture. Attends-toi à voir ces usagers sur la route."
+},
+"F34c": {
+"r": "Un itinéraire conseillé aux usagers dessinés, vers un lieu touristique.",
+"c": "Il ne t’est pas destiné en voiture. Attends-toi à voir ces usagers sur la route."
+},
+"F35": {
+"r": "La direction d’un lieu touristique, sportif ou de loisirs tout proche.",
+"c": "Le lieu est proche : ralentis et prépare-toi à tourner."
+},
+"F37": {
+"r": "La direction d’un hôtel, d’un restaurant ou d’un camping.",
+"c": "Suis la flèche si c’est ta destination."
+},
+"F39": {
+"r": "Une déviation arrive : le panneau montre le chemin à prendre.",
+"c": "Repère ta direction et place-toi à temps.",
+"p": "Fond orange : travaux ou déviation, donc provisoire."
+},
+"F41": {
+"r": "L’itinéraire de déviation part dans le sens de la pointe.",
+"c": "Suis les panneaux orange jusqu’à la fin de la déviation."
+},
+"F43": {
+"r": "Le nom d’une localité, d’un hameau ou d’un quartier.",
+"c": "Ne change rien à ta vitesse à cause de lui.",
+"p": "Ce n’est pas une entrée d’agglomération : ça, c’est F1a ou F1b, avec les maisons et le clocher."
+},
+"F45": {
+"r": "La rue n’a pas de sortie.",
+"c": "N’y entre que si ta destination est dans cette rue : tu devras faire demi-tour."
+},
+"F45b": {
+"r": "La rue n’a pas de sortie pour les voitures. Les piétons et les cyclistes peuvent passer au bout.",
+"c": "En voiture, tu devras faire demi-tour. Attends-toi à voir des vélos arriver du bout de la rue."
+},
+"F47": {
+"r": "Le chantier est fini.",
+"c": "Regarde la vitesse permise avant de réaccélérer."
+},
+"F49": {
+"r": "Le passage pour piétons est ici.",
+"c": "Laisse passer le piéton engagé ou sur le point de s’engager. Ne dépasse pas une voiture qui s’en approche ou qui s’arrête devant.",
+"p": "Arrêt et stationnement interdits sur le passage et à moins de 5 m avant."
+},
+"F50": {
+"r": "Le passage pour cyclistes et cyclomoteurs à deux roues est ici.",
+"c": "Approche à allure modérée et laisse finir ceux qui traversent. Arrête-toi au besoin.",
+"p": "Arrêt et stationnement interdits sur le passage et à moins de 5 m avant."
+},
+"F50bis": {
+"r": "Quand tu tournes, des cyclistes et des cyclomoteurs continuent tout droit à côté de toi.",
+"c": "Avant de tourner, regarde le rétroviseur et l’angle mort, puis laisse-les passer."
+},
+"F51": {
+"r": "Un tunnel ou une passerelle pour les piétons.",
+"c": "Il est destiné aux piétons. Reste attentif : certains traversent quand même la chaussée."
+},
+"F52": {
+"r": "Une issue de secours dans un tunnel.",
+"c": "En cas de feu, arrête-toi, coupe le moteur, laisse la clé et sors à pied par cette issue."
+},
+"F52bis": {
+"r": "La direction et la distance de l’issue de secours la plus proche, dans un tunnel.",
+"c": "En cas de feu, sors à pied en suivant la flèche."
+},
+"F53": {
+"r": "Un hôpital ou une clinique est proche.",
+"c": "Attends-toi à voir des ambulances et des piétons. Évite le bruit."
+},
+"F55": {
+"r": "Un poste de secours est proche.",
+"c": "Utile en cas d’accident. Pour appeler les secours : le 112."
+},
+"F56": {
+"r": "Un extincteur est à cet endroit.",
+"c": "Dans un tunnel, repère-le en passant."
+},
+"F57": {
+"r": "Le nom du cours d’eau que tu croises.",
+"c": "Il ne change aucune règle."
+},
+"F59": {
+"r": "Un parking se trouve dans le sens de la flèche.",
+"c": "Suis la flèche si tu cherches une place.",
+"p": "Il annonce seulement. Le parking lui-même porte le panneau E9a."
+},
+"F60": {
+"r": "Un parking couvert se trouve plus loin.",
+"c": "Contrôle la hauteur permise avant d’entrer, surtout avec un coffre de toit."
+},
+"F61": {
+"r": "Un téléphone est à cet endroit.",
+"c": "Il ne change aucune règle."
+},
+"F62": {
+"r": "Un téléphone pour appeler les secours est à cet endroit.",
+"c": "En panne sur autoroute, mets-toi derrière la glissière, puis appelle."
+},
+"F63": {
+"r": "Une station-service. Le dessin dit ce qu’on y trouve : essence, gaz, hydrogène, électricité.",
+"c": "Prends ta décision tôt, sans freiner fort sur la chaussée."
+},
+"F65": {
+"r": "Un hôtel ou un motel est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F67": {
+"r": "Un restaurant est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F69": {
+"r": "Un café est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F71": {
+"r": "Un terrain de camping est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F73": {
+"r": "Un terrain pour caravanes est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F75": {
+"r": "Une auberge de jeunesse est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F77": {
+"r": "Un bureau d’information touristique est proche.",
+"c": "Il ne change aucune règle : il te renseigne seulement."
+},
+"F79": {
+"r": "À cause de travaux, une bande va disparaître.",
+"c": "Si ça roule très lentement, avance jusqu’au rétrécissement, puis passez chacun à votre tour : c’est la tirette.",
+"p": "Fond orange : provisoire, à cause de travaux."
+},
+"F81": {
+"r": "À cause de travaux, les bandes se décalent.",
+"c": "Ralentis et reste dans ta bande jusqu’au bout du décalage."
+},
+"F83": {
+"r": "À cause de travaux, tu vas traverser la berme centrale et rouler de l’autre côté.",
+"c": "Ralentis, reste dans ta bande : des véhicules viennent en face, tout près."
+},
+"F85": {
+"r": "À cause de travaux, on roule dans les deux sens sur une chaussée qui est d’habitude à sens unique.",
+"c": "Reste dans ta bande et compte les flèches : elles montrent le nombre de bandes dans chaque sens."
+},
+"F87": {
+"r": "Le ralentisseur ou le plateau est ici.",
+"c": "Passe dessus à 30 km/h au maximum. Dessus, tu ne peux pas dépasser une voiture par la gauche, et en principe ni t’arrêter ni stationner.",
+"p": "F87 est placé à l’endroit du dispositif. A14, triangle rouge, l’annonce."
+},
+"F89": {
+"r": "Plus loin, un danger ou une règle ne vaudra que pour certaines bandes.",
+"c": "Regarde sur quelle flèche se trouve le signal, et choisis ta bande.",
+"p": "F89 annonce, avec une distance. F91 s’applique ici."
+},
+"F91": {
+"r": "À partir d’ici, un danger ou une règle ne vaut que pour certaines bandes.",
+"c": "Regarde sur quelle flèche se trouve le signal : il ne vaut que pour cette bande.",
+"p": "F91 s’applique ici. F89 annonce, avec une distance."
+},
+"F93": {
+"r": "La fréquence d’une radio qui donne des informations sur la circulation.",
+"c": "Règle la radio avant de partir, ou demande à ton passager."
+},
+"F95": {
+"r": "Une piste pour arrêter un véhicule dont les freins ne répondent plus.",
+"c": "Ne t’y arrête jamais, sauf si tes freins lâchent."
+},
+"F97": {
+"r": "Une bande de circulation disparaît.",
+"c": "Si ça roule très lentement, avance jusqu’au rétrécissement, puis passez chacun à votre tour : c’est la tirette."
+},
+"F98": {
+"r": "Une place au bord de la route pour s’arrêter en cas d’urgence, souvent avec un téléphone et un extincteur.",
+"c": "Utilise-la en cas de panne, pas pour faire une pause."
+},
+"F99a": {
+"r": "Ici commence un chemin réservé aux usagers dessinés. Les jeux y sont permis.",
+"c": "N’y entre pas en voiture. Pour ceux qui y circulent, la vitesse maximale est de 30 km/h."
+},
+"F99b": {
+"r": "Ici commence un chemin réservé où chaque usager dessiné a sa partie.",
+"c": "N’y entre pas en voiture. Pour ceux qui y circulent, la vitesse maximale est de 30 km/h.",
+"p": "On peut aller sur l’autre partie, à condition de céder le passage à ceux qui y sont."
+},
+"F99c": {
+"r": "Ici commence un chemin réservé aux véhicules agricoles et aux usagers dessinés.",
+"c": "En voiture, tu ne peux y entrer que pour rejoindre ou quitter une parcelle du chemin, à 30 km/h au maximum."
+},
+"F101a": {
+"r": "Ici finit le chemin réservé.",
+"c": "Les usagers du chemin arrivent sur la voie publique : ralentis et attends-toi à les voir déboucher."
+},
+"F101b": {
+"r": "Ici finit le chemin réservé.",
+"c": "Les usagers du chemin arrivent sur la voie publique : ralentis et attends-toi à les voir déboucher."
+},
+"F101c": {
+"r": "Ici finit le chemin réservé.",
+"c": "Les usagers du chemin arrivent sur la voie publique : ralentis et attends-toi à les voir déboucher."
+},
+"F103": {
+"r": "Ici commence une zone piétonne. Les piétons utilisent toute la largeur.",
+"c": "N’y entre que si tu y as droit. Dans ce cas, roule au pas, laisse passer les piétons et n’y stationne pas.",
+"p": "Les livraisons, les taxis et les vélos n’entrent que si le panneau le dit."
+},
+"F105": {
+"r": "Ici finit la zone piétonne.",
+"c": "Reviens aux règles normales de la rue."
+},
+"F111": {
+"r": "Ici commence une zone cyclable. En sens unique, le cycliste peut utiliser toute la largeur ; à double sens, toute la moitié droite.",
+"c": "Roule à 30 km/h au maximum et ne dépasse pas les cyclistes.",
+"p": "Les voitures et les motos peuvent y entrer."
+},
+"F113": {
+"r": "Ici finit la zone cyclable.",
+"c": "Tu peux de nouveau dépasser un cycliste, en laissant 1 m, et 1,50 m hors agglomération."
+},
+"F117": {
+"r": "Ici commence une zone de basses émissions : les véhicules les plus polluants n’y sont pas admis.",
+"c": "Avant de partir, vérifie que ta voiture est admise. Cela dépend de son carburant et de sa norme Euro.",
+"p": "Chaque ville a ses règles et ses amendes."
+},
+"F118": {
+"r": "Ici finit la zone de basses émissions.",
+"c": "Les restrictions de la zone s’arrêtent ici."
+},
+"F119": {
+"r": "Ici commence une zone d’aéroport, où une partie des règles peut être différente pour certains véhicules.",
+"c": "Suis exactement les panneaux et laisse la place aux véhicules de service."
+},
+"F120": {
+"r": "Ici finit la zone d’aéroport.",
+"c": "Reviens aux règles normales."
+},
+"B1": {
+"r": "Tu dois laisser passer tous les conducteurs de la route que tu abordes, à gauche comme à droite.",
+"c": "Ralentis, regarde, et passe seulement si tu ne gênes personne. L’arrêt n’est obligatoire que s’il y a quelqu’un à laisser passer.",
+"p": "Triangle pointe en bas : on le reconnaît même de dos ou couvert de neige."
+},
+"B3": {
+"r": "À la distance écrite, tu devras céder le passage.",
+"c": "Commence à ralentir et à regarder. L’obligation, elle, commence au panneau B1."
+},
+"B5": {
+"r": "Tu dois t’arrêter, même si personne ne vient, puis laisser passer tous les conducteurs de la route que tu abordes.",
+"c": "Arrête complètement les roues à la ligne d’arrêt, regarde, puis avance si tu ne gênes personne.",
+"p": "Rouler au pas ne suffit pas : les roues doivent être arrêtées."
+},
+"B7": {
+"r": "À la distance écrite, tu trouveras un stop.",
+"c": "Commence à ralentir. L’obligation de t’arrêter vaut au panneau B5."
+},
+"B9": {
+"r": "Ta route est prioritaire, de carrefour en carrefour, jusqu’au panneau B11.",
+"c": "Avance, mais surveille les côtés : la priorité ne te protège pas si l’autre ne s’arrête pas.",
+"p": "Hors agglomération, il est interdit de stationner sur la chaussée d’une route qui porte ce panneau."
+},
+"B11": {
+"r": "Ta route n’est plus prioritaire.",
+"c": "Au prochain carrefour sans panneau, laisse passer celui qui vient de droite."
+},
+"B13": {
+"r": "À la distance écrite, ta route ne sera plus prioritaire.",
+"c": "Prépare-toi : tu gardes la priorité jusqu’au panneau B11, pas plus loin."
+},
+"B15": {
+"r": "Tu as la priorité au prochain carrefour, et seulement à celui-là.",
+"c": "Passe, mais vérifie que les autres s’arrêtent vraiment.",
+"p": "B9 vaut pour toute la route, B15 pour un seul carrefour. Sur le dessin, le trait épais, c’est toi."
+},
+"B17": {
+"r": "Au prochain carrefour, la priorité de droite s’applique.",
+"c": "Ralentis, regarde à droite et laisse passer celui qui en vient. Tu ne peux pas y dépasser une voiture par la gauche.",
+"p": "Croix en X : B17, tu laisses passer la droite. Trait épais : B15, c’est toi qui passes."
+},
+"B19": {
+"r": "Le passage est étroit et tu dois laisser passer ceux d’en face.",
+"c": "Arrête-toi avant le passage si quelqu’un y est engagé ou arrive en face.",
+"p": "Ta flèche est la rouge, celle qui monte : c’est toi qui attends."
+},
+"B21": {
+"r": "Le passage est étroit et tu passes avant ceux d’en face.",
+"c": "Avance, mais si quelqu’un est déjà engagé, laisse-le sortir.",
+"p": "Ta flèche est la blanche. Celle d’en face est rouge : c’est lui qui attend."
+},
+"B22": {
+"r": "À ce feu, les cyclistes et les speed pedelecs peuvent tourner à droite même à l’orange ou au rouge, en cédant le passage aux autres.",
+"c": "En voiture, tu attends le vert. Surveille le vélo qui tourne juste à côté de toi.",
+"p": "Il ne vise ni les voitures, ni les motos, ni les cyclomoteurs A et B."
+},
+"B23": {
+"r": "À ce feu, les cyclistes et les speed pedelecs peuvent continuer tout droit même à l’orange ou au rouge, en cédant le passage aux autres.",
+"c": "En voiture, tu attends le vert. Ne sois pas surpris de voir un vélo démarrer avant toi.",
+"p": "Il ne vise ni les voitures, ni les motos, ni les cyclomoteurs A et B."
+},
+"M1": {
+"r": "Sous un B1 ou un B5 : seuls les cyclistes doivent céder le passage. Sous un panneau de parking (E9a) : c’est là qu’on range les vélos.",
+"c": "Lis toujours le panneau du dessus d’abord, puis celui-ci."
+},
+"M2": {
+"r": "La règle du panneau du dessus ne vaut pas pour les cyclistes.",
+"c": "Sous un sens interdit (C1), des vélos peuvent entrer dans la rue. Regarde-les avant de sortir ou de tourner."
+},
+"M3": {
+"r": "La règle du panneau du dessus ne vaut ni pour les cyclistes, ni pour les cyclomoteurs A.",
+"c": "Sous un sens interdit (C1), ils peuvent entrer dans la rue. Regarde-les avant de sortir ou de tourner."
+},
+"M4": {
+"r": "Sous un sens unique (F19), les cyclistes peuvent rouler dans les deux sens.",
+"c": "Attends-toi à croiser des vélos : laisse-leur de la place à gauche."
+},
+"M5": {
+"r": "Sous un sens unique (F19), les cyclistes et les cyclomoteurs A peuvent rouler dans les deux sens.",
+"c": "Attends-toi à les croiser : laisse-leur de la place à gauche."
+},
+"M6": {
+"r": "Sous une piste cyclable (D7), les cyclomoteurs B doivent aussi utiliser la piste.",
+"c": "Avant de traverser la piste, attends-toi à des engins plus rapides qu’un vélo."
+},
+"M7": {
+"r": "Sous une piste cyclable (D7), les cyclomoteurs B ne peuvent pas utiliser la piste.",
+"c": "Ils roulent sur la chaussée, avec toi : laisse-leur de la place."
+},
+"M8": {
+"r": "Sous un B1 ou un B5 : seuls les cyclistes et les cyclomoteurs à deux roues doivent céder le passage. Sous un panneau de parking (E9a) : c’est là qu’on les range.",
+"c": "Lis toujours le panneau du dessus d’abord, puis celui-ci."
+},
+"M9": {
+"r": "Sous un B1, un B5 ou un B17 : sur la route que tu abordes, des cyclistes viennent de la gauche et de la droite.",
+"c": "Regarde des deux côtés avant d’avancer, même si la rue est à sens unique."
+},
+"M10": {
+"r": "Sous un B1, un B5 ou un B17 : sur la route que tu abordes, des cyclistes et des cyclomoteurs viennent de la gauche et de la droite.",
+"c": "Regarde des deux côtés avant d’avancer, même si la rue est à sens unique."
+},
+"M11": {
+"r": "La règle du panneau du dessus ne vaut ni pour les cyclistes, ni pour les speed pedelecs.",
+"c": "Sous un sens interdit (C1), ils peuvent entrer dans la rue. Un speed pedelec va jusqu’à 45 km/h : il arrive vite.",
+"p": "P veut dire speed pedelec."
+},
+"M12": {
+"r": "La règle du panneau du dessus ne vaut ni pour les cyclistes, ni pour les cyclomoteurs A, ni pour les speed pedelecs.",
+"c": "Sous un sens interdit (C1), ils peuvent entrer dans la rue. Regarde-les avant de sortir ou de tourner.",
+"p": "A veut dire cyclomoteur de classe A, P veut dire speed pedelec."
+},
+"M13": {
+"r": "Sous une piste cyclable (D7), les speed pedelecs doivent aussi utiliser la piste.",
+"c": "Avant de traverser la piste, attends-toi à des vélos qui roulent jusqu’à 45 km/h.",
+"p": "P veut dire speed pedelec."
+},
+"M14": {
+"r": "Sous une piste cyclable (D7), les cyclomoteurs B et les speed pedelecs doivent aussi utiliser la piste.",
+"c": "Avant de traverser la piste, attends-toi à des engins qui roulent jusqu’à 45 km/h.",
+"p": "B veut dire cyclomoteur de classe B, P veut dire speed pedelec."
+},
+"M15": {
+"r": "Sous une piste cyclable (D7), les speed pedelecs ne peuvent pas utiliser la piste.",
+"c": "Ils roulent sur la chaussée, avec toi : laisse-leur de la place.",
+"p": "P veut dire speed pedelec."
+},
+"M16": {
+"r": "Sous une piste cyclable (D7), les cyclomoteurs B et les speed pedelecs ne peuvent pas utiliser la piste.",
+"c": "Ils roulent sur la chaussée, avec toi : laisse-leur de la place.",
+"p": "B veut dire cyclomoteur de classe B, P veut dire speed pedelec."
+},
+"M17": {
+"r": "Sous un sens unique (F19), les cyclistes et les speed pedelecs peuvent rouler dans les deux sens.",
+"c": "Attends-toi à les croiser : laisse-leur de la place à gauche.",
+"p": "P veut dire speed pedelec."
+},
+"M18": {
+"r": "Sous un sens unique (F19), les cyclistes, les cyclomoteurs A et les speed pedelecs peuvent rouler dans les deux sens.",
+"c": "Attends-toi à les croiser : laisse-leur de la place à gauche.",
+"p": "A veut dire cyclomoteur de classe A, P veut dire speed pedelec."
+},
+"M19": {
+"r": "Sous un panneau de parking (E9a) : places réservées aux speed pedelecs.",
+"c": "En voiture, ne t’y gare pas.",
+"p": "P veut dire speed pedelec, pas parking."
+},
+"M20": {
+"r": "Sous un panneau de parking (E9a) : places réservées aux vélos et aux speed pedelecs.",
+"c": "En voiture, ne t’y gare pas.",
+"p": "P veut dire speed pedelec, pas parking."
+},
+"M21": {
+"r": "Sous un panneau de parking (E9a) : c’est là qu’on range les engins de déplacement, comme les trottinettes.",
+"c": "En voiture, ne t’y gare pas.",
+"p": "Sous un E1 ou un E3, c’est l’inverse : il est interdit de les y laisser, même sur le trottoir."
+},
+"M22": {
+"r": "Sous un panneau de parking (E9a) : c’est là qu’on range les trottinettes et autres engins en libre-partage, donc à louer.",
+"c": "En voiture, ne t’y gare pas.",
+"p": "Les petites ondes veulent dire libre-partage."
+},
+"M23": {
+"r": "Sous un panneau de parking (E9a) : c’est là qu’on range les vélos en libre-partage, donc à louer.",
+"c": "En voiture, ne t’y gare pas.",
+"p": "Les petites ondes veulent dire libre-partage."
+},
+"M24": {
+"r": "Sous un panneau de parking (E9a) : c’est là qu’on range les vélos et les trottinettes en libre-partage, donc à louer.",
+"c": "En voiture, ne t’y gare pas.",
+"p": "Les petites ondes veulent dire libre-partage."
+}
+}

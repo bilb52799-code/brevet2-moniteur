@@ -1,0 +1,58 @@
+/* Les pannes à expliquer : le signe, la cause, le danger, ce que je fais (programme officiel, point 2.2).
+   Textes : data/pannes.json, écrit par outils/pannes/pannes.py. Résultats de l'oral dans S.def[id] : o = 1 bien dit, 0 à revoir ; od = date. */
+const DEFAUTS=(()=>{
+const NIV=[['no','Je ne roule plus'],['mi','Je vais au garage'],['ok','Je peux le régler moi-même']];
+const tous=()=>D.pannes.reduce((a,g)=>a.concat(g.l),[]),e=p=>(S.def||{})[p.id]||{},piece=p=>D.pannes.find(g=>g.l.includes(p)).nom;
+const dessin=p=>`<div class="sg pa-d">${MINI._.garage(p.g)}</div>`;
+const niveau=p=>`<p class="pa-n ${NIV[p.n][0]}">${NIV[p.n][1]}</p>`;
+const bloc=p=>`<div class="fp"><p><b>La cause</b>${esc(p.c)}</p><p class="fp-p"><b>Le danger</b>${esc(p.d)}</p><p class="fp-c"><b>Ce que je fais</b>${esc(p.f)}</p></div>`;
+const fiche=(p,sur,signe)=>`${dessin(p)}<p class="q-sur fp-k">${sur}</p><h2 class="q moyen">${esc(p.t)}</h2><div class="pa-t">${signe?`<p class="pa-s">« ${esc(p.s)} »</p>`:''}${niveau(p)}${bloc(p)}</div>`;
+const dites=()=>tous().filter(p=>e(p).o===1).length;
+const resume=()=>{const n=dites();return n?`${n} panne${n>1?'s':''} bien expliquée${n>1?'s':''} sur ${tous().length}`:'Le signe, la cause, le danger, ce que tu fais'};
+
+/* ---------- la liste, pièce par pièce ---------- */
+const OUV={};
+const rang=p=>`<button class="lig" data-pa="${esc(p.id)}"><i class="pa-p ${NIV[p.n][0]}"></i><span class="grow"><b>${esc(p.t)}</b><small>${NIV[p.n][1]}</small></span>${ico('suite')}</button>`;
+function brancher(z){z.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>montrer(b.dataset.pa))}
+function liste(sb){
+  if(sub.oral)return oral();
+  sb.innerHTML=`<p class="muted">Repérer un défaut et dire quoi faire : c’est le cœur du programme de mécanique.</p>${porte('pa-o','voix','Explique 10 pannes à voix haute',resume(),'','fort')}`+D.pannes.map((g,k)=>`<details class="grp" data-g="${k}"${OUV[k]?' open':''}><summary><span class="t">${esc(g.nom)}<small>${g.l.length} pannes</small></span></summary>${g.l.map(rang).join('')}</details>`).join('');
+  $('#pa-o').onclick=lancer;brancher(sb);sb.querySelectorAll('details').forEach(d=>d.ontoggle=()=>{OUV[d.dataset.g]=d.open});
+}
+function montrer(id){
+  const l=tous();
+  FICHES.feuilleter((p,i)=>fiche(p,`${esc(piece(p))} (${i+1} sur ${l.length})`,true),['Panne précédente','Panne suivante'],p=>p.t,()=>['‹ Avant','Après ›'])(l,l.findIndex(p=>p.id===id));
+}
+const chercher=has=>tous().filter(p=>has(norm('panne defaut '+piece(p)+' '+p.t+' '+p.s+' '+p.c+' '+p.d+' '+p.f)));
+
+/* ---------- à l'oral : 10 pannes à expliquer à voix haute ---------- */
+let O=null;
+/* d'abord celles à revoir, puis les nouvelles (deux au plus par pièce), puis les plus anciennes */
+function choisir(n=10){
+  const l=shuffle(tous()),v={},neuf=l.filter(p=>e(p).o===undefined),deux=neuf.filter(p=>(v[piece(p)]=(v[piece(p)]||0)+1)<3),dit=l.filter(p=>e(p).o===1).sort((a,b)=>String(e(a).od)<String(e(b).od)?-1:1),r=l.filter(p=>e(p).o===0),k=Math.ceil(n*.4);
+  return shuffle(r.slice(0,k).concat(deux,r.slice(k),neuf.filter(p=>!deux.includes(p)),dit).slice(0,n));
+}
+function oral(){
+  const m=$('#main');if(!O)O={l:choisir(),i:0,vu:false,revoir:[]};
+  const p=O.l[O.i],n=O.l.length;plein();
+  m.innerHTML=`<div class="q-page">${teteQ('q-x',barreQ(O.i,n),`${O.i+1} sur ${n}`)}<div class="q-corps${O.vu?' fp-o':' pa-q'}">${O.vu?fiche(p,esc(piece(p))):`${dessin(p)}<div class="pa-t"><p class="mj-dit">${esc(p.s)}</p><h2 class="q moyen">Explique cette panne à voix haute.</h2><ul class="fp-q"><li>Quelle est la cause ?</li><li>Quel est le danger ?</li><li>Qu’est-ce que tu fais ?</li></ul></div>`}</div><div class="q-bas${O.vu?' fp-2':''}" id="bas">${O.vu?'<button class="btn ghost" id="fp-non">À revoir</button><button class="btn y" id="fp-oui">Je l’ai dit</button>':'<button class="btn y big" id="fp-v">Voir la réponse</button>'}</div></div>`;
+  m.scrollTop=0;$('#q-x').onclick=quitter;
+  if(!O.vu){$('#fp-v').onclick=()=>{O.vu=true;oral();$('#fp-oui').focus({preventScroll:true})};return}
+  const noter=ok=>{
+    S.def=S.def||{};S.def[p.id]={o:ok?1:0,od:today()};save();
+    if(ok)RECO.evt('juste');else O.revoir.push(p);
+    O.vu=false;if(++O.i<n){oral();$('#fp-v').focus({preventScroll:true})}else fin();
+  };
+  $('#fp-oui').onclick=()=>noter(true);$('#fp-non').onclick=()=>noter(false);
+}
+function fin(){
+  const m=$('#main'),r=O.revoir,n=O.l.length,suite=O.suite;O=null;sub.oral=0;sub.apres=suite||quitter;plein(false);
+  m.innerHTML=`<div class="mj-fin"><h2>${n-r.length} sur ${n}</h2><p>${r.length?'Relis ces pannes : elles reviendront en premier la prochaine fois.':'Tout est dit. Les pannes déjà bien expliquées reviendront plus tard.'}</p></div>${r.length?`<div class="liste">${r.map(rang).join('')}</div>`:''}<div class="mj-fin">${suite?'<button class="btn y big" id="suite">Continuer</button>':'<button class="btn y big" id="again">Encore 10 pannes</button><button class="btn ghost big" id="alb">Toutes les pannes</button>'}</div>`;
+  m.scrollTop=0;brancher(m);if(suite){$('#suite').onclick=()=>suite(true);return}$('#again').onclick=lancer;$('#alb').onclick=quitter;
+}
+function quitter(){const s=O&&O.suite;O=null;if(s)return s(false);go('study',{tab:'pan'})}
+/* n pannes ; suite(fini) est appelée à la fin, ou quand on quitte (l'oral du jour) */
+function serie(n,suite){O={l:choisir(n),i:0,vu:false,revoir:[],suite};go('study',{tab:'pan',oral:1})}
+const lancer=()=>serie(10);
+return{dessin,piece,liste,montrer,brancher,rang,chercher,lancer,serie,quitter,resume,dites,choisir,tous};
+})();
