@@ -1,0 +1,179 @@
+/* « Quels feux allumer ? » : ta voiture vue de derrière, sur une route qui défile. Chaque bouton change la lumière pour de vrai.
+   Les situations, les règles et les boutons sont dans app/minijeux.js (tableau PH) ; ici, seulement l'image. */
+import {T,rendu,prendre,borne} from './kit.js';
+import * as W from './ville.js';
+import {AMB} from './lecon.js';
+import {taVoiture} from './accueil.js';
+const PI=Math.PI,L=60,N=6,TOUR=L*N;
+/* le ciel et la lumière du jour. « voile » : la couleur du brouillard, sans phares puis avec les feux de route */
+const CIEUX={
+  jour:{...AMB.jour,expo:1.12,loin:290,dos:0},
+  gris:{...AMB.pluie,brume:'#c4cdd1',soleil:[.7,'#eef4f7',[-8,25,6]],hemi:['#d6e0e5','#858a86',2.2],expo:1.1,loin:260,dos:0,voile:['#c9d1d5','#e4e9eb'],temps:['#9fabb3','#d3dade']},
+  soir:{...AMB.soir,hemi:['#8f9bd0','#6d5550',1.05],soleil:[1.5,'#ff9d68',[-20,7,-14]],brume:'#c78f80',expo:1.12,loin:250,dos:9},
+  aube:{...AMB.soir,ciel:['#33507f','#8ea3bd','#f3d3b4'],brume:'#b9b3b4',hemi:['#a9b9da','#6f6a66',1.15],soleil:[.8,'#ffd3a8',[18,6,-14]],expo:1.12,loin:290,dos:6},
+  nuit:{...AMB.nuit,ciel:['#01030a','#050e1c','#0e2233'],loin:'#070f17',brume:'#0a1520',hemi:['#31496a','#10161c',.42],soleil:[.16,'#9dbcf0',[-12,22,8]],fen:.8,expo:1.3,loin_:0,dos:15,voile:['#1d2932','#76838b']},
+  tunnel:{...AMB.nuit,brume:'#15181a',hemi:['#8a7a62','#2a2824',.55],soleil:[0,'#ffffff',[0,20,0]],expo:1.2,dos:12,cache:1}
+};
+CIEUX.eclaire={...CIEUX.nuit,hemi:['#8b8f9b','#51483a',.95],brume:'#141b22',dos:9,portee:300,fort:.55};
+CIEUX.nuit.portee=230;CIEUX.tunnel.portee=170;
+
+/* ---------- la route, par morceaux de 60 mètres ---------- */
+const plat=W.plat,M=W.M;
+const blanc=()=>W.sol('#f4f4f0',3);
+function campagne(F,k){
+  const herbe=k.blanc?M('#e6edf1'):M('#5f7f4c'),bas=k.blanc?M('#d5dfe5'):M('#6d6a4e');
+  plat(F,-95,95,0,L,-.06,herbe,8);plat(F,-3.5,3.5,0,L,0,W.goudron());[-1,1].forEach(s=>{plat(F,Math.min(s*3.5,s*4.9),Math.max(s*3.5,s*4.9),0,L,-.01,bas,3);plat(F,Math.min(s*3.24,s*3.36),Math.max(s*3.24,s*3.36),0,L,.012,blanc())});
+  for(let d=.5;d<L;d+=5)plat(F,-.07,.07,d,d+2.5,.012,blanc());
+  /* petits poteaux à catadioptre : on compte les distances avec eux */
+  for(let d=8;d<L;d+=25)[-1,1].forEach(s=>{const x=s*4.7;W.bo(F,.1,.95,.08,x,.45,-d,M('#f2f4f2'));W.bo(F,.11,.2,.085,x,.74,-d,M('#1d2428'));W.bo(F,.06,.13,.1,x,.74,-d,s>0?M('#ff5a3c',{emissive:'#5a1206'}):M('#ffffff',{emissive:'#555555'}))});
+  const bois=k.bois?[3.4,1.15]:[11,1];
+  [-1,1].forEach(s=>{if(s<0&&(k.canal||k.rail))return;for(let d=W.rnd(1,6);d<L;d+=W.rnd(bois[0],bois[0]*1.9)){const e=W.rnd(.95,1.6)*bois[1];W.arbre(F,s*W.rnd(k.bois?6.4:7,k.bois?9:15),d,e)}
+    if(k.bois)for(let d=W.rnd(1,4);d<L;d+=5.5)W.arbre(F,s*W.rnd(11,17),d,W.rnd(1.4,1.9))});
+  if(k.blanc)F.traverse(o=>{if(o.isMesh&&o.material.flatShading)o.material=M(W.un(['#c9d6d9','#dbe5e8','#b8c8c6']),{flatShading:true})});
+  if(k.poteaux)[20,50].forEach(d=>mat(F,5.2,d));
+  if(k.croise){plat(F,-60,-3.5,27,33,.002,W.goudron());plat(F,3.5,60,27,33,.002,W.goudron())}
+  if(k.canal){plat(F,-24,-7.4,0,L,-.04,W.garde('eau',()=>new T.MeshPhongMaterial({color:'#123243',specular:0x9fc4d6,shininess:70})),9);W.bo(F,.5,.3,L,-7.2,.06,-L/2,M('#9aa0a0'));plat(F,-40,-24,0,L,-.02,herbe,8);for(let d=5;d<L;d+=13)W.arbre(F,-27-W.rnd(0,3),d,1.5)}
+  if(k.rail){plat(F,-12.6,-7.6,0,L,.05,M('#8b8378'));for(let d=.4;d<L;d+=.8)W.bo(F,2.6,.08,.26,-10.1,.1,-d,M('#5d4a3c'));[-.76,.7].forEach(x=>W.bo(F,.08,.14,L,-10.1+x,.2,-L/2,M('#aeb6ba')));for(let d=15;d<L;d+=30)W.bo(F,.22,5.6,.22,-13.4,2.8,-d,M('#6b757a'))}
+}
+/* lampadaire éteint */
+function mat(F,x,d){const m=M('#38474e');W.cy(F,.07,5.6,x,2.8,-d,m,'',8);W.bo(F,1.5,.08,.08,x-.72,5.6,-d,m);W.bo(F,.6,.12,.24,x-1.4,5.54,-d,M('#59666c'))}
+function ville(F,k){
+  W.route(F,L,null);W.rangees(F,L,null);[8,38].forEach(d=>k.lamp?W.lampe(F,4.1,d,k.nuit):mat(F,4.1,d));[23,53].forEach(d=>{if(k.lamp)W.lampe(F,-4.1,d,k.nuit)});[16,46].forEach(d=>W.arbre(F,5.35,d,W.rnd(.85,1.05)));[10,40].forEach(d=>W.arbre(F,-5.3,d,W.rnd(.85,1.1)));
+  if(k.tram)[-2.52,-1.08].forEach(x=>plat(F,x,x+.1,0,L,.014,W.sol('#c3ccd2',4)));
+  if(k.blanc)[-1,1].forEach(s=>plat(F,Math.min(s*3.5,s*6.4),Math.max(s*3.5,s*6.4),0,L,.145,M('#e6edf1')));
+}
+function tunnel(F){
+  plat(F,-3.5,3.5,0,L,0,W.goudron());for(let d=.5;d<L;d+=5)plat(F,-.07,.07,d,d+2.5,.012,blanc());
+  [-1,1].forEach(s=>{plat(F,Math.min(s*3.24,s*3.36),Math.max(s*3.24,s*3.36),0,L,.012,blanc());W.bo(F,1,.3,L,s*4,.1,-L/2,M('#8d8f8c'));W.bo(F,.3,5.4,L,s*4.6,2.7,-L/2,M('#a9a499'));W.bo(F,.05,1.2,L,s*4.43,1,-L/2,M('#d8d3c4'))});
+  W.bo(F,9.4,.3,L,0,5.5,-L/2,M('#6c6a64'));for(let d=10;d<L;d+=30)W.bo(F,.3,.08,1.6,-2.2,5.3,-d,W.garde('neon',()=>new T.MeshBasicMaterial({color:0xffc676})));
+}
+/* une péniche : la coque, la timonerie éclairée et ses feux */
+function peniche(){
+  const g=new T.Group();W.bo(g,4.6,1.5,30,0,.55,0,M('#2f4654',{emissive:'#0d161b'}));W.bo(g,4.7,.18,30,0,1.3,0,M('#c8452f'));W.bo(g,3.8,.9,19,0,1.6,-3,M('#7d8a90',{emissive:'#161b1e'}));const p=new T.Mesh(new T.ConeGeometry(2.3,4,4,1),M('#23323b'));p.rotation.set(-PI/2,PI/4,0);p.scale.set(1,1,.33);p.position.set(0,.55,-16.6);g.add(p);
+  W.bo(g,3.2,2.3,3.6,0,2.6,10.4,M('#eef1f0',{emissive:'#2a2c2c'}));W.bo(g,3.26,.8,3.66,0,3.05,10.4,W.garde('hublot',()=>new T.MeshBasicMaterial({color:0xffd98a})));W.cy(g,.05,3,0,4,-12,M('#dfe5e7'),'',8);
+  W.lueur(g,0xfff6dc,2.6,0,5.4,-12);W.lueur(g,0x35e07a,1.5,-2.3,2.1,-9);W.lueur(g,0xff3b30,1.5,2.3,2.1,-9);return g;
+}
+const tache=()=>W.garde('ombre-auto',()=>new T.MeshBasicMaterial({map:W.halo(),color:0x000000,transparent:true,opacity:.5,depthWrite:false}));
+const ombre=(g,w=2.6,l=5.4)=>{const o=new T.Mesh(W.garde('plan1',()=>{const q=new T.PlaneGeometry(1,1);q.userData.garde=true;return q}),tache());o.rotation.x=-PI/2;o.scale.set(w,l,1);o.position.y=.02;o.renderOrder=1;g.add(o)};
+
+/* un vrai ciel de nuit : des étoiles fines et la lune */
+function etoiles(){
+  const g=new T.Group(),n=170,P=new Float32Array(n*3),C=new Float32Array(n*3);for(let i=0;i<n;i++){const h=Math.pow(Math.random(),1.4),e=.12+.88*Math.pow(Math.random(),3);P.set([W.rnd(-230,230),14+h*150,-250],i*3);C.set([e*.9,e*.95,e],i*3)}
+  const b=new T.BufferGeometry();b.setAttribute('position',new T.BufferAttribute(P,3));b.setAttribute('color',new T.BufferAttribute(C,3));g.add(new T.Points(b,new T.PointsMaterial({size:1.4,sizeAttenuation:false,vertexColors:true,transparent:true,depthWrite:false,fog:false})));
+  const l=W.lueur(g,0x9fb9e6,46,-56,45,-240,.34),d=new T.Mesh(new T.CircleGeometry(4.6,28),new T.MeshBasicMaterial({color:0xe9eefb,fog:false}));l.material.fog=false;d.position.set(-56,45,-239);g.add(d);g.traverse(o=>o.renderOrder=-9);return g;
+}
+export function creer(){
+  const R=rendu(),S=new T.Scene(),cam=new T.PerspectiveCamera(46,1.4,.2,700);
+  const hemi=new T.HemisphereLight('#fff','#888',1),so=new T.DirectionalLight('#fff',1);S.add(hemi,so,so.target);S.fog=new T.Fog('#000',5,200);S.background=new T.Color('#000');
+  /* les trois éclairages de l'avant : toujours là, seule leur force change (rien à recalculer) */
+  const auto=new T.Group();S.add(auto);
+  const spot=(c,y,d,a,p,q,x,z)=>{const l=new T.SpotLight(c,0,d,a,p,q);l.position.set(0,y,-1.9);l.target.position.set(x,0,z);auto.add(l,l.target);return l};
+  const lc=spot(0xfff0cf,4.2,60,.56,.75,1,.9,-15),lr=spot(0xfff6e2,9,270,.37,.8,.4,0,-78),lb=spot(0xffe9b8,1.1,27,1.02,.7,1,.2,-7);
+  const dos=new T.PointLight(0xffe2bd,0,13,1.5);dos.position.set(.6,3.4,4.6);auto.add(dos);
+  /* la lumière que le brouillard, la pluie ou la neige renvoie vers nous */
+  const nappe=(c,w,h,y,z)=>{const m=W.lueur(auto,c,1,0,y,z,0);m.scale.set(w,h,1);m.material.fog=false;m.material.toneMapped=false;m.visible=false;return m};
+  const fc=[nappe(0xfff0cf,12,3.4,.75,-8)],fr=[nappe(0xf4f7ff,19,8.5,1.7,-13),nappe(0xffffff,9,4.6,1.3,-7)],fb=[nappe(0xffdf96,13,2.1,.4,-6)];
+  let V=null,feuR=[],feuB=[],tuiles=[],cle='',ciels={},ciel=null,astres=etoiles(),autres=[],crete=null,meteo=null;
+  let q=null,A=CIEUX.nuit,etat={b:'',av:false,ar:false},f={c:0,r:0,av:0,ar:0},s=0,v=14,t=0,vis=0,zone=null,raf=0,der=0,mes=[0,0],niv=2,fixe=false,obs=null,avant=null,PR=1,hors=false,info='';
+
+  S.add(astres);
+  function voiture(o){const k=JSON.stringify(o);if(V&&info===k)return;info=k;if(V){auto.remove(V);V.traverse(x=>{if(x.isMesh&&!x.geometry.userData.garde&&x.geometry.type==='BufferGeometry')x.geometry.dispose()})}
+    V=taVoiture(o,false,false);ombre(V);auto.add(V);feuR=[-1,1].map(e=>W.lueur(V,0xff2a22,.62,e*.68,.82,2.2,.8));feuB=[W.lueur(V,0xff1a12,1.9,-.42,.62,2.25,1),W.lueur(V,0xff5040,.6,-.42,.62,2.26,1)];feuB.forEach(l=>l.visible=false)}
+  const jeterG=g=>g.traverse(o=>{if(o.isMesh&&!o.geometry.userData.garde&&(o.geometry.type==='BufferGeometry'||o.userData.sien))o.geometry.dispose();if(o.userData.vif&&o.material){o.material.dispose()}});
+  function route(){
+    const k={lieu:q.s||(q.lamp?'ville':'campagne'),blanc:!!(q.nei||q.blanc),lamp:!!q.lamp,nuit:sombre()||A===CIEUX.soir,tram:q.face==='tram',canal:q.face==='bateau',rail:q.face==='train',bois:!!q.bois,poteaux:!!q.eteint,croise:!!q.seul},c=JSON.stringify(k);
+    if(c===cle)return;cle=c;tuiles.forEach(g=>{S.remove(g);jeterG(g)});tuiles=[];
+    for(let i=0;i<N;i++){const F=new T.Group();if(k.lieu==='tunnel')tunnel(F);else if(k.lieu==='ville')ville(F,k);else campagne(F,{...k,croise:k.croise&&i===2});if(k.lieu!=='ville'&&k.croise&&i===2)W.lampe(F,4.4,25,true);if(q.pan&&i%3===1)W.panneau(F,q.pan,4.6,30,{force:sombre()?.8:1});const g=W.fusion(F);S.add(g);tuiles.push(g)}
+  }
+  /* le haut d'une côte : la route monte et cache ce qui vient */
+  function montee(){
+    if(crete){S.remove(crete);crete.traverse(o=>{if(o.isMesh)o.geometry.dispose()});crete=null}if(!q.cote)return;
+    const g=crete=new T.Group(),pente=(x0,x1,z0,z1,y0,y1,m)=>{const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute([x0,y0,z0,x1,y0,z0,x1,y1,z1,x0,y0,z0,x1,y1,z1,x0,y1,z1],3));b.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,8,0,0,1,8,0,8],2));b.computeVertexNormals();g.add(new T.Mesh(b,m))};
+    const rm=W.garde('cote',()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#565c62';x.fillRect(0,0,128,128);x.fillStyle='#f4f4f0';x.fillRect(62,0,4,64);x.fillRect(3,0,3,128);x.fillRect(122,0,3,128);const e=new T.CanvasTexture(c);e.colorSpace=T.SRGBColorSpace;e.wrapT=T.RepeatWrapping;e.anisotropy=8;return new T.MeshLambertMaterial({map:e})});
+    g.userData.map=rm.map;pente(-95,95,-34,-76,0,2.75,M('#5f7f4c'));pente(-3.5,3.5,-34,-76,.03,2.79,rm);pente(-95,95,-76,-90,2.75,1,M('#5f7f4c'));
+    g.userData.lueur=W.lueur(g,0xfff3d0,16,-1.6,3.6,-96,.8);g.userData.lueur.material.fog=false;S.add(g);
+  }
+  function temps(){
+    if(meteo){S.remove(meteo.o);meteo.o.geometry.dispose();meteo.o.material.dispose();meteo=null}
+    if(q.pl){const n=Math.round(620*q.pl),P=new Float32Array(n*6),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));meteo={P,pl:1,p:[...Array(n)].map(()=>[W.rnd(-10,10),W.rnd(0,9),W.rnd(-30,5),W.rnd(15,21)]),o:new T.LineSegments(g,new T.LineBasicMaterial({color:0xdfeaf0,transparent:true,opacity:sombre()?.26:.42,fog:false}))}}
+    else if(q.nei){const n=Math.round(1100*q.nei),P=new Float32Array(n*3),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));meteo={P,p:[...Array(n)].map(()=>[W.rnd(-13,13),W.rnd(0,9),W.rnd(-38,5),W.rnd(1.2,2.4),W.rnd(0,6)]),o:new T.Points(g,new T.PointsMaterial({map:W.halo(),color:sombre()?0xb9c8d2:0xffffff,size:.27,transparent:true,opacity:.95,depthWrite:false,fog:false}))}}
+    if(meteo){meteo.o.frustumCulled=false;S.add(meteo.o)}
+  }
+  /* les autres : ceux qui viennent en face reviennent sans cesse, celui qu'on suit garde sa distance */
+  function monde(){
+    autres.forEach(a=>{S.remove(a.o);jeterG(a.o)});autres=[];const allume=A!==CIEUX.jour,met=(o,a)=>{S.add(o);autres.push({o,...a})};
+    const devant={auto:()=>W.voiture(W.un(['#c8452f','#2f6f9c','#8c97a0','#d9a531']),allume),bus:()=>W.bus(allume),tracteur:()=>{const g=W.tracteur();[-1,1].forEach(e=>W.lueur(g,0xff2a2a,.6,e*.7,1.2,1.7,.8));return g},camionnette:()=>W.camionnette('#f1efe8',allume)};
+    if(q.suit){const k=q.k||'auto',l={auto:2.1,bus:5.5,tracteur:2,camionnette:2.6}[k],n=q.file?3:1;for(let i=0;i<n;i++){const o=(devant[k]||devant.auto)();ombre(o,k==='bus'?3.4:2.6,l*2.6);const e=W.lueur(o,0xffffff,2.6,0,k==='bus'?2.1:1.25,l+.15,.0);e.visible=false;met(o,{suit:1,x:1.75,z:-(q.suit+l+2.1+i*15),e,d:q.suit})}}
+    if(q.dep){const o=devant.camionnette();ombre(o,2.8,6.4);met(o,{dep:1,x:1.75,z:-17})}
+    if(q.face){const k=q.face===1?'auto':q.face;let o,va=9,x=-1.75,y=0,l=2.1;
+      if(k==='auto')o=W.voiture(undefined,true);else if(k==='tram'){o=W.tram(true);va=7;l=14}else if(k==='bus'){o=W.bus(true);l=5.5}else if(k==='train'){o=W.train();va=17;x=-10.1;y=.1;l=10.4}else if(k==='bateau'){o=peniche();va=2;x=-14;l=17}
+      else if(k==='velo'){o=new T.Group();const c=W.velo();o.add(c);W.lueur(o,0xfff6dc,.8,0,1,-.8);va=5;x=-2.5;l=.8;o.userData.pedale=c.userData.pedale}
+      else{o=W.personne({haut:'#d9f02e',bas:'#27343d'});va=1.3;x=-3.05;l=.3}
+      o.rotation.y=PI;if(k==='velo'||k==='pieton')ombre(o,1,1.6);else if(k!=='bateau'&&k!=='train')ombre(o,k==='auto'?2.6:3.4,l*2.6);
+      const ph=k==='auto'||k==='bus'?[-1,1].map(e=>{const z=W.lueur(o,0xffffff,5.5,e*(k==='bus'?.85:.62),k==='bus'?.95:.72,-(l+.25),.95);z.visible=false;return z}):[];
+      if(k==='bus')[-1,1].forEach(e=>W.lueur(o,0xfff0c8,1.8,e*.85,.95,-5.65));
+      if(!'velo pieton bateau'.includes(k)){const r=new T.Mesh(W.garde('plan1',()=>{const g=new T.PlaneGeometry(1,1);g.userData.garde=true;return g}),new T.MeshBasicMaterial({map:W.halo(),color:0xffe9bd,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false}));r.userData.vif=true;r.rotation.x=-PI/2;r.scale.set(4.2,13,1);r.position.set(0,.03,-(l+5.5));o.add(r)}
+      /* leurs phares : on ne les voit plus quand ils sont à notre hauteur */
+      const ex=[];o.traverse(e=>{if(e.isSprite&&!ph.includes(e)&&e.material.color.g>.6||e.userData.vif&&e.isMesh)ex.push([e.material,e.material.opacity])});
+      met(o,{face:1,k,x,y,z:-(k==='bateau'?40:k==='pieton'?34:k==='velo'?52:k==='tram'?80:95),va,l,ph,ex,te:0})}
+  }
+  function placer(){
+    tuiles.forEach((g,i)=>{const z=(((i*L-s)%TOUR)+TOUR)%TOUR;g.position.z=-z+L+16;});auto.position.x=q.dep?-1.75:1.75;
+    if(crete){crete.userData.map.offset.y=(s/5.25)%1;crete.userData.lueur.material.opacity=.5+.32*Math.sin(t*1.1);crete.userData.lueur.scale.setScalar(15+4*Math.sin(t*1.1))}
+    autres.forEach(a=>a.o.position.set(a.x,a.y||0,a.z));
+  }
+  const sombre=()=>A===CIEUX.nuit||A===CIEUX.eclaire;
+  const vise=()=>({c:etat.b?1:0,r:etat.b==='r'?1:0,av:etat.av?1:0,ar:etat.ar?1:0});
+  function lumieres(){
+    const nuit=sombre()||A===CIEUX.tunnel,k=nuit?A.fort||1:A===CIEUX.soir||A===CIEUX.aube?.4:.12,trouble=vis&&vis<220?borne((220-vis)/170,.15,1):q.pl||q.nei?.3*Math.max(q.pl||0,q.nei||0):0;
+    lc.intensity=100*f.c*k;lr.intensity=60*f.r*k;lb.intensity=150*f.av*k;dos.intensity=A.dos||0;
+    const o=(l,p)=>l.forEach(m=>{m.material.opacity=p;m.visible=p>.004});o(fc,f.c*trouble*(nuit?.4:.42)*(1-f.r*.6));o(fr,f.r*trouble*(nuit?.3:.42));o(fb,f.av*trouble*(nuit?.5:.5));
+    feuR.forEach(l=>{l.visible=f.c+f.av>.02;l.material.opacity=.85*Math.min(1,f.c+f.av)});feuB.forEach(l=>{l.visible=f.ar>.02;l.material.opacity=f.ar});
+    /* dans le brouillard, les feux de route éclairent le brouillard et non la route */
+    const p=vis||A.portee||A.loin||260,mur=f.r*trouble;S.fog.near=vis?p*.1*(1-mur*.8):Math.min(60,p*.25);S.fog.far=vis?p*(1-mur*.32):nuit?p*(.62+.38*f.r):p;
+    const vo=A===CIEUX.gris&&(q.nei||q.pl)?A.temps:A.voile;if((vis||q.nei)&&vo)S.fog.color.set(vo[0]).lerp(CB.set(vo[1]),mur+f.c*trouble*(nuit?.14:0));else S.fog.color.set(A.brume);S.background.copy(S.fog.color);
+  }
+  const CB=new T.Color();
+  function sim(dt){
+    t+=dt;const c=vise(),m=Math.min(1,dt*9);for(const k in f)f[k]+=(c[k]-f[k])*m;if(!fixe)s+=v*dt;
+    autres.forEach(a=>{
+      if(a.face){if(!fixe){a.z+=(v+a.va)*dt;const k=a.k;if(a.z>14+a.l*(k==='train'?8:2)){a.z=-Math.min(k==='auto'?135:200,(vis||240)*1.1)-W.rnd(4,20)-a.l;a.te=0}}
+        const pr=borne((-a.z-a.l-1)/11,0,1);a.ex.forEach(([m,o])=>{m.opacity=o*pr});
+        /* ébloui, il fait deux appels de phares */
+        const d=-a.z-a.l,gene=f.r>.5&&d>14&&d<170||q.appel&&d>30&&d<130&&!f.r&&a.vu!==1;if(gene)a.te+=dt;else if(f.r<.5)a.te=0;const on=gene&&a.te>.15&&(a.te%1.5)<.62&&(a.te%.31)<.19;a.ph.forEach(p=>p.visible=on);
+        if(a.o.userData.pedale)a.o.userData.pedale(t*7);if(a.o.userData.marche&&!fixe)a.o.userData.marche(t*7,.45)}
+      if(a.suit){a.z+=Math.sin(t*.7)*.012;a.e.visible=f.r>.05&&a.d<50;a.e.material.opacity=f.r*.75}
+      if(a.dep&&!fixe){a.z+=2.1*dt;if(a.z>11)a.z=-46}});
+    if(meteo){const P=meteo.P,n=v*(fixe?0:1);if(meteo.pl)meteo.p.forEach((p,j)=>{p[1]-=p[3]*dt;p[2]+=n*dt*.9;if(p[1]<0||p[2]>5){p[0]=W.rnd(-10,10);p[1]=W.rnd(5,9);p[2]=W.rnd(-30,2)}const k=j*6;P[k]=P[k+3]=p[0]+auto.position.x;P[k+1]=p[1];P[k+2]=p[2];P[k+4]=p[1]+.34;P[k+5]=p[2]-n*.017});
+      else meteo.p.forEach((p,j)=>{p[1]-=p[3]*dt;p[2]+=n*dt*.8;p[4]+=dt;if(p[1]<0||p[2]>5){p[0]=W.rnd(-13,13);p[1]=W.rnd(3,9);p[2]=W.rnd(-38,2)}const k=j*3;P[k]=p[0]+Math.sin(p[4])*.35+auto.position.x;P[k+1]=p[1];P[k+2]=p[2]});meteo.o.geometry.attributes.position.needsUpdate=true}
+    placer();lumieres();
+  }
+  function dessiner(){if(ciel)ciel.visible=!A.cache&&!(vis&&vis<400)&&!q.nei;astres.visible=sombre()&&!vis&&!q.nei&&!q.pl;R.render(S,cam)}
+  /* appareil lent : moins fin, puis image fixe */
+  function mesurer(ms){if(ms>400)return;mes[0]+=ms;if(++mes[1]<60)return;const m=mes[0]/60;mes=[0,0];if(m<32)return;niv--;if(niv===1)R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));else if(niv===0)R.setPixelRatio(1);else if(m>90)fixe=true;taille()}
+  function taille(){if(!zone)return;if(!zone.isConnected){detacher();return}const w=zone.clientWidth,h=zone.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=borne(2*Math.atan(Math.tan(54*PI/360)/(w/h))*180/PI,40,54);regard();cam.updateProjectionMatrix();if(!raf)dessiner()}
+  const regard=()=>{const x=auto.position.x;cam.position.set(x*.62,3.05,7.4);cam.lookAt(x*.3,.95,-13)};
+  const vu=()=>zone&&!document.hidden&&!hors;
+  function boucle(n){raf=0;if(!zone)return;if(!zone.isConnected){detacher();return}if(!vu())return;const ms=der?n-der:16;der=n;sim(Math.min(.05,ms/1000));dessiner();mesurer(ms);if(fixe){der=0;return}raf=requestAnimationFrame(boucle)}
+  function lancer(){if(!raf&&vu()&&!fixe){der=0;raf=requestAnimationFrame(boucle)}}
+  const reveil=()=>lancer();
+  /* nouvelle situation */
+  function situation(x,o){
+    q=x;A=CIEUX[q.amb||(q.lamp?'eclaire':'nuit')];vis=q.vis||0;v=q.face==='bateau'?6:q.face==='velo'||q.face==='pieton'?8:q.face?11:q.s==='ville'||q.lamp?11:15;etat={b:'',av:false,ar:false};f={c:0,r:0,av:0,ar:0};s=W.rnd(0,TOUR);t=0;
+    const k=q.amb||(q.lamp?'eclaire':'nuit');if(ciel)S.remove(ciel);if(!A.cache){ciel=ciels[k]=ciels[k]||W.ciel(A);ciel.position.set(0,-2,0);S.add(ciel)}else ciel=null;
+    hemi.color.set(A.hemi[0]);hemi.groundColor.set(A.hemi[1]);hemi.intensity=A.hemi[2]*(vis&&vis<120&&!sombre()?.92:1);so.color.set(A.soleil[1]);so.intensity=A.soleil[0]*(vis?.4:1);so.position.set(...A.soleil[2]);W.eclairerFenetres(A.fen||0);
+    voiture(o);route();montee();temps();monde();placer();regard();sim(0);
+  }
+  function attacher(z,{calme=false}={}){
+    prendre(detacher);detacher();zone=z;hors=false;avant=[R.shadowMap.enabled,R.shadowMap.type,R.toneMappingExposure];PR=R.getPixelRatio();if(niv<2)R.setPixelRatio(niv===1?Math.min(devicePixelRatio||1,1.25):1);
+    R.shadowMap.enabled=false;R.toneMappingExposure=A.expo;R.setRenderTarget(null);fixe=calme||niv<0;const e=R.domElement;e.style.touchAction='pan-y';z.prepend(e);
+    obs=new ResizeObserver(()=>requestAnimationFrame(()=>{if(zone)taille()}));obs.observe(z);document.addEventListener('visibilitychange',reveil);taille();dessiner();lancer();
+  }
+  function detacher(){if(!zone)return;cancelAnimationFrame(raf);raf=0;if(obs)obs.disconnect();document.removeEventListener('visibilitychange',reveil);if(R.domElement.parentNode===zone)R.domElement.remove();zone=null;[R.shadowMap.enabled,R.shadowMap.type,R.toneMappingExposure]=avant;R.setPixelRatio(PR)}
+  return{situation,attacher,detacher,
+    feux(x){etat={b:x.b,av:!!x.av,ar:!!x.ar};if(fixe){f=vise();sim(0);dessiner()}else lancer()},
+    voir(oui){hors=!oui;lancer()},
+    avancer(sec){for(let k=Math.round(sec/.02);k>0;k--)sim(.02);dessiner()},
+    etat:()=>({fixe,niv,marche:!!raf,appels:R.info.render.calls,tri:R.info.render.triangles,geo:R.info.memory.geometries,tex:R.info.memory.textures,f:{...f},autres:autres.map(a=>Math.round(a.z))}),
+    _:{R,S,cam}};
+}

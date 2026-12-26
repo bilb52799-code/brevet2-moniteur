@@ -1,0 +1,46 @@
+/* L'oral du jour : des sujets, des panneaux et des pannes à expliquer à voix haute, l'un après l'autre.
+   Le nombre s'adapte aux jours qui restent, pour avoir parlé de tout avant l'examen.
+   Utilise EXPOSE, FICHES et DEFAUTS. Retenu dans S.oral : d = jour, q = à faire aujourd'hui, s = déjà fait, f = parties finies, x = série en plus, n = nombre de jours finis, j = dernier jour fini. */
+const ORAL=(()=>{
+const MIN=[1,3,3],MAX=[2,10,6],NB=['','Un','Deux','Trois','Quatre','Cinq','Six','Sept','Huit','Neuf','Dix'],MOT=['sujet','panneau','panne'];
+const pl=(k,n)=>MOT[k]+(n<2?'':k===1?'x':'s');
+const P=[
+ ['Deux minutes sans t’arrêter',(n,s)=>EXPOSE.ouvrir(EXPOSE.tirer(),fini=>s(fini?1:0))],
+ ['Ce qu’ils veulent dire, ce que tu fais au volant',(n,s)=>FICHES.serie(n,(fini,vus)=>s(fini?n:vus||0))],
+ ['La cause, le danger, ce que tu fais',(n,s)=>DEFAUTS.serie(n,(fini,vus)=>s(fini?n:vus||0))]];
+const BILAN=()=>[['Sujets',EXPOSE.bilan()],['Panneaux',[FICHES.dits(),D.signs.length]],['Pannes',[DEFAUTS.dites(),DEFAUTS.tous().length]]];
+/* un cinquième en plus : ce qui est raté doit être redit */
+const reste=()=>BILAN().map(([,[a,b]])=>(b-a)*1.2),jours=()=>diffDays(today(),S.exam)||0;
+/* tout doit être bien expliqué trois jours avant l'examen ; ce qui est raté revient, donc la dose se recalcule chaque jour */
+const plan=()=>{const j=jours();return j<1?MIN.slice():reste().map((r,k)=>Math.min(MAX[k],Math.max(MIN[k],Math.ceil(r/Math.max(1,j-3)))))};
+const trois=l=>Array.isArray(l)&&l.length===3&&l.every(x=>x>=0);
+const J=()=>{
+  let o=objet(S.oral)?S.oral:{};if(o.d!==today()||!trois(o.f))o=S.oral={d:today(),f:[0,0,0],s:[0,0,0],n:+o.n||0,j:o.j};
+  if(!trois(o.s))o.s=[0,0,0];
+  if(!trois(o.q)||!o.f.concat(o.s).some(Boolean))o.q=o.x?MIN.slice():plan();
+  return o};
+const faites=()=>J().f.filter(Boolean).length;
+const resume=()=>{const n=faites(),{q,s}=J();return n===3?'C’est fait pour aujourd’hui':n?`${n} partie${n>1?'s':''} sur 3`:s[0]?`${s[0]} sujet sur ${q[0]}`:`${q[0]<2?'Un':q[0]} ${pl(0,q[0])}, ${q[1]} panneaux et ${q[2]} pannes`};
+/* vus = ce qui a été expliqué, même si on quitte avant la fin : la partie reprend là où elle s'est arrêtée */
+function partie(k){
+  const a=J(),encore=a.f[k];
+  P[k][1](encore?a.q[k]:Math.max(1,a.q[k]-a.s[k]),vus=>{
+    const o=J();if(!encore)o.s[k]+=vus;
+    if(!o.f[k]&&o.s[k]>=o.q[k]){o.f[k]=1;
+      if(faites()===3&&o.j!==today()){o.j=today();o.n++;JEU.gain(30);RECO.confetti();if(o.n>=5)RECO.donner('vx')}}
+    save();go('oral');
+  })}
+function vue(){
+  const {f,q,s}=J(),k=f.findIndex(x=>!x),n=faites(),r=reste(),j=jours(),min=Math.round(1+f.reduce((t,x,i)=>x?t:t+(q[i]-s[i])*[3,.6,.7][i],0));
+  const rythme=!r.some(Boolean)?'Tu as su tout expliquer. Continue pour ne rien oublier.':j<1?'':r.every((x,i)=>x<=q[i]*j)?'Avec une série par jour, tu auras parlé de tout avant l’examen.':'Il reste beaucoup à voir avant l’examen. Fais une deuxième série si tu peux.';
+  $('#main').innerHTML=`${titreRetour('or-r','L’oral du jour','Retour à la page À l’oral')}<p>${k<0?'Bravo, tu as parlé de tout aujourd’hui. Reviens demain : l’appli choisira d’autres sujets.':`Ton examen commence par l’oral. Parle à voix haute, comme devant le jury. Il faut environ ${min} minutes.`}</p>
+  <div class="liste">${P.map((p,i)=>`<button class="lig" data-or="${i}"><i class="or-n${f[i]?' ok':i===k?' ici':''}">${f[i]?'✓':i+1}</i><span class="grow"><b>${NB[q[i]]||q[i]} ${pl(i,q[i])}</b><small>${f[i]?'Fait':s[i]?`${s[i]} sur ${q[i]}, tu peux continuer`:p[0]}</small></span>${ico('suite')}</button>`).join('')}</div>
+  <button class="btn ${k<0?'ghost':'y'} big" id="or-go">${k<0?'Encore une série':n||s.some(Boolean)?'Continuer':'Commencer'}</button>
+  <h3>Ce que tu sais déjà expliquer</h3><div class="card or-b">${BILAN().map(([t,[a,b]])=>`<div><p><b>${t}</b><span>${a} sur ${b}</span></p><div class="prog" aria-hidden="true"><i style="width:${a*100/b}%"></i></div></div>`).join('')}</div>${rythme?`<p class="muted" id="or-ry">${rythme}</p>`:''}`;
+  $('#or-r').onclick=()=>go('expose');
+  /* une série en plus est courte */
+  $('#or-go').onclick=()=>{if(k<0){const o=J();o.x=1;o.f=[0,0,0];o.s=[0,0,0];save();return partie(0)}partie(k)};
+  $('#main').querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>partie(+b.dataset.or));
+}
+return{vue,resume,faites,partie,J,plan};
+})();

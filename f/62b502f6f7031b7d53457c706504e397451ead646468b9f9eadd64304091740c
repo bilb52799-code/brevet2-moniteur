@@ -1,0 +1,57 @@
+/* ---------- Le micro ----------
+   Sur Android, le programme prête le service vocal du téléphone (android/…/Micro.java) : la voix devient du texte, corrigé comme une réponse écrite.
+   MICRO.brancher(zone) ajoute « Parler » sous une zone de texte. MICRO.ecouter({texte,fini}) sert à « Écouter et répondre », MICRO.suivre au jury (examen.js, dictee.js). Sans ce programme (Windows, ancienne version), rien ne s'affiche. */
+const MICRO=(()=>{
+const M=window.Micro;let c=null,n=0,la=null;
+const possible=()=>{if(la===null)try{la=!!M&&!!M.possible()}catch(e){la=false}return la};
+const RAISON={refuse:'Le micro n’est pas autorisé. Tu peux l’autoriser dans les réglages du téléphone, à la page de cette application.',reseau:'Il faut internet pour changer ta voix en texte. Tu peux aussi écrire.',panne:'Le micro ne répond pas. Utilise celui de ton clavier, ou écris.',silence:'Je n’ai rien entendu. Touche « Parler » pour recommencer.'};
+const tout=x=>x.dits.concat(x.cours).filter(Boolean).join(' ');
+function garder(x){if(x.cours){x.dits.push(x.cours);x.cours=''}}
+window.micPret=id=>{if(c&&c.id===id&&!c.pret){c.pret=true;if(c.o.pret)c.o.pret()}};
+/* complet : la phrase est finie ; vide et complet : on garde ce qui était déjà compris */
+window.micTexte=(id,t,complet)=>{if(!c||c.id!==id)return;if(complet){if(t)c.cours=t;garder(c)}else c.cours=t||c.cours;const x=tout(c);if(x!==c.vu){c.vu=x;c.o.texte(x)}};
+window.micFini=(id,raison)=>{if(!c||c.id!==id)return;const x=c;c=null;garder(x);x.o.fini(tout(x),raison||'')};
+/* arreter() : l'élève a fini, on attend la dernière phrase deux secondes au plus ; lacher() : on n'attend rien */
+function ecouter(o){
+  if(c)lacher();if(window.speechSynthesis)speechSynthesis.cancel();const x=c={id:'m'+(++n),o,dits:[],cours:'',vu:''};M.ecouter(x.id);
+  return{arreter(){if(c===x&&!x.stop){x.stop=1;M.arreter();setTimeout(()=>window.micFini(x.id,''),2000)}},lacher(){if(c===x)lacher()},actif:()=>c===x};
+}
+function lacher(){c=null;M.arreter()}
+/* l'accord d'Android, demandé avant de commencer ; suite(oui) */
+let suiteA=null;window.micAccord=oui=>{const f=suiteA;suiteA=null;if(f)f(!!oui)};
+function demander(suite){let ok=false;try{ok=M.autorise()}catch(e){}if(ok)return suite(true);suiteA=suite;M.demander()}
+
+/* ---------- écouter tout le temps d'un écran ----------
+   Le micro s'ouvre quand o.veut() est vrai et se ferme quand il devient faux (le jury parle, l'écran a changé). Un silence ne l'arrête pas : il se rouvre tout seul.
+   o.lire() et o.ecrire(texte) : ce qui est déjà compris ; o.panne(phrase) : plus de micro. tour() est à appeler souvent ; finir(suite) attend la dernière phrase. */
+function suivre(o){
+  let e=null,apres=0;
+  const fermer=()=>{if(e){const x=e;e=null;x.o.lacher()}};
+  const tour=()=>{
+    if(!o.veut()||document.hidden){if(e&&!e.suite)fermer();return}
+    EVEIL.geste();if(e||Date.now()<apres)return;
+    const avant=o.lire()||'',x=e={},mettre=t=>{const v=(avant+' '+t).trim();if(v!==(o.lire()||''))o.ecrire(v)};
+    x.o=ecouter({texte(t){if(e===x)mettre(t)},fini(t,r){if(e!==x)return;e=null;apres=Date.now()+500;mettre(t);if(r&&r!=='silence')o.panne(RAISON[r],r);if(x.suite)x.suite()}});
+  };
+  return{tour,fermer,finir(suite){if(!e)return suite();e.suite=suite;e.o.arreter()},vite(){apres=0},actif:()=>!!e};
+}
+
+/* ---------- le bouton sous une zone de texte ---------- */
+function brancher(z){
+  if(!possible()||!z)return;
+  const p=document.createElement('div');p.className='mic';p.innerHTML=`<button type="button" class="btn ghost sm" id="mic">${ico('voix')}<span>Parler</span></button><p class="muted" id="mic-m" role="status"></p>`;z.insertAdjacentElement('afterend',p);
+  const b=p.querySelector('button'),m=p.querySelector('p');let e=null,garde=0;
+  const etat=(on,t)=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.querySelector('span').textContent=on?'J’ai fini de parler':'Parler';m.textContent=t||''};etat(false);
+  b.onclick=()=>{
+    if(e){e.arreter();m.textContent='Un instant…';return}
+    const debut=z.value.trim(),mettre=t=>{if(!z.isConnected)return;z.value=debut+(debut&&t?' ':'')+t;if(z.oninput)z.oninput();z.scrollTop=z.scrollHeight};
+    z.blur();etat(true,'Le micro s’ouvre…');
+    const x=e=ecouter({pret(){if(e===x)m.textContent='Je t’écoute.'},texte:mettre,fini(t,r){clearInterval(garde);if(e!==x)return;e=null;mettre(t);if(b.isConnected)etat(false,r&&(r!=='silence'||!t)?RAISON[r]:'')}});
+    /* l'écran a changé : on n'écoute plus */
+    clearInterval(garde);garde=setInterval(()=>{if(!z.isConnected){clearInterval(garde);if(e===x){e=null;x.lacher()}}else EVEIL.geste()},400);
+  };
+}
+/* ce qu'on dit à l'élève sous la zone de texte */
+const aide=()=>possible()?'Touche « Parler », puis explique avec tes mots. Le service vocal de ton téléphone écrit ce que tu dis, souvent par internet.':'';
+return{possible,ecouter,suivre,demander,brancher,aide,raison:r=>RAISON[r]||''};
+})();

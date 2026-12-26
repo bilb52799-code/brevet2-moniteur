@@ -1,0 +1,41 @@
+/* ---------- La voix de l'appareil, et l'écran qui reste allumé ----------
+   Sur Android, la page web n'a pas de voix : le programme prête celle du téléphone (android/…/Telephone.java).
+   Ici, on lui donne la même forme que la voix du navigateur, et le reste de l'application ne voit pas la différence. */
+const VOIXTEL=(()=>{
+  const T=window.Telephone,android=/Android/.test(navigator.userAgent);let l=[],n=0,pret=false,cours=null;
+  /* Belgique, puis France, puis les autres ; « language » est un double de la voix par défaut */
+  const rang=v=>/be/i.test(v.lang.slice(3))?0:/fr/i.test(v.lang.slice(3))?1:2;
+  const lire=()=>{let x=[];try{x=JSON.parse(T.voix())}catch(e){}const y=x.filter(v=>!/language$/i.test(v.name));l=(y.length?y:x).map(v=>({name:v.name,lang:v.lang||'fr-FR',localService:true})).sort((a,b)=>rang(a)-rang(b)||(a.name<b.name?-1:1))};
+  if(T&&!window.speechSynthesis){
+    window.voixPretes=()=>{pret=true;lire()};
+    window.voixFinie=id=>{if(!cours||cours.id!==id)return;const u=cours.u;cours=null;if(u.onend)u.onend()};
+    window.SpeechSynthesisUtterance=function(t){this.text=t;this.rate=1;this.pitch=1;this.voice=this.onend=this.onerror=null;this.lang='fr-FR'};
+    window.speechSynthesis={getVoices:()=>l,
+      speak(u){cours={u,id:'v'+(++n)};T.parler(String(u.text),u.voice?u.voice.name:'',u.rate,u.pitch,cours.id)},
+      cancel(){if(!cours)return;cours=null;T.taire()}};
+    /* la voix se réveille après l'accueil : le démarrage reste rapide */
+    addEventListener('load',()=>setTimeout(()=>T.preparer(),1500));
+  }
+  /* sur ordinateur, la liste des voix n'arrive qu'après une première demande : sans elle, la première question serait muette */
+  else if(window.speechSynthesis&&speechSynthesis.getVoices)addEventListener('load',()=>setTimeout(()=>speechSynthesis.getVoices(),300));
+  /* ce qui manque pour entendre le jury : '' rien, 'ancien' le programme installé, 'aucune' la voix française du téléphone */
+  const manque=()=>window.speechSynthesis&&!T?'':!T?(android?'ancien':''):pret&&!l.length?'aucune':'';
+  const phrase=()=>({ancien:'Le jury peut maintenant parler sur ton téléphone, et l’application peut écouter tes réponses. Pour en profiter, réinstalle l’application une fois, avec le même lien que la première fois. Ta progression est gardée.',
+    aucune:'Ton téléphone n’a pas de voix française : le jury reste muet et tu lis ses questions. Tu peux en ajouter une dans les réglages du téléphone, à « Synthèse vocale ».'}[manque()]||'');
+  /* ce qui est écrit court se dit en entier */
+  const UN={'km/h':'kilomètres à l’heure','mg/l':'milligramme par litre','g/l':'gramme par litre',m:'mètres',cm:'centimètres',mm:'millimètres',km:'kilomètres',t:'tonnes',kg:'kilos',V:'volts',A:'ampères',W:'watts',Ah:'ampères-heures',h:'heures'};
+  const texte=t=>String(t).replace(/\*\*|[«»\u2060]/g,'').replace(/(R\d\d[ \u00a0\u202f]\d\d)[ \u00a0\u202f]?(?=[A-Z](?![\wÀ-ÿ]))/g,'$1, ').replace(/(\d+(?:,\d+)*)[ \u00a0\u202f]?(km\/h|mg\/l|g\/l|mm|cm|km|kg|Ah|[mtVAWh])(?![\wÀ-ÿ’\/])/g,(x,n,u)=>n+' '+(u==='W'&&n.length<2?u:UN[u])).replace(/[ \u00a0\u202f]?°C/g,' degrés').replace(/(^|[ (\u00a0\u202f])\+[ \u00a0\u202f]?/g,'$1plus ').replace(/M\+S/g,'M et S').replace(/(\d{3})\/(\d{2})/g,'$1 $2').replace(/(\d)\/10(?!\d)/g,'$1 dixièmes').replace(/ ?= ?/g,' égale ').replace(/ ?× ?/g,' fois ').replace(/ ?→ ?/g,', ').replace(/−(?=\d)/g,'moins ').replace(/[ \u00a0\u202f]+/g,' ').trim();
+  return{manque,phrase,texte};
+})();
+/* L'écran reste allumé 6 minutes après le dernier geste : on répond à voix haute, ou on lit, sans toucher le téléphone. */
+const EVEIL=(()=>{
+  const T=window.Telephone,DUREE=36e4;let fin=0,min=0,oui=false,verrou=null,vu=0;
+  const mettre=x=>{oui=x;if(T&&T.eveil)return T.eveil(x);
+    if(!x){if(verrou){verrou.release().catch(()=>{});verrou=null}return}
+    if(!navigator.wakeLock||document.hidden)return;
+    navigator.wakeLock.request('screen').then(v=>{if(!oui)return v.release();verrou=v;v.addEventListener('release',()=>{if(verrou===v){verrou=null;oui=false}})}).catch(()=>{oui=false})};
+  const tour=()=>{const r=fin-Date.now();if(r>0){min=setTimeout(tour,r+50);return}min=0;if(oui)mettre(false)};
+  const geste=()=>{const t=Date.now();if(oui&&t-vu<2000)return;vu=t;fin=t+DUREE;if(!oui)mettre(true);if(!min)min=setTimeout(tour,DUREE)};
+  ['pointerdown','keydown','input'].forEach(e=>addEventListener(e,geste,{passive:true,capture:true}));
+  return{geste,etat:()=>oui};
+})();

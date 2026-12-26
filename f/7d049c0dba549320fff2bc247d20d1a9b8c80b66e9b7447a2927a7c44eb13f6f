@@ -1,0 +1,65 @@
+/* Dicter ou écrire une explication d'oral : le choix, la zone de texte, la correction.
+   Utilisé par expose.js (sujets), fiches.js (panneaux) et defauts.js (pannes). Le choix est gardé dans S.dicte (0 ou 1).
+   Avec le micro du téléphone, un troisième choix : le jury écoute, et corrige ce qui a été dit (S.reglex.c, le même réglage que l'examen blanc). */
+const DICTEE=(()=>{
+const oui=()=>!!S.dicte;
+/* 0 : à voix haute, l'élève vérifie lui-même ; 1 : dicter ou écrire ; 2 : le jury écoute */
+const jury=()=>!oui()&&MICRO.possible()&&!!(S.reglex||{}).c,lequel=()=>oui()?1:jury()?2:0;
+const choix=()=>`<div class="tabs" role="group" aria-label="Façon de répondre" style="margin-top:16px">${(MICRO.possible()?[[2,'Le jury m’écoute'],[0,'Sans micro'],[1,'J’écris']]:[[0,'À voix haute'],[1,'Dicter ou écrire']]).map(([k,n])=>`<button data-d="${k}" class="${lequel()===k?'on':''}" aria-pressed="${lequel()===k}">${n}</button>`).join('')}</div><p class="muted" id="ore-m" role="status"></p>`;
+const mot=t=>{const p=$('#ore-m');if(p&&p.textContent!==t)p.textContent=t};
+const brancherChoix=refaire=>$('#main').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+  const k=+b.dataset.d,mettre=()=>{S.dicte=k===1?1:0;if(k!==1&&MICRO.possible())S.reglex={...(S.reglex||{}),c:k===2?1:0};save();refaire();$(`[data-d="${k}"]`).focus({preventScroll:true})};
+  if(k===2&&!jury())MICRO.demander(o=>{if(!b.isConnected)return;if(o)mettre();else mot(MICRO.raison('refuse'))});else mettre()});
+
+/* ---------- le jury écoute ----------
+   Ce que l'élève dit s'écrit sous la question, puis il est corrigé comme un texte dicté. z : ici() = l'écran est toujours là ; parle() = le jury parle ; lire(), ecrire(t) = le texte. */
+let ore=null,tic=0,Z=null;
+const zoneDit=()=>jury()?'<div class="q-moi ex-dit" id="ore-d" hidden></div>':'';
+function montrerDit(t){const d=$('#ore-d');if(d){d.hidden=!t;d.innerHTML=t?`<small>Ta réponse</small>${esc(t)}`:'';d.scrollTop=d.scrollHeight}}
+function silence(){clearInterval(tic);if(ore)ore.fermer();ore=Z=null}
+function ecouter(z){
+  silence();if(!jury())return;Z=z;montrerDit(z.lire());let panne='';
+  const o=ore=MICRO.suivre({veut:()=>!panne&&z.ici()&&!z.parle(),lire:z.lire,ecrire(t){z.ecrire(t);montrerDit(t);const J=EXAMEN.JURY;if(J.actif())J.salle().opiner()},
+    /* sans internet, l'élève vérifie lui-même cette fois-ci ; la question suivante essaie de nouveau */
+    panne(r,k){panne=r;if(k==='refuse'){S.reglex={...S.reglex,c:0};save()}EXAMEN.JURY.mot('À toi');mot(r)}});
+  const f=()=>{if(ore!==o)return;if(!z.ici())return silence();o.tour();if(!panne&&!$('#ej-m'))mot(z.parle()?'':'Je t’écoute.')};tic=setInterval(f,200);f();
+}
+/* le bouton du bas : la dernière phrase arrive un peu après (deux secondes au plus) */
+function fini(b,suite){
+  const z=Z,o=ore;if(!o||!o.actif()){silence();return suite()}
+  b.disabled=true;b.textContent='Un instant…';o.finir(()=>{const i=z.ici();silence();if(i)suite()});
+}
+
+const aide=()=>MICRO.aide()||(/Android/.test(navigator.userAgent)?'Pour dicter, touche le micro de ton clavier, puis parle.':'Pour dicter, appuie sur les touches Windows et H, puis parle. Il faut internet.');
+/* la zone grandit avec le texte ; quand(texte) est appelée tout de suite, puis à chaque changement */
+const zone=(id,txt,lignes)=>`<textarea id="${id}" rows="${lignes}" placeholder="Explique avec tes mots" aria-label="Ton explication">${esc(txt||'')}</textarea>`;
+function brancherZone(id,quand){
+  const z=$('#'+id),f=()=>{quand(z.value);z.style.height='auto';z.style.height=Math.min(z.scrollHeight+4,320)+'px';if(z.selectionEnd===z.value.length)z.scrollTop=z.scrollHeight};
+  f();z.oninput=f;MICRO.brancher(z);if(window.matchMedia&&matchMedia('(pointer:fine)').matches)z.focus({preventScroll:true});
+}
+
+/* ---------- corriger ----------
+   points = [[titre, texte],…] ; mots = pour chaque point un motif, ou [motif, ce qui dit le contraire] ; paires = choses à ne pas inverser. */
+const Q={};
+/* « … mais je ne sais plus » n'explique rien : ces mots sont enlevés (« je ne sais pas passer », au sens de « je ne peux pas », reste) */
+const oubli=t=>String(t||'').replace(/(?:^|[\s,;.])je (?:ne )?(?:le |la |les |m[’']en )?(?:sais|souviens|rappelle) (?:plus|pas)(?: trop| bien| du tout)?(?=\s*(?:$|[.,;!?]|mais |et |comment|quoi|pourquoi|pour quoi|exactement|la suite|le reste))/gi,' . ');
+function juge(id,question,points,mots,paires,txt){
+  const q=Q[id]=Q[id]||{id,q:question,a:[],ret:typeof CHIFFRES_SUJETS==='undefined'?'':CHIFFRES_SUJETS[id]||'',k:points.map((x,i)=>[x[0]+' : '+x[1]].concat(mots[i])),...(paires?{p:paires,ps:1}:{})},c=CORR.corriger(q,oubli(txt));
+  return{ok:c.pts.map(p=>p.ok),alerte:c.alerte,doute:c.doute,pb:c.pts.map(p=>p.ok?'':p.pb||'')};
+}
+const panneau=(s,f,txt)=>{const[r,c,non,nonC]=MOTS_PANNEAUX[s.code];return juge('p:'+s.code,s.nom,[['Ce qu’il veut dire',f.r],['Au volant',f.c]],[non?[r,non]:r,nonC?[c,nonC]:c],null,txt)};
+const panne=(p,txt)=>juge('d:'+p.id,p.t+' '+p.s,[['La cause',p.c],['Le danger',p.d],['Ce que je fais',p.f]],MOTS_PANNES[p.id],null,txt);
+
+/* ---------- la même façon de faire pour un panneau et pour une panne ---------- */
+const manque=l=>l.length?`<b>Il te manque :</b> ${l.slice(0,-1).join(', ')}${l.length>1?' et ':''}${l[l.length-1]}.`:'<b>Tu as tout dit.</b>';
+const saisie=(dire,txt)=>`<p class="dic-q">${dire}</p>${zone('dic',txt,3)}<p class="muted dic-a">${aide()}</p>`;
+/* le bouton du bas : « Voir la réponse », ou « Corriger » dès qu'il y a un texte */
+const brancherSaisie=garder=>brancherZone('dic',t=>{garder(t);$('#fp-v').textContent=t.trim()?'Corriger':'Voir la réponse'});
+const bilan=(titres,c)=>`<p class="dic-b" id="dic-b" role="status">${c.alerte==='relis'&&!c.ok.includes(false)?'<b>Tout y est, sauf un détail.</b>':manque(titres.filter((t,i)=>!c.ok[i]))}</p>${alerteQ(c.alerte,c.doute,1)}`;
+const marque=(ok,pb)=>`<i class="dic-m ${ok?'oui':'non'}">${ok?'Tu l’as dit':pb?(PB[pb]||'À ajouter').replace('.',''):'À ajouter'}</i>`;
+const relire=(txt,c)=>`<div class="q-moi dic-t"><small>Ta réponse</small>${souligner(txt,c&&c.alerte&&c.doute)}</div>`;
+/* l'application conseille un des deux boutons, l'élève décide */
+const boutons=c=>{const non=c&&(c.alerte||c.ok.includes(false));return`<button class="btn ${non?'y':'ghost'}" id="fp-non">À revoir</button><button class="btn ${non?'ghost':'y'}" id="fp-oui">Je l’ai dit</button>`};
+const rien=()=>jury()?'<p class="q-dit">Je n’ai rien entendu. Compare avec ce que tu as dit.</p>':'';
+return{oui,jury,choix,brancherChoix,zoneDit,ecouter,fini,rien,aide,zone,brancherZone,juge,panneau,panne,manque,saisie,brancherSaisie,bilan,marque,relire,boutons};
+})();

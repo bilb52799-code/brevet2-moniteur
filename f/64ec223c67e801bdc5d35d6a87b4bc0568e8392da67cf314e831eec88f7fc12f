@@ -1,0 +1,368 @@
+/* Quatre mini-jeux : la panne, freine à temps, le bon chiffre, le bon degré. Les faits viennent du cours et des questions d'examen. */
+(()=>{
+const{debut,encours,tete,avance,note,verdict,suivant,chrono,presser,fin,haut,etoiles,sh,un,esc}=MINI.outils,Z=()=>MINI.outils.Z,$=s=>document.querySelector(s);
+
+/* ============ La panne ============ */
+/* [groupe, ce que dit le client, cause, explication, effet dessiné, à ne pas proposer car cela pourrait aussi être juste : un groupe, ou *un mot de la cause] */
+const PANNES=[
+['pot','De la fumée bleue sort du pot.','Le moteur brûle de l’huile','Bleue = huile. Noire = mauvaise combustion. Blanche épaisse = liquide de refroidissement.','bleue','moteur fuite *pression'],
+['pot','De la fumée noire sort du pot et la voiture manque de force.','La combustion est mauvaise : injection ou vanne EGR','Une vanne EGR encrassée par la suie donne aussi un ralenti instable.','noire','moteur sonde *thermostat *catalyseur *patine'],
+['pot','Une épaisse fumée blanche sort du pot et ne s’arrête pas.','Du liquide de refroidissement brûle : joint de culasse','Un peu de vapeur blanche à froid, par contre, c’est normal.','blanche','chaud fuite *préchauffage *turbo *bobine'],
+['pot','À froid, un peu de vapeur blanche sort du pot. Elle disparaît vite.','C’est de la vapeur d’eau : normal','Si la fumée est épaisse et reste moteur chaud, pense au joint de culasse.','blanche','chaud fuite *préchauffage'],
+['pot','Je ne fais que de petits trajets en ville, et ce témoin orange s’allume.','Le filtre à particules est plein de suie','Il faut 15 à 20 minutes à régime soutenu pour le nettoyer.','t:fap','moteur sonde *thermostat'],
+['pot','Je me gare. Le ventilateur tourne encore et ça sent le chaud. Aucun témoin.','Le filtre à particules se nettoie : normal','C’est la régénération : il brûle ses suies à environ 600 °C.','son:avant','chaud trans fuite elec odeur'],
+['chaud','L’aiguille de température monte dans le rouge.','Le moteur n’est plus assez refroidi','On s’arrête, on laisse refroidir, puis on vérifie le niveau. On n’ouvre jamais le bouchon à chaud.','vapeur t:temperature','fuite pot elec'],
+['chaud','Le moteur chauffe dans les bouchons, mais pas sur la route.','Le ventilateur ne marche plus','Sur la route, l’air de la vitesse refroidit le radiateur. À l’arrêt, il faut le ventilateur.','vapeur t:temperature','fuite pot elec'],
+['chaud','Le moteur met très longtemps à chauffer et le chauffage reste tiède.','Le thermostat reste ouvert','Le liquide passe tout de suite par le radiateur. Un moteur froid consomme plus et s’use plus vite.','i:froid','fuite'],
+['chaud','Ce témoin rouge s’allume et reste allumé.','Il n’y a plus assez de pression d’huile','On coupe le moteur tout de suite : risque de casse.','t:huile','fuite pot'],
+['elec','Ce témoin rouge s’allume pendant que je roule.','L’alternateur ne recharge plus la batterie','La voiture roule sur la batterie et finira par s’arrêter.','t:batterie'],
+['elec','Je tourne la clé : un clic, et le moteur ne part pas.','La batterie est faible ou le solénoïde est en panne','Une mauvaise masse donne le même signe.','son:avant','moteur *fusible *court-circuit'],
+['elec','J’ai laissé les feux allumés toute la nuit. Ce matin, plus rien ne marche.','La batterie est vide','Avec des câbles : + sur +, puis − sur une masse métallique de la voiture en panne.','t:position','*fusible *court-circuit'],
+['elec','Un bruit aigu vient de l’avant quand je démarre à froid. Il s’arrête en roulant.','Une courroie glisse','Elle est usée ou détendue. Si elle casse, l’alternateur ne recharge plus la batterie.','son:avant','moteur bruit'],
+['elec','Ma voiture électrique manque de force et cette tortue s’allume.','La batterie est presque vide, trop froide ou trop chaude','On roule doucement jusqu’à une borne, sans dépasser.','t:tortue'],
+['elec','Au feu rouge, le moteur s’arrête tout seul et ce témoin vert s’allume.','C’est le Stop & Start : normal','Il économise du carburant et redémarre quand tu repars.','t:stop-start','moteur fuite chaud'],
+['trans','Le moteur monte dans les tours, mais la voiture n’accélère pas.','L’embrayage patine','Le disque glisse : la force n’arrive plus à la boîte.','i:compte','moteur sonde frein pot roul pneu'],
+['trans','Ça craque quand je passe une vitesse.','Pédale pas assez enfoncée, ou synchroniseur usé','Le synchroniseur met les pignons à la même vitesse.','i:levier'],
+['trans','Ça sent le brûlé après plusieurs démarrages en côte.','L’embrayage a surchauffé','Rester trop longtemps au point de patinage chauffe et use le disque.','son:dessous','frein odeur pot fuite chaud'],
+['trans','La pédale d’embrayage reste collée au plancher.','La commande d’embrayage a une fuite','Sur beaucoup de voitures, un liquide pousse l’embrayage. Sans pression, on ne peut plus débrayer.','i:pedale','frein fuite'],
+['moteur','J’entends un sifflement anormal et j’ai perdu de la puissance.','Le turbo est abîmé','Fumée bleue et mode dégradé sont d’autres signes.','son:avant','elec pot trans sonde bruit odeur'],
+['moteur','Au démarrage, j’entends un cliquetis. Mon moteur a une chaîne.','La chaîne de distribution ou son tendeur est fatigué','Une chaîne tient en principe à vie, mais ce bruit est un avertissement.','son:avant','elec bruit chaud'],
+['moteur','Le moteur avance par à-coups et ce témoin orange clignote.','Une bougie ou une bobine est en panne','Le carburant mal brûlé peut détruire le catalyseur : lève le pied et arrête-toi dès que possible.','t:moteur','sonde pot trans odeur'],
+['moteur','Mon diesel démarre très mal quand il gèle. L’été, tout va bien.','Les bougies de préchauffage sont usées','On attend que ce témoin s’éteigne avant de démarrer.','t:prechauffage','elec pot'],
+['moteur','J’ai coupé mon diesel. Ce témoin était allumé, et il refuse de redémarrer.','Le réservoir d’AdBlue est vide','On remplit le réservoir d’AdBlue. Jamais celui du gazole.','t:adblue','elec sonde pot'],
+['moteur','Je roule surtout en ville. Le ralenti est instable et le moteur manque de force.','La vanne EGR est encrassée','La suie la bloque. Rouler régulièrement sur route aide à l’éviter.','i:compte','pot sonde trans chaud odeur'],
+['bruit','Ma voiture fait un bruit de moto depuis hier.','L’échappement est percé','Attention : des gaz toxiques peuvent entrer dans la voiture.','son:pot'],
+['odeur','Ça sent l’œuf pourri derrière la voiture.','Le catalyseur est à contrôler','Il ne traite plus bien les gaz.','son:pot','pot sonde moteur elec'],
+['sonde','La voiture consomme plus et ce témoin orange est allumé.','La sonde lambda ne mesure plus bien','Le calculateur ne sait plus bien doser l’essence.','t:moteur','pot moteur odeur trans chaud bruit'],
+['fuite','Il y a une tache noire et grasse sous le moteur.','Un joint du moteur fuit','On contrôle le niveau d’huile avant de rouler.','son:dessous','pot chaud trans'],
+['fuite','Je trouve une flaque rose ou verte sous l’avant de la voiture.','Le circuit de refroidissement fuit','Sans liquide, le moteur chauffe et peut casser : on ne roule pas.','son:avant','pot chaud'],
+['fuite','En été, de l’eau claire goutte sous la voiture après un trajet.','C’est l’eau de la climatisation : normal','La climatisation sèche l’air. L’eau sort par un petit tuyau.','son:dessous','pot chaud'],
+['dir','La voiture tire d’un côté et le volant est de travers.','La géométrie est déréglée','Souvent après un choc contre un trottoir ou un nid-de-poule.','i:volant tire','pneu *étrier *serré *ressort *silentbloc *roulement'],
+['dir','Le volant est devenu très dur d’un coup.','L’assistance de direction est en panne','La voiture reste dirigeable, mais il faut forcer.','i:volant','*air *gonflé elec *silentbloc'],
+['dir','Le volant tremble quand je roule vite, même sans freiner.','Une roue avant est mal équilibrée','Le garage remet de petits poids sur la jante.','i:volant','pneu roul *amortisseurs *silentbloc *voilés *étrier *serré'],
+['dir','Je tourne un peu le volant et les roues ne bougent pas.','Une rotule de direction est usée','Du jeu dans le volant : à contrôler tout de suite.','i:volant','*silentbloc *roulement'],
+['susp','Après une bosse, la voiture rebondit plusieurs fois.','Les amortisseurs sont usés','Freinage plus long, aquaplaning plus facile : à changer.','rebond','*gonflé'],
+['susp','J’entends un claquement sous la voiture à chaque bosse.','Une rotule ou un silentbloc est usé','Ces pièces tiennent la roue en place : à contrôler vite.','son:roue','*rotule roul'],
+['susp','La voiture penche d’un côté, même vide et à l’arrêt.','Un ressort de suspension est cassé','Il peut couper le pneu : on ne roule plus.','son:roue i:ressort','*air *gonflé'],
+['roul','J’entends un bourdonnement qui monte avec la vitesse et change en virage.','Un roulement de roue est usé','Très abîmé, il peut bloquer la roue : garage vite.','son:roue','pneu *équilibrée *serré *étrier'],
+['roul','Ça claque à l’avant quand j’avance avec le volant tourné à fond.','Un cardan est usé','Le cardan amène la force du moteur à la roue. Souvent, son soufflet déchiré a perdu sa graisse.','son:roue','*silentbloc *rotule'],
+['frein','La pédale de frein est molle, elle s’enfonce trop.','Il y a de l’air ou une fuite dans le circuit de frein','Danger : on ne roule plus.','i:pedale','*commande'],
+['frein','La pédale de frein est devenue très dure.','Le servofrein n’aide plus','On freine encore, mais il faut appuyer bien plus fort. On ne roule plus.','i:pedale'],
+['frein','Ça grince, un bruit de métal, quand je freine.','Les plaquettes sont usées','Il n’y a plus de garniture : le métal touche le disque.','son:roue'],
+['frein','Ce témoin orange vient de s’allumer.','Les plaquettes sont presque usées','On les remplace vite, avant d’abîmer les disques.','t:plaquettes'],
+['frein','La voiture va droit, mais elle part à droite quand je freine.','Un étrier de frein est grippé','Un frein avant serre plus que l’autre : à contrôler vite.','i:pedale tire','susp pneu *géométrie *rotule *roulement'],
+['frein','La pédale tremble quand je freine, même doucement.','Les disques de frein sont voilés','Seulement en freinage très fort, c’est l’ABS : normal.','i:pedale','pneu roul *équilibrée *rotule *géométrie *silentbloc'],
+['frein','J’ai freiné très fort et la pédale a vibré sous mon pied.','C’est l’ABS qui travaille : normal','On garde le pied bien appuyé et on dirige. Si elle vibre en freinant doucement : disques voilés.','i:pedale','pneu roul *équilibrée *rotule'],
+['frein','La voiture recule dans une côte, frein à main serré.','Le câble du frein à main est détendu','En attendant le garage : on se gare à plat et on engage une vitesse.','t:frein'],
+['frein','Ce témoin rouge reste allumé, frein à main desserré.','Il manque du liquide de frein','Il y a peut-être une fuite : on ne roule plus.','t:frein','*commande'],
+['frein','Ce témoin orange reste allumé pendant que je roule.','L’ABS est en panne','On freine encore, mais les roues peuvent se bloquer.','t:abs','*roulement'],
+['frein','Après une longue descente, la pédale est molle et ça sent le chaud.','Les freins ont surchauffé','On s’arrête et on laisse refroidir. En descente, le frein moteur évite cela.','i:pedale','trans'],
+['frein','Une roue est brûlante et la voiture a du mal à avancer.','Un frein reste serré','Un étrier ou le frein à main est grippé : on ne roule plus.','son:roue','pneu *roulement *patine *surchauffé'],
+['pneu','Il y a une bosse sur le côté d’un pneu.','Le pneu est cassé à l’intérieur','Il peut éclater : on le change tout de suite.','i:pbosse'],
+['pneu','Un pneu avant est usé sur ses deux bords.','Il n’est pas assez gonflé','Trop gonflé, il s’userait au centre.','i:pbords','susp *géométrie *équilibrée *rotule'],
+['pneu','Un pneu est usé au milieu, mais pas sur les bords.','Il est trop gonflé','Pas assez gonflé, il s’userait sur ses deux bords.','i:pcentre','susp *géométrie *équilibrée *rotule'],
+['pneu','Un pneu est usé sur un seul bord.','La géométrie est mal réglée','Si on change le pneu sans régler la géométrie, le nouveau s’usera pareil.','i:pun','susp *géométrie *équilibrée *rotule *roulement'],
+['pneu','Les rainures d’un pneu sont au même niveau que les témoins d’usure.','Le pneu est trop usé','Il reste 1,6 mm ou moins : ce pneu ne peut plus rouler.','i:plisse'],
+['pneu','Ce témoin orange s’allume pendant que je roule.','Un pneu manque d’air','On s’arrête dès que c’est sûr, on regarde les pneus et on contrôle la pression.','t:pneus'],
+['feu','Mon clignotant gauche bat beaucoup plus vite que le droit.','Une ampoule de clignotant est grillée','Si le fusible était grillé, plus aucun clignotant ne marcherait.','i:fleche','*fusible'],
+['feu','Je change un fusible et il grille encore.','Il y a un court-circuit','Jamais un fusible plus fort : les fils peuvent prendre feu.','i:fusible','*fusible'],
+['feu','Tous les feux de gauche se sont éteints en même temps.','Un fusible est grillé','Un seul feu éteint, c’est plutôt une ampoule.','i:fusible','*fusible'],
+['feu','Un de mes deux phares n’éclaire plus.','L’ampoule est grillée','La nuit, les autres te prennent pour une moto : on la change tout de suite.','i:phare','*fusible'],
+['feu','Plus aucun feu stop ne s’allume quand je freine.','Le contacteur de la pédale ou un fusible est en panne','Ceux qui suivent ne voient plus que tu freines : on répare avant de rouler.','i:pedale son:arriere','*fusible'],
+['feu','Ce témoin orange s’allume. La voiture roule normalement.','Un feu extérieur ne marche plus','On fait le tour de la voiture pour trouver lequel.','t:ampoule'],
+['vitre','Les essuie-glaces sautent et laissent des traces.','Les balais sont usés ou le pare-brise est gras','On nettoie, puis on change les balais.','i:balai'],
+['vitre','J’actionne le lave-glace, et rien ne sort.','Le réservoir est vide ou un gicleur est bouché','En hiver, le liquide peut aussi geler : on met un produit antigel.','i:gicleur','*fusible *batterie *court-circuit'],
+['vitre','Le pare-brise est plein de buée, et elle revient toujours.','Le filtre d’habitacle est bouché','L’air sec n’arrive plus sur les vitres. La climatisation aide à enlever la buée : elle sèche l’air.','i:buee'],
+['secu','Je tire d’un coup sec sur la ceinture, et elle ne se bloque pas.','L’enrouleur de la ceinture est abîmé','Personne ne s’assied à cette place avant la réparation.','t:ceinture'],
+['secu','Ce témoin orange reste allumé après le démarrage.','Le système d’airbag a une panne','En cas de choc, l’airbag peut ne pas se gonfler : garage.','t:airbag','*batterie'],
+['secu','Ce témoin orange clignote quand j’accélère sur une route glissante.','L’ESP agit : une roue glisse','On ralentit. S’il reste allumé, l’ESP est coupé ou en panne.','t:esp'],
+['secu','J’appuie sur le klaxon, et il ne fait aucun bruit.','Le klaxon ou son fusible est en panne','On contrôle d’abord le fusible.','i:klaxon','*fusible *court-circuit *batterie *alternateur'],
+['secu','Ce témoin rouge s’allume quand je démarre.','Une porte ou le coffre est mal fermé','On s’arrête en sécurité et on referme.','t:portiere'],
+['secu','Ce témoin orange s’allume quand je démarre. La voiture roule très bien.','La date de l’entretien est arrivée','Ce n’est pas une panne : on prend rendez-vous au garage.','t:entretien']
+];
+/* les fausses causes viennent d’abord de la même partie de la voiture : on ne trouve pas en écartant l’absurde */
+const PARTIES=['pot chaud elec trans moteur bruit odeur sonde fuite','dir pneu susp roul frein trans','feu vitre secu elec'].map(x=>x.split(' '));
+function fausses(q,n){const non=(q[5]||'').split(' '),pres=g=>PARTIES.some(p=>p.includes(g)&&p.includes(q[0])),vus=[q[0]],r=[],l=sh(PANNES.filter(x=>x[0]!==q[0]&&x[2]!==q[2]&&!non.some(n=>n[0]==='*'?x[2].includes(n.slice(1)):n===x[0])));
+  l.filter(x=>pres(x[0])).concat(l.filter(x=>!pres(x[0]))).forEach(x=>{if(r.length<n&&!vus.includes(x[0])){vus.push(x[0]);r.push(x)}});return r}
+const pneu=(s,x)=>`<rect x="-20" y="-28" width="40" height="56" rx="9" fill="#e7eeee"/>${s.map(k=>`<path d="M${k}-26v52" stroke="#0b1518" stroke-width="4"/>`).join('')}${x.map(([a,l])=>`<rect x="${a}" y="-28" width="${l}" height="56" rx="5" fill="#ff7557"/>`).join('')}`;
+const IC={fleche:'<path d="M-28 0-4-22V-9H26V9H-4V22Z" fill="#ffb21a"/>',fusible:'<rect x="-22" y="-20" width="44" height="22" rx="5" fill="#ff5340"/><path d="M-13 2v20M13 2v20" stroke="#cfd8d8" stroke-width="9"/><path d="M-11-9h7l4 6M11-9H5" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>',balai:'<path d="M-27 6a32 32 0 0 1 54 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M0 22-15-6" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cy="22" r="5" fill="#fff"/>',volant:'<circle r="25" fill="none" stroke="#fff" stroke-width="7"/><circle r="7" fill="#fff"/><path d="M-23 0H-6M6 0h17M0 6v17" stroke="#fff" stroke-width="6"/>',levier:'<circle cy="-19" r="10" fill="#fff"/><path d="M0-10V18" stroke="#fff" stroke-width="6"/><path d="M-20 24h40" stroke="#fff" stroke-width="8" stroke-linecap="round"/>',pedale:'<path d="M12-26 0 6" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect x="-22" y="4" width="34" height="18" rx="5" fill="#fff" transform="rotate(-14)"/>',pbords:pneu([-5,5],[[-20,11],[9,11]]),pcentre:pneu([-13,13],[[-9,18]]),pun:pneu([-13,-3],[[5,15]]),plisse:pneu([],[[-20,40]]),
+ pbosse:'<circle cx="-4" r="22" fill="none" stroke="#e7eeee" stroke-width="11"/><circle cx="-4" r="7" fill="#e7eeee"/><path d="M19-14c13 2 13 26 0 28Z" fill="#ff7557"/>',
+ ressort:'<path d="M-15-26h30M-13-26 13-16-13-7 11 1" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-11 9 13 17-13 26h28" fill="none" stroke="#ff7557" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+ phare:'<path d="M2-22c17 0 25 11 25 22S19 22 2 22Z" fill="#fff"/><path d="M-8-15h-18M-8-5h-18M-8 5h-18M-8 15h-18" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4"/><path d="M-24 24 22-24" stroke="#ff7557" stroke-width="6" stroke-linecap="round"/>',
+ cata:'<rect x="-28" y="-15" width="56" height="30" rx="6" fill="#ff5340"/><path d="M-4-16 4-4-5 4 3 16" fill="none" stroke="#0b1518" stroke-width="5"/>',
+ gicleur:'<path d="M-27 22-17-14C-8-20 8-20 17-14L27 22Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M0 14V-6M-9 14-14-2M9 14 14-2" stroke="#66ccd2" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8"/><path d="M-22 24 22-24" stroke="#ff7557" stroke-width="6" stroke-linecap="round"/>',
+ retro:'<rect x="-28" y="-19" width="44" height="34" rx="11" fill="#fff"/><path d="M16-2h11v20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M-12-19-4-7-14 1-3 15M-4-7l13-4" fill="none" stroke="#0b1518" stroke-width="3.500"/>',
+ buee:'<path d="M-29 20-19-15C-8-21 8-21 19-15L29 20Z" fill="#fff" opacity=".45"/><path d="M-29 20-19-15C-8-21 8-21 19-15L29 20Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M-10 11c-5-5 5-9 0-14M1 11c-5-5 5-9 0-14M12 11c-5-5 5-9 0-14" fill="none" stroke="#0b1518" stroke-width="3.500" stroke-linecap="round"/>',
+ froid:'<path d="M-7 8V-19a7 7 0 0 1 14 0V8a13 13 0 1 1-14 0Z" fill="#fff"/><circle cy="18" r="8" fill="#3f8fe0"/><path d="M0 16V6" stroke="#3f8fe0" stroke-width="5" stroke-linecap="round"/><path d="M14-18h8M14-8h8M14 2h8" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>',
+ klaxon:'<path d="M-28-7h12L8-21v42L-16 7h-12Z" fill="#fff"/><path d="M15-8 29 8M29-8 15 8" stroke="#ff7557" stroke-width="6" stroke-linecap="round"/>',compte:'<path d="M-26 14a27 27 0 1 1 52 0" fill="none" stroke="#fff" stroke-width="6"/><path d="M12-10a27 27 0 0 1 14 24" fill="none" stroke="#ff5340" stroke-width="6"/><path d="M0 8 17-6" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cy="8" r="5" fill="#fff"/>'};
+const OU={avant:[298,120],arriere:[90,126],pot:[78,160],roue:[272,168],dessous:[190,172]},FUM={bleue:'#7f9fe6',noire:'#23292c',blanche:'#ffffff'};
+function garage(e){
+  const l=e.split(' ');let x='',d='';
+  l.forEach(f=>{
+    if(FUM[f])x+=`<g class="p-fum" fill="${FUM[f]}">${[0,1,2,3,4].map(i=>`<circle cx="76" cy="158" r="13" style="animation-delay:${-i*.5}s"/>`).join('')}</g>`;
+    if(f==='vapeur')x+=`<g class="p-vap" fill="#fff">${[0,1,2,3].map(i=>`<circle cx="${280+i*10}" cy="112" r="11" style="animation-delay:${-i*.55}s"/>`).join('')}</g>`;
+    if(f.startsWith('son:')){const[a,b]=OU[f.slice(4)];x+=`<g class="p-son" transform="translate(${a} ${b})" fill="none" stroke="#ff7557" stroke-width="5">${[14,25,36].map((r,i)=>`<circle r="${r}" style="animation-delay:${i*.18}s"/>`).join('')}</g>`}
+    if(f==='tire')x+='<path d="M300 204c26 0 44-6 58-20M345 180l15 2-4 15" fill="none" stroke="#ff7557" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+    if(f.startsWith('t:'))d=`<image href="temoins/${f.slice(2)}.png" x="312" y="24" width="58" height="46" class="p-tem"/>`;if(f.startsWith('i:'))d=`<g transform="translate(341 47) scale(.8)">${IC[f.slice(2)]}</g>`;
+  });
+  return`<svg viewBox="0 0 400 230" class="mj-scene" role="img" aria-label="Une voiture au garage"><rect width="400" height="230" fill="#cfe0df"/><path d="M0 0h400v14H0z" fill="#9fbdbd"/><g fill="#b4cdcc"><rect x="22" y="34" width="104" height="58" rx="6"/><rect x="146" y="34" width="118" height="70" rx="6"/></g><g stroke="#7ea3a4" stroke-width="5" stroke-linecap="round"><path d="M38 46v30M54 46v22M70 46v34M90 46v18M108 46v30"/></g><path d="M156 44h98v50h-98z" fill="#e6f1f0"/><path d="M205 44v50M156 69h98" stroke="#b4cdcc" stroke-width="4"/><path d="M0 184h400v46H0z" fill="#5f7f84"/><path d="M40 206h320" stroke="#7b9a9e" stroke-width="5" stroke-dasharray="30 16"/>${FUM[l[0]]?x:''}<g transform="translate(78 82) scale(2.550)"><g class="${l.includes('rebond')?'p-reb':''}">${ROUTE.voiture(false)}</g></g>${FUM[l[0]]?'':x}${d?`<rect x="300" y="12" width="82" height="70" rx="16" fill="#0b1518"/>${d}`:''}</svg>`;
+}
+function panne(){
+  const v={},l=JEU.ordre('pannes',PANNES,x=>x[1]).filter(x=>(v[x[0]]=(v[x[0]]||0)+1)<3).slice(0,8),p=debut('panne',{l,res:[]}),N=l.length;JEU.vu('pannes',...l.map(x=>x[1]));
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} panne${p.ok>1?'s':''} trouvée${p.ok>1?'s':''} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'pn':'',phrase:p.ok===N?'Tu as l’œil du garagiste.':'Les explications sont dans Cours, Mécanique.'});
+    const q=p.l[p.i],o=sh([q,...fausses(q,p.dur?3:2)]);
+    Z().innerHTML=tete(p,avance(p,N))+garage(q[4])+`<p class="mj-dit">${esc(q[1])}</p><p class="muted" style="margin:0 0 8px">Quelle est la cause la plus probable ?</p><div class="mj-noms">${o.map((x,k)=>`<button class="opt" data-k="${k}">${esc(x[2])}</button>`).join('')}</div><div id="mj-f"></div>`;haut();
+    presser(p,12,'.mj-noms button',x=>o[x.dataset.k]===q);
+    Z().querySelector('.mj-noms').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled||!encours(p))return;const ok=o[b.dataset.k]===q;note(p,ok);Z().querySelectorAll('.mj-noms button').forEach((x,k)=>{x.disabled=true;if(o[k]===q)x.classList.add('good')});if(!ok)b.classList.add('bad');
+      $('#mj-f').innerHTML=verdict(ok,ok?'Panne trouvée.':'Ce n’est pas cela.',esc(q[3]),p.i+1<N?'Voiture suivante':'Voir le résultat');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Freine à temps ============
+   Distance de réaction = vitesse x temps. Freinage : 8 m/s² sur sec, 4 sous la pluie (distance x 2), 0,8 sur verglas (x 10). */
+const SOL=[['sec',8],['pluie',4],['verglas',.8]];
+const OBS={
+ enfant:'<circle cx="-16" cy="-7" r="7" fill="#ff7557"/><path d="M-22-9c4 3 8 3 12 0" stroke="#fff" stroke-width="2" fill="none"/><circle cx="4" cy="-39" r="7" fill="#d9a57c"/><path d="M-3-41c1-8 13-8 14 0l-2-1h-9Z" fill="#4a3324"/><path d="M4-31v16M4-27l-12 7M4-27l11 5" stroke="#1f5fbf" stroke-width="7" stroke-linecap="round"/><path d="M3-14-4-1M5-14l8 12" stroke="#0c2b33" stroke-width="5" stroke-linecap="round"/>',
+ auto:'<g transform="translate(0 -39) scale(.9)"><path d="M3 33c-1-9 2-13 12-14l11-11c2-2 5-3 8-3h17c4 0 7 1 10 4l10 10c10 1 13 5 13 11v3c0 2-1 3-3 3H6c-2 0-3-1-3-3Z" fill="#cfdede"/><path d="M21 19 29 10.500c1.200-1.200 3-2 5-2h7V19ZM45 8.500h6c3 0 5 .8 7 3l7 7.500H45Z" fill="#0c2b33"/><circle cx="19" cy="36" r="7.600" fill="#0b1d23"/><circle cx="68" cy="36" r="7.600" fill="#0b1d23"/><circle cx="4" cy="26" r="9" fill="#ff2b3d" opacity=".45"/><rect x="1" y="22" width="6" height="8" rx="2" fill="#ff2b3d"/></g>',
+ chevreuil:'<path d="M-14-24c10-4 20-4 28 0l6-14 8-4-2 9-6 4-4 14c-2 5-26 5-30-2Z" fill="#8a5a33"/><path d="M-11-18v17M-5-16v16M9-16v16M15-18v17" stroke="#6b4426" stroke-width="4" stroke-linecap="round"/><path d="M24-42l-3-12M26-42l5-11M22-49l-5-3M29-48l5-2" stroke="#6b4426" stroke-width="2.500" stroke-linecap="round"/>',
+ travaux:'<path d="M-14-30h44v14h-44z" fill="#fff"/><path d="M-14-30h10l-8 14h-2zM4-30h10l-8 14H-4zM22-30h8v3l-6 11H14z" fill="#ff5340"/><path d="M-9-16v16M25-16v16" stroke="#0c2b33" stroke-width="4"/><circle cx="8" cy="-36" r="6" fill="#ffae00"/>'};
+/* [vitesse, sol, obstacle, titre]. On en tire cinq par partie, jamais deux fois de suite les mêmes. */
+const RONDES=[[30,0,'enfant','Une rue en zone 30'],[30,0,'auto','Devant une école, à 30'],[30,1,'enfant','Zone 30, il pleut'],[30,0,'travaux','Une rue en travaux, à 30'],[50,0,'auto','En ville, à 50'],[50,0,'enfant','Le long d’un parc, à 50'],[50,1,'enfant','En ville, il pleut'],[50,1,'auto','La file s’arrête, il pleut'],[50,0,'travaux','Un chantier en ville, à 50'],[70,0,'chevreuil','Route de campagne, à 70'],[70,0,'auto','Fin d’une file, à 70'],[70,0,'travaux','Un chantier, à 70'],[90,0,'auto','Grande route, à 90'],[90,0,'chevreuil','Route dans la forêt, à 90']],
+ DURE=[[50,0,'enfant','En ville, à 50'],[50,1,'auto','En ville, il pleut'],[50,1,'enfant','Près d’une école, il pleut'],[30,2,'travaux','Verglas, à 30'],[30,2,'enfant','Rue verglacée, à 30'],[70,1,'chevreuil','Route de campagne, il pleut'],[70,0,'travaux','Un chantier, à 70'],[90,0,'chevreuil','Route de campagne, à 90'],[90,1,'auto','Grande route sous la pluie, à 90'],[90,0,'auto','Fin d’une file, à 90'],[120,0,'auto','Autoroute, à 120'],[120,1,'travaux','Autoroute sous la pluie, à 120']];
+const m1=x=>x.toFixed(1).replace('.',',').replace(',0','');
+function freine(){
+  const p=debut('freine',{res:[],tr:[]}),N=5,L=JEU.pioche(p.dur?'freine-dur':'freine',p.dur?DURE:RONDES,N,x=>x[3]).sort((a,b)=>a[0]-b[0]);let touche=null;
+  const clavier=e=>{if(!encours(p)){removeEventListener('keydown',clavier);return}if((e.key===' '||e.key==='Enter')&&touche){e.preventDefault();touche()}};addEventListener('keydown',clavier);
+  const tour=()=>{if(!encours(p))return;if(p.i>=N){removeEventListener('keydown',clavier);const t=p.tr.reduce((a,b)=>a+b,0)/(p.tr.length||1);return fin(p,{score:p.ok,record:`${p.ok} arrêt${p.ok>1?'s':''} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'fr':'',phrase:`Ton temps de réaction moyen : ${t.toFixed(2).replace('.',',')} s. Ici tu t’y attends. En vrai, compte 1 seconde, et bien plus au téléphone.`})}
+    const[v,sol,ob,titre]=L[p.i],V=v/3.6,A=SOL[sol][1],D=V*(p.dur?.75:1)+V*V/(2*A)+2,X0=88,X1=348,k=(X1-X0)/D,nuages=sol===1;
+    Z().innerHTML=tete(p,avance(p,N))+`<svg viewBox="0 0 400 230" class="mj-scene" id="f-s" role="img" aria-label="${esc(titre)}"><rect width="400" height="230" fill="${nuages?'#9fb6bd':sol===2?'#d3e6ea':'#a9dcdc'}"/><g id="f-d"><path d="M0 150c60-50 110-50 170-14 60-46 120-46 230 6 60-50 110-50 170-14 60-46 120-46 230 6v40H0Z" fill="${sol===2?'#b9d3d4':'#58a39d'}"/></g><path d="M0 160h400v70H0z" fill="${sol===2?'#c9dadb':'#2b7a6e'}"/><path d="M0 164h400v44H0z" fill="${sol===2?'#8fa9ae':nuages?'#2a3b41':'#33474d'}"/><path id="f-l" d="M-60 187h520" stroke="#fff" stroke-width="3" stroke-dasharray="20 18" opacity=".8"/>${nuages?`<g class="p-plu" stroke="#fff" stroke-width="2" opacity=".55">${[...Array(26)].map((_,i)=>`<path d="M${(i*53)%410} ${(i*37)%160-20}l-5 16" style="animation-delay:${-(i%7)*.09}s"/>`).join('')}</g>`:''}<g id="f-m"></g><g id="f-o" transform="translate(${X1} 201)" style="visibility:hidden">${OBS[ob]}</g><g id="f-v" transform="translate(${X0-80} 163) scale(.92)">${ROUTE.voiture(false)}</g></svg><p class="mj-q" style="margin-bottom:2px">${esc(titre)}</p><p class="muted" id="f-i" style="margin-top:0">Appuie dès que tu vois quelque chose sur la route.</p><button class="btn y big f-stop" id="f-b">Démarrer</button><div id="mj-f" aria-live="assertive"></div>`;haut();
+    const b=$('#f-b'),car=$('#f-v'),ligne=$('#f-l'),deco=$('#f-d'),stop=car.querySelector('.r-stop');let etat=0,t0=0,tapT=0,avant=0,raf=0,apparait=0,fini=false,dist=0;
+    const place=x=>car.setAttribute('transform',`translate(${X0-80+x*k} 163) scale(.92)`);
+    const roule=t=>{if(!encours(p)||fini)return;const dt=Math.min(.05,(t-avant)/1000||0);avant=t;
+      if(etat===1){dist+=V*dt*14;ligne.setAttribute('stroke-dashoffset',dist%38);deco.setAttribute('transform',`translate(${-(dist*.12)%400} 0)`);if(t>=apparait){etat=2;t0=t;$('#f-o').style.visibility='visible'}}
+      else{const s=(t-t0)/1000;let x;
+        if(etat===2)x=V*s;else{const f=s-tapT,dr=V*tapT;x=f>=V/A?dr+V*V/(2*A):dr+V*f-A*f*f/2;if(f>=V/A)return bilan(x,0)}
+        if(x>=D){const dr=V*tapT;return bilan(D,etat===2||dr>=D?V:Math.sqrt(Math.max(0,V*V-2*A*(D-dr))))}place(x)}
+      raf=requestAnimationFrame(roule)};
+    touche=()=>{if(fini)return;
+      if(etat===0){etat=1;b.textContent='Freine !';apparait=performance.now()+1300+Math.random()*3000;avant=performance.now();raf=requestAnimationFrame(roule);p.essai={apparait:()=>apparait,etat:()=>etat}}
+      else if(etat===1){etat=0;cancelAnimationFrame(raf);RECO.son('ko');b.textContent='Recommencer';$('#f-i').innerHTML='<b>Trop tôt : la route est libre.</b> Freiner sans raison gêne ceux qui suivent.'}
+      else if(etat===2){tapT=(performance.now()-t0)/1000;etat=3;stop.setAttribute('fill','#ff2b3d');stop.setAttribute('stroke','#ff2b3d');stop.setAttribute('stroke-width','4');RECO.son('tic')}};
+    b.onpointerdown=e=>{e.preventDefault();touche()};$('#f-s').onpointerdown=()=>{if(etat)touche()};b.onclick=e=>{if(e.detail===0&&!e.pointerType)touche()};
+    function bilan(x,choc){fini=true;touche=null;place(x);const ok=!choc,dr=Math.min(D,V*(tapT||D/V)),df=V*V/(2*A);if(tapT)p.tr.push(tapT);note(p,ok);b.remove();if(!ok&&!RECO.calme())$('#f-s').classList.add('choc');
+      const a=X0,c=X0+dr*k,e=X0+x*k;$('#f-m').innerHTML=`<path d="M${a} 218H${c}" stroke="#ff7557" stroke-width="9"/><path d="M${c} 218H${Math.max(c,e)}" stroke="#66ccd2" stroke-width="9"/>`;
+      const g=Z().querySelector('.mj-pts');if(g)g.outerHTML=avance(p,N);
+      $('#f-i').innerHTML=tapT?`<span class="f-leg"><i style="background:#ff7557"></i>Réaction ${m1(dr)} m</span><span class="f-leg"><i style="background:#66ccd2"></i>Freinage ${m1(df)} m</span>`:'Tu n’as pas freiné.';
+      const conseil=sol===1?'Sous la pluie, la distance de freinage double.':sol===2?'Sur le verglas, elle peut être multipliée par 10.':v===30?'À 50 km/h, le freinage serait presque 3 fois plus long.':'Si la vitesse double, la distance de freinage est multipliée par 4.';
+      $('#mj-f').innerHTML=verdict(ok,ok?`Arrêté ${m1(Math.max(.1,D-x))} m avant.`:`Choc à ${Math.max(1,Math.round(choc*3.6))} km/h.`,`${tapT?`Ton temps de réaction : ${tapT.toFixed(2).replace('.',',')} s. `:''}${conseil}`,p.i+1<N?'Route suivante':'Voir le résultat');suivant(()=>{p.i++;tour()})}
+  };tour();
+}
+
+/* ============ Le bon chiffre ============ */
+/* question, bonne réponse, deux fausses ; la 5e case remplace la 4e six fois sur dix : ainsi la bonne réponse n’est pas toujours celle du milieu */
+const CH=[['Voiture d’auto-école en Wallonie : contrôle technique tous les…','6 mois','1 an','2 ans'],
+['Premier contrôle technique d’une voiture privée','4 ans','6 ans','1 an','8 ans'],
+['Wallonie : kilomètres au plus pour un contrôle tous les 2 ans','110 000 km','200 000 km','50 000 km','160 000 km'],
+['Arrêt de bus, distance pour se garer','15 m','5 m','30 m','10 m'],
+['Passage libre quand on se gare','3 m','5 m','2 m','4 m'],
+['Accotement, place laissée aux piétons','1,50 m','50 cm','3 m','1 m'],
+['Durée maximale d’une remorque dans la rue','24 h','48 h','3 h','72 h'],
+['Un enfant quitte le rehausseur à partir de','1,35 m','1,20 m','1,50 m','1,25 m'],
+['Remorquer avec une corde, vitesse maximale','25 km/h','50 km/h','70 km/h'],
+['Distance avec la voiture de devant, sous la pluie','3 secondes','1 seconde','10 secondes','2 secondes'],
+['Distance sur la neige ou le verglas','4 secondes','2 secondes','1 seconde'],
+['Vue minimale pour une voiture, avec les deux yeux','5/10','8/10','2/10','10/10'],
+['Santé qui change : délai pour présenter son permis','4 jours ouvrables','15 jours','1 mois'],
+['Pause conseillée sur un long trajet','Toutes les 2 heures','Toutes les 4 heures','Toutes les 6 heures'],
+['Triangle sur une route ordinaire, au moins','30 m','100 m','10 m','50 m'],
+['Durée d’un retrait immédiat, au départ','15 jours','12 heures','3 mois','3 jours'],
+['Durée d’une interdiction temporaire de conduire','12 heures','6 heures','15 jours','3 heures'],
+['Prolongation du retrait par le tribunal, au maximum','3 mois','1 an','15 jours','6 mois'],
+['Limite d’alcool dans l’air expiré','0,22 mg/l','0,35 mg/l','0,09 mg/l','0,50 mg/l'],
+['Limite d’alcool dans le sang','0,5 g/l','0,8 g/l','0,2 g/l','1,2 g/l'],
+['Conducteur professionnel : limite d’alcool dans le sang','0,2 g/l','0,5 g/l','0,8 g/l'],
+['0,8 g/l de sang, c’est combien dans l’air expiré ?','0,35 mg/l','0,22 mg/l','0,80 mg/l','0,09 mg/l'],
+['En agglomération, retrait possible à partir d’un excès de plus de…','20 km/h','30 km/h','10 km/h','40 km/h'],
+['Hors agglomération, retrait possible à partir d’un excès de plus de…','30 km/h','20 km/h','50 km/h','10 km/h'],
+['Bruxelles, agglomération : vitesse sans autre panneau','30 km/h','50 km/h','20 km/h','70 km/h'],
+['Wallonie, agglomération : vitesse maximale','50 km/h','70 km/h','30 km/h','90 km/h'],
+['Bruxelles, hors agglomération, route ordinaire','70 km/h','90 km/h','50 km/h','120 km/h'],
+['Wallonie, hors agglomération, route ordinaire','90 km/h','70 km/h','120 km/h','50 km/h'],
+['Vitesse maximale sur autoroute','120 km/h','110 km/h','130 km/h','100 km/h'],
+['Vitesse minimale sur autoroute','70 km/h','50 km/h','90 km/h','60 km/h'],
+['Vitesse dans une zone de rencontre','20 km/h','30 km/h','10 km/h','50 km/h'],
+['Vitesse maximale sur un ralentisseur','30 km/h','20 km/h','50 km/h','10 km/h'],
+['Vitesse maximale dans une zone cyclable','30 km/h','20 km/h','45 km/h','25 km/h'],
+['Vitesse maximale d’un cyclomoteur classe A','25 km/h','45 km/h','30 km/h'],
+['Vitesse maximale d’un cyclomoteur classe B','45 km/h','50 km/h','25 km/h','70 km/h'],
+['Camion de plus de 3,5 t sur autoroute','90 km/h','100 km/h','80 km/h','120 km/h'],
+['En agglomération, distance minimale avec un cycliste que tu dépasses','1 m','1,5 m','0,5 m','2 m'],
+['Hors agglomération, distance minimale avec un cycliste que tu dépasses','1,5 m','1 m','3 m','50 cm'],
+['Autoroute : distance du triangle','100 m','30 m','50 m'],
+['Camions de plus de 7,5 t hors agglomération : intervalle','50 m','15 m','100 m','25 m'],
+['Camions de plus de 7,5 t sur un pont : intervalle','15 m','50 m','5 m','100 m'],
+['Zone bleue : durée maximale','2 heures','3 heures','1 heure','4 heures'],
+['Zone bleue : heures du disque','9 h à 18 h','9 h à 20 h','8 h à 18 h'],
+['Le piéton doit prendre le passage s’il est à moins de…','20 m','30 m','50 m'],
+['Enfant à vélo sur tous les trottoirs : moins de…','10 ans','12 ans','8 ans','14 ans'],
+['Profondeur minimale légale d’un pneu','1,6 mm','3 mm','1 mm','4 mm'],
+['Batterie, moteur coupé : tension normale','12,6 V','9,6 V','14,4 V','6 V'],
+['Température idéale du moteur','90 °C','60 °C','120 °C','30 °C'],
+['Le catalyseur est efficace à partir d’environ…','300 °C','600 °C','90 °C','900 °C'],
+['Les suies du filtre à particules brûlent à environ…','600 °C','300 °C','90 °C'],
+['Le turbo peut tourner jusqu’à…','200 000 tr/min','6 000 tr/min','20 000 tr/min'],
+['Un cycle du moteur 4 temps','2 tours','4 tours','1 tour','3 tours'],
+['Remplacer le liquide de frein environ tous les…','2 ans','5 ans','10 ans'],
+['Temps de réaction d’un conducteur attentif','1 seconde','2 secondes','0,2 seconde','3 secondes'],
+['Distance de réaction à 50 km/h, environ','14 m','30 m','5 m','50 m'],
+['La vitesse double : la distance de freinage est multipliée par…','4','2','3'],
+['Il pleut : la distance de freinage est multipliée par…','2','4','10'],
+['Voyant du filtre à particules : rouler à régime soutenu','15 à 20 minutes','5 minutes','1 heure','2 minutes'],
+['Permis réussi sur boîte automatique : le code','78','95','10'],
+['Moto entre les files : vitesse maximale','50 km/h','70 km/h','30 km/h','90 km/h'],
+['Autobus ou autocar : places assises, sans le conducteur','Plus de 8','Plus de 5','Plus de 12','Plus de 3'],
+['Carrefour : distance minimale pour se garer','5 m','1 m','15 m','3 m'],
+['Avant un passage pour piétons : distance minimale pour se garer','5 m','15 m','1 m','10 m'],
+['Avant des feux de carrefour : distance minimale pour se garer','20 m','5 m','50 m','10 m'],
+['Distance à laisser devant et derrière une voiture garée, au moins','1 m','3 m','50 cm','2 m'],
+['Camion de plus de 7,5 t garé en agglomération : durée maximale','8 heures','3 heures','24 heures','2 heures'],
+['Véhicule publicitaire garé dans la rue : durée maximale','3 heures','8 heures','24 heures'],
+['Voiture qui ne peut plus rouler, garée dans la rue : durée maximale','24 heures','8 heures','48 heures','3 heures'],
+['Stationnement alterné : heure du changement de côté','19 h 30 à 20 h','18 h à 18 h 30','23 h 30 à minuit'],
+['Zone bleue, tu arrives à 10 h 10 : la flèche va sur…','10 h 30','10 h','11 h'],
+['Zone bleue, tu arrives à 14 h 40 : la flèche va sur…','15 h','14 h 30','15 h 30','14 h'],
+['Chargement ordinaire : il dépasse à l’arrière de… au maximum','1 m','3 m','50 cm','2 m'],
+['Wallonie, longue poutre indivisible : elle dépasse à l’arrière de… au maximum','3 m','1 m','5 m','2 m'],
+['Hauteur maximale d’un véhicule chargé','4 m','3 m','5 m','2,50 m'],
+['Largeur maximale d’une voiture chargée','2,55 m','2 m','3,50 m','1,80 m'],
+['Panneau rouge et blanc à l’arrière : chargement qui dépasse de plus de…','1 m','3 m','50 cm','2 m'],
+['Panneau rouge et blanc du chargement : longueur d’un côté','50 cm','30 cm','1 m','20 cm'],
+['Remorquage : l’attache doit être signalée au-delà de…','3 m','5 m','1 m','10 m'],
+['Feux de croisement en plein jour, si on ne voit plus à environ…','200 m','100 m','50 m'],
+['Brouillard : feu arrière obligatoire si on voit à moins de… environ','100 m','200 m','500 m'],
+['Feux de route interdits si tu suis une voiture à moins de…','50 m','100 m','20 m','150 m'],
+['Camion de plus de 7,5 t, route ordinaire hors agglomération','60 km/h','75 km/h','90 km/h'],
+['Autobus, route ordinaire hors agglomération','75 km/h','90 km/h','60 km/h','120 km/h'],
+['Autocar avec ceintures et limiteur, sur autoroute','100 km/h','90 km/h','120 km/h','70 km/h'],
+['Route à 2 × 2 bandes séparées par un terre-plein','120 km/h','90 km/h','70 km/h'],
+['Flandre, hors agglomération, route ordinaire','70 km/h','90 km/h','50 km/h','120 km/h'],
+['Vitesse dans une zone résidentielle','20 km/h','10 km/h','30 km/h','15 km/h'],
+['Chemin réservé aux piétons et cyclistes : vitesse maximale','30 km/h','50 km/h','20 km/h','70 km/h'],
+['Rouler « au pas », c’est environ…','5 à 6 km/h','15 km/h','20 km/h'],
+['Moto entre les files : écart de vitesse maximal avec les voitures','20 km/h','50 km/h','40 km/h'],
+['Vélo électrique ordinaire : le moteur aide jusqu’à…','25 km/h','45 km/h','15 km/h','60 km/h'],
+['Speed pedelec : le moteur aide jusqu’à…','45 km/h','25 km/h','60 km/h','30 km/h'],
+['Âge minimum pour rouler en trottinette électrique','16 ans','14 ans','18 ans','12 ans'],
+['Âge minimum pour apprendre à conduire une voiture','17 ans','16 ans','18 ans','15 ans'],
+['Âge minimum pour un cyclomoteur, sans passager','16 ans','18 ans','14 ans','21 ans'],
+['Camion de plus de 7,5 t, sans aptitude professionnelle : âge minimum','21 ans','18 ans','25 ans','16 ans'],
+['Accident avec blessé, aucun agent n’est venu : déclaration dans les…','24 heures','48 heures','8 jours'],
+['Accident : on montre sa carte d’identité si on a plus de…','15 ans','18 ans','12 ans','21 ans'],
+['Déchéance facultative : durée minimale','8 jours','15 jours','3 mois'],
+['Délit de fuite avec blessé : durée minimale de la déchéance','3 mois','8 jours','1 an','1 mois'],
+['Déchéance facultative : durée maximale, en règle générale','5 ans','2 ans','10 ans','1 an'],
+['Alcool, récidive : nouvelle infraction dans les…','3 ans','10 ans','1 an','5 ans'],
+['Jeune conducteur, pour la déchéance : permis B depuis moins de…','2 ans','5 ans','1 an','3 ans'],
+['Procès-verbal : il est envoyé dans les…','30 jours','14 jours','60 jours','8 jours'],
+['Conducteur professionnel : limite d’alcool dans l’air expiré','0,09 mg/l','0,22 mg/l','0,35 mg/l'],
+['Distance d’arrêt à 50 km/h, route sèche, environ','26 m','50 m','14 m','80 m'],
+['Distance d’arrêt à 90 km/h, route sèche, environ','64 m','25 m','120 m','40 m'],
+['Distance de réaction à 90 km/h, environ','25 m','14 m','50 m','5 m'],
+['Distance de réaction à 120 km/h, environ','33 m','66 m','14 m','100 m'],
+['Distance avec la voiture de devant, route sèche, au moins','2 secondes','1 seconde','Une demi-seconde'],
+['Piéton renversé à 30 km/h : il survit…','99 fois sur 100','75 fois sur 100','50 fois sur 100'],
+['Piéton renversé à 70 km/h : il survit…','50 fois sur 100','95 fois sur 100','75 fois sur 100'],
+['Obstacle que les piétons contournent sur la route : espace à laisser','1 m','3 m','50 cm','2 m'],
+['Examen théorique du permis B : points pour réussir','41 sur 50','36 sur 50','45 sur 50','30 sur 50'],
+['Wallonie, examen théorique : temps par question','20 secondes','30 secondes','15 secondes','45 secondes'],
+['Brevet II : durée du stage, sans formation préalable officielle','300 heures','100 heures','600 heures','200 heures'],
+['Leçon modèle : durée maximale, évaluation comprise','45 minutes','60 minutes','30 minutes','90 minutes'],
+['Camionnette diesel : masse maximale autorisée','3 500 kg','7 500 kg','2 500 kg','12 000 kg'],
+['Camionnette électrique, permis B depuis 2 ans : masse maximale','4 250 kg','7 500 kg','3 500 kg','5 000 kg'],
+['Tension normale, moteur tournant','14,4 V','12 V','9,6 V'],
+['Pneu 205/55 R16 : diamètre de la jante','16 pouces','55 pouces','205 pouces'],
+['Pneu 205/55 R16 : largeur du pneu','205 mm','55 mm','16 mm'],
+['Le thermostat s’ouvre vers…','90 °C','30 °C','300 °C','10 °C'],
+['Pneu d’hiver : profondeur conseillée','4 mm','1,6 mm','1 mm'],
+['Turbo : ralenti conseillé après une longue route rapide','30 secondes à 1 minute','5 secondes','15 minutes','2 secondes'],
+['Voiture électrique : charge conseillée au quotidien','80 %','50 %','100 %','30 %']];
+function chiffre(){
+  const T=60,p=debut('chiffre',{l:JEU.ordre('chiffres',CH,x=>x[0]),combo:0}),S0=p.dur?40:T;
+  Z().innerHTML=tete(p,'<div class="mj-temps"><i id="mj-t"></i></div>')+`<div class="mj-score"><b id="mj-n">0</b> trouvés <span id="mj-c"></span><span class="fin" id="mj-s">${S0} s</span></div><div id="mj-z"></div>`;
+  const tour=()=>{if(!encours(p))return;const q=p.l[p.i++%p.l.length],o=sh(q[4]&&Math.random()<.6?[q[1],q[2],q[4]]:q.slice(1,4));JEU.vu('chiffres',q[0]);$('#mj-z').innerHTML=`<div class="card ch-q"><p class="mj-q">${esc(q[0])}</p></div><div class="ch-n">${o.map(x=>`<button class="opt" data-rep="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;let fait=false;
+    $('.ch-n').onclick=e=>{const b=e.target.closest('[data-rep]');if(!b||fait||!encours(p))return;fait=true;const ok=b.dataset.rep===q[1];if(ok){p.ok++;p.combo++;RECO.evt('juste')}else{p.faute++;p.combo=0;RECO.evt('faux')}b.classList.add(ok?'good':'bad');if(!ok)Z().querySelectorAll('.ch-n [data-rep]').forEach(x=>{if(x.dataset.rep===q[1])x.classList.add('good')});
+      $('#mj-n').textContent=p.ok;$('#mj-c').textContent=p.combo>2?p.combo+' de suite':'';setTimeout(tour,ok?260:1500)}};tour();
+  chrono(p,S0,()=>fin(p,{score:p.ok,record:`${p.ok} chiffre${p.ok>1?'s':''} juste${p.ok>1?'s':''}`,etoiles:p.ok>=15?3:p.ok>=10?2:p.ok>=5?1:0,badge:p.ok>=15?'ch':'',phrase:p.faute?`${p.faute} erreur${p.faute>1?'s':''}. À l’examen, un chiffre juste fait la différence.`:'Aucune erreur.'}));
+}
+/* ============ Le bon degré ============ (arrêté royal du 30/9/2005) */
+const DEG=[[2,'Il ne respecte pas un stop.','Comme le B1 et la priorité de droite.'],[2,'Il ne cède pas la priorité de droite.','Comme le stop et le B1.'],[2,'Il roule sans ceinture.','Le danger est surtout pour lui.'],[2,'Il se gare sur une place pour personnes handicapées, sans carte.','La loi la cite exprès dans le 2e degré.'],[2,'Il passe à l’orange fixe alors qu’il pouvait s’arrêter.','Le feu rouge, lui, est du 3e degré.'],[2,'Il se gare sur le trottoir.','Comme sur une piste cyclable ou un passage pour piétons.'],[2,'Il jette une canette par la fenêtre.','Art. 7.3 : rien ne se jette sur la voie publique.'],[2,'Il garde ses feux de route face à une voiture.','Il éblouit l’autre conducteur.'],[2,'Il roule avec une plaque illisible.','Les plaques sont dans le 2e degré.'],
+[2,'Il roule trop vite pour le brouillard, mais sous la limite.','La vitesse doit toujours aller avec la route et la météo (art. 10.1).'],
+[2,'Il quitte sa place de parking sans laisser passer une voiture.','C’est une manœuvre : il cède le passage à tous.'],
+[2,'Il sort de son garage et coupe la route à un piéton sur le trottoir.','Celui qui traverse le trottoir cède le passage.'],
+[2,'Il ne laisse pas passer un tram au carrefour.','Même degré que la priorité de droite.'],
+[2,'Il dépasse une voiture par la droite, sans raison.','On dépasse par la gauche, sauf si l’autre tourne à gauche.'],
+[2,'Hors agglomération, un camion de 10 tonnes en suit un autre à 20 mètres.','Entre camions de plus de 7,5 tonnes, il faut 50 mètres.'],
+[2,'Il s’engage sur un passage à niveau alors que la file est bloquée juste après.','Avec les feux rouges clignotants, ce serait le 4e degré.'],
+[2,'Il s’arrête sur une bretelle d’autoroute pour regarder une carte.','S’arrêter hors des aires : 2e degré. Y faire demi-tour : 4e.'],
+[2,'Il se gare sur une piste cyclable.','Comme sur un trottoir : il oblige les autres à passer sur la route.'],
+[2,'Il s’arrête dans un tunnel pour attendre un ami.','Pas d’arrêt dans un tunnel, ni sous un pont sauf si la commune le permet.'],
+[2,'Il se gare près d’un sommet de côte, là où on ne voit pas loin.','S’y garer : 2e degré. Y dépasser une voiture : 4e.'],
+[2,'Il se gare 2 mètres avant un passage pour piétons.','À moins de 3 mètres : 2e degré. Entre 3 et 5 mètres : 1er degré.'],
+[2,'Il se gare et laisse moins de 3 mètres libres sur la chaussée.','Un camion de pompiers ne passerait plus.'],
+[2,'Sous une forte pluie, il n’allume pas son feu de brouillard arrière.','Il est obligatoire par forte pluie. Rouler la nuit sans aucun feu : 3e degré.'],
+[2,'Son chargement cache ses feux arrière.','Le chargement ne peut cacher ni les feux, ni la plaque.'],
+[2,'Une planche mal attachée tombe de sa remorque.','Un chargement ne peut ni traîner, ni tomber sur la route.'],
+[2,'Six adultes voyagent dans une voiture de cinq places.','Pas plus de personnes que de places avec ceinture.'],
+[2,'Il ne cède pas le passage au triangle B1.','Comme le stop et la priorité de droite.'],
+[2,'Il roule avec une voiture qui n’est pas immatriculée.','Les règles sur l’immatriculation sont dans le 2e degré.'],
+[2,'Il passe vite à côté d’un cheval effrayé.','Près d’un cheval, on ralentit. S’il a peur, on s’arrête.'],
+[2,'Il sort d’un chemin de terre sans laisser passer une voiture.','Celui qui sort d’un chemin de terre cède le passage.'],
+[2,'Un camion de 10 tonnes roule sur la bande de gauche d’une autoroute à trois bandes.','Au-dessus de 3,5 tonnes : seulement les deux bandes de droite.'],
+[3,'Il franchit un feu rouge.','Le stop est du 2e degré, le feu rouge du 3e.'],[3,'Il roule avec son téléphone en main.','En plus, le permis est retiré 15 jours.'],[3,'Il franchit une ligne blanche continue.','Une ligne orange continue compte pareil.'],[3,'Il ne laisse pas passer un piéton engagé sur un passage.','Le danger est direct.'],[3,'Il transporte un enfant de 1 m 10 sans siège adapté.','Sans ceinture pour un adulte : 2e degré. Pour un enfant : 3e.'],[3,'Il prend une rue en sens interdit (C1).','Sur une autoroute, le contresens est du 4e degré.'],[3,'Il roule sur la bande d’arrêt d’urgence pour éviter la file.','Elle est réservée aux secours et aux dépanneuses.'],[3,'Il dépasse malgré le signal C35.','C35 : interdit de dépasser par la gauche.'],[3,'Il ne dégage pas devant une ambulance avec sirène.','Il faut dégager tout de suite, et s’arrêter si besoin.'],[3,'Il dépasse un cycliste en laissant 50 cm.','Il faut au moins 1 mètre.'],[3,'Il accélère pendant qu’on le dépasse.','Il doit serrer à droite et ne pas accélérer.'],
+[3,'Un policier lui demande de déplacer sa voiture garée. Il refuse.','On obéit tout de suite aux ordres d’un agent.'],
+[3,'Il continue à conduire alors qu’il s’endort au volant.','Il faut être en état de conduire à tout moment (art. 8.3).'],
+[3,'Sur une avenue avec un terre-plein, il prend la chaussée de gauche.','Sur une autoroute, rouler à contresens est du 4e degré.'],
+[3,'Une camionnette bloque sa bande. Il passe quand même, face à une voiture.','L’obstacle est de son côté : il doit laisser passer celui d’en face.'],
+[3,'Il dépasse dans le brouillard, sans voir assez loin.','Dans un virage ou près d’un sommet de côte, ce serait le 4e degré.'],
+[3,'Une bande dans chaque sens : il dépasse une voiture qui en dépasse déjà une autre.','Interdit, sauf s’il y a trois bandes ou plus dans son sens.'],
+[3,'Il dépasse une voiture arrêtée devant un passage pour piétons sans feux.','Elle peut cacher un piéton.'],
+[3,'Il tourne à gauche et coupe la route à une voiture qui vient d’en face.','Celui qui tourne à gauche laisse passer ceux d’en face.'],
+[3,'Il tourne à droite sans laisser passer le piéton qui traverse cette rue.','En tournant, on laisse finir les piétons.'],
+[3,'Il tourne à droite et coupe la route à un cycliste sur la piste cyclable.','Celui qui change de direction cède le passage.'],
+[3,'La nuit, il roule sans aucun feu allumé.','Garder ses feux de route face à quelqu’un : 2e degré. Aucun feu : 3e.'],
+[3,'Il place un siège bébé dos à la route devant un airbag actif.','On coupe l’airbag, ou on met le siège à l’arrière.'],
+[3,'Il ne s’arrête pas alors que des voyageurs descendent du tram sur sa bande.','Sans refuge, on s’arrête pour les laisser rejoindre le trottoir.'],
+[3,'Son feu passe au vert et il démarre devant un piéton qui finit de traverser.','Même au vert, on laisse finir le piéton.'],
+[3,'Devant l’école, il n’obéit pas au surveillant habilité.','Un surveillant : 3e degré. Les bras tendus d’un agent : 4e.'],
+[3,'Il coupe un cortège qui traverse la rue.','Même règle pour une course cycliste ou un groupe d’enfants avec un guide.'],
+[3,'Une course cycliste arrive et il ne s’arrête pas.','On se range et on s’arrête tout de suite.'],
+[3,'Il roule sous une croix rouge allumée au-dessus de sa bande.','La croix rouge ferme la bande.'],
+[3,'Son camion de 10 tonnes passe malgré un panneau C21 « 5 t ».','C21 : interdit aux véhicules plus lourds que le poids écrit.'],
+[3,'Autorisé dans une zone piétonne, il y roule à 30 km/h.','Dans une zone piétonne, on roule au pas.'],
+[3,'Dans une zone de rencontre, il force un piéton à s’écarter.','Les piétons peuvent y marcher sur toute la largeur.'],
+[3,'Il suit la flèche verte à côté du feu rouge et coupe la route à un piéton.','Avec cette flèche, on passe en cédant le passage.'],
+[3,'Dans un chantier, il franchit une ligne orange continue.','Elle vaut autant qu’une ligne blanche continue.'],
+[4,'Il passe un passage à niveau quand les feux rouges clignotent.','C’est pareil quand les barrières bougent.'],[4,'Il s’arrête sur un passage à niveau.','Jamais, même un instant.'],[4,'Il fait demi-tour sur l’autoroute.','Comme la marche arrière et le contresens.'],[4,'Il recule sur l’autoroute pour reprendre une sortie ratée.','On continue jusqu’à la sortie suivante.'],[4,'Il dépasse une voiture dans un virage sans visibilité, en franchissant la ligne.','Comme en haut d’une côte.'],[4,'Il fait la course avec un ami sur la route.','Interdit sans autorisation spéciale.'],[4,'Il passe malgré les bras tendus d’un agent.','Un ordre d’arrêt d’un agent : 4e degré.'],[4,'Le passager pousse le conducteur à rouler beaucoup trop vite.','Celui qui pousse à rouler trop vite est puni aussi (art. 10.4).'],
+[4,'Les barrières du passage à niveau descendent et il passe quand même.','Dès qu’elles bougent, il est interdit de s’engager.'],
+[4,'Passage à niveau : la sonnerie fonctionne et il passe.','Sonnerie, feux rouges ou barrières : un seul suffit pour l’interdire.'],
+[4,'Il roule à contresens sur l’autoroute.','Comme le demi-tour et la marche arrière.'],
+[4,'Sur l’autoroute, il traverse par une ouverture du terre-plein.','Ces passages sont interdits aux conducteurs.'],
+[4,'Il dépasse une voiture en haut d’une côte, sans voir ce qui arrive en face.','Se garer à cet endroit : 2e degré. Y dépasser une voiture : 4e.'],
+[4,'Il fait demi-tour sur une route pour automobiles.','Même règle que sur l’autoroute.'],
+[4,'Un motard et une voiture font la course entre deux feux.','Les luttes de vitesse sont interdites sur la route.'],
+[4,'La nuit, un agent balance une lampe rouge vers lui. Il continue.','C’est un ordre d’arrêt, comme les bras tendus.']];
+function degre(){
+  const N=10,t=(d,n)=>JEU.pioche('degre'+d,DEG.filter(x=>x[0]===d),n,x=>x[1]),l=sh([...t(2,3),...t(3,4),...t(4,3)]),p=debut('degre',{l,res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'dg':'',phrase:'Retiens : stop au 2e degré, feu rouge au 3e, passage à niveau fermé au 4e.'});
+    const q=l[p.i];Z().innerHTML=tete(p,avance(p,N))+`<div class="card ch-q"><p class="mj-q">${esc(q[1])}</p></div><p class="mj-info">Quel est le degré de cette infraction ?</p><div class="mj-3 deg">${[[2,'danger indirect'],[3,'danger direct'],[4,'très grave']].map(x=>`<button class="btn ghost" data-k="${x[0]}"><b>${x[0]}e degré</b><small>${x[1]}</small></button>`).join('')}</div><div id="mj-f"></div>`;haut();presser(p,10,'.deg button',b=>+b.dataset.k===q[0]);
+    Z().querySelector('.deg').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled||!encours(p))return;const ok=+b.dataset.k===q[0];note(p,ok);const a=Z().querySelector('.mj-pts');if(a)a.outerHTML=avance(p,N);
+      Z().querySelectorAll('.deg button').forEach(x=>{x.disabled=true;if(+x.dataset.k===q[0])x.classList.add('juste','good')});if(!ok)b.classList.add('bad');
+      $('#mj-f').innerHTML=verdict(ok,ok?'Oui.':`C’est le ${q[0]}e degré.`,esc(q[2]),p.i+1<N?'Suivant':'Voir le résultat');suivant(()=>{p.i++;tour()})}};tour();
+}
+MINI.ajouter([
+ ['freine','Freine à temps','Un danger surgit : mesure ta réaction et ta distance d’arrêt.',freine,n=>n+' sur 5',()=>`<svg viewBox="0 40 400 180" aria-hidden="true"><rect width="400" height="230" fill="#a9dcdc"/><path d="M0 150c60-50 110-50 170-14 60-46 120-46 230 6v40H0Z" fill="#58a39d"/><path d="M0 160h400v70H0z" fill="#33474d"/><path d="M0 187h400" stroke="#fff" stroke-width="3" stroke-dasharray="20 18"/><g transform="translate(40 128) scale(1.700)">${ROUTE.voiture(false)}</g><g transform="translate(320 204) scale(1.600)">${OBS.enfant}</g></svg>`],
+ ['panne','La panne','74 pannes racontées par un client : trouve la cause.',panne,n=>n+' sur 8',()=>garage('vapeur t:temperature').replace('class="mj-scene" role="img" aria-label="Une voiture au garage"','aria-hidden="true"').replace(/class="p-\w+"/g,'')],
+ ['chiffre','Le bon chiffre','Vitesses, alcool, distances : un maximum en 60 secondes.',chiffre,n=>n+' chiffres',()=>'<div class="ch-ap"><b>0,22</b><b>1,6</b><b>120</b></div>'],
+ ['degre','Le bon degré','81 infractions : 2e, 3e ou 4e degré ?',degre,n=>n+' sur 10',()=>'<div class="ch-ap"><b>2e</b><b>3e</b><b>4e</b></div>']
+]);
+MINI._.PANNES=PANNES;MINI._.fausses=fausses;MINI._.garage=garage;MINI._.CH=CH;MINI._.DEG=DEG;MINI._.toucher=()=>{const b=document.querySelector('#f-b');if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))};
+})();

@@ -1,0 +1,26 @@
+/* ---------- Le tour de la page, sur Android ----------
+   Les barres du téléphone (l'heure en haut, les boutons en bas) prennent la couleur de l’écran, et le téléphone vibre un peu quand on répond.
+   Il faut le programme récent (android/…/Ecran.java) ; sinon rien ne se passe. data-haut : couleur du haut d'une grande image. */
+const BARRES=(()=>{
+const E=window.Ecran;if(!E)return{maj(){}};
+const code=t=>parseInt(t.trim().slice(1),16),der=[];let prevu=false;
+/* la fenêtre assombrit tout ce qui est derrière elle (.modal dans style.css) */
+const ombre=c=>[[c>>16,5],[c>>8&255,25],[c&255,31]].reduce((n,[x,o])=>n<<8|Math.round(x*.38+o*.62),0);
+function poser(){
+  /* 14 et pas 0 : un écran qui arrive glisse d'abord de 10 points (go) */
+  prevu=false;const fond=code(getComputedStyle(document.documentElement).getPropertyValue('--bg')),image=document.elementsFromPoint(innerWidth/2,14).find(e=>e.dataset.haut),h=image?code(image.dataset.haut):fond;
+  const n=[document.getElementById('modal')?ombre(h):h,fond,THEME.choix()?fond:-1];
+  if(n.some((x,i)=>x!==der[i])){n.forEach((x,i)=>der[i]=x);E.barres(...n)}
+}
+const maj=()=>{if(!prevu){prevu=true;requestAnimationFrame(poser)}};
+/* un autre écran, une fenêtre, un autre moment du jour, d'autres couleurs, ou la page qui défile */
+const voir=(z,o)=>new MutationObserver(maj).observe(z,o),m=document.getElementById('main');
+voir(document.documentElement,{attributes:true,attributeFilter:['data-theme']});voir(document.body,{childList:true});voir(m,{childList:true});voir(m,{attributes:true,subtree:true,attributeFilter:['data-haut']});
+m.addEventListener('scroll',maj,{passive:true});addEventListener('resize',maj);maj();
+return{maj};
+})();
+/* petites vibrations, avec les mêmes noms que les sons de recompenses.js */
+const VIBRE=(()=>{
+const E=window.Ecran,G={ok:1,fin:1,badge:1,ko:2,tic:0,klaxon:0};
+return{possible:!!E,jouer(k){if(E&&!RECO.E().sansvib)E.vibrer(G[k]||0)}};
+})();

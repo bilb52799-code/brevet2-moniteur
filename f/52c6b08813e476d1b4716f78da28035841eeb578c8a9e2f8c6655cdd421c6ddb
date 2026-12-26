@@ -1,0 +1,140 @@
+/* L'accueil vivant : ta voiture traverse la ville vers l'examen, à l'heure qu'il est vraiment.
+   Un tour = du feu rouge au feu rouge. Ensuite tout s'arrête, pour ménager la batterie ; toucher la scène fait repartir. */
+import {T,rendu,prendre,vider,borne,doux} from './kit.js';
+import * as W from './ville.js';
+import {bolide,panneauL} from './bolide.js';
+import {AMB} from './lecon.js';
+const PI=Math.PI,L=84,N=3,TOUR=L*N,CROIX=70,LIGNE=61.4,ARRET=LIGNE-2.75,ALLURE=9.5,VOIE=1.75;
+const CIEUX={jour:AMB.jour,soir:AMB.soir,nuit:AMB.nuit,
+  matin:{ciel:['#3d6ea6','#a3c6d8','#ffd8b4'],nuages:8,nuage:'rgba(255,226,206,.5)',astre:[600,238,13,'rgba(255,240,205,1)'],loin:'#a3a9ad',brume:'#efd9c8',soleil:[3,'#ffd9a8',[17,12,6]],hemi:['#cfdcf7','#8f8272',1.8],fen:.45}};
+
+/* ---------- le guidage posé sur la route, comme dans une voiture récente ---------- */
+const CYAN=[.30,.92,.93],CORAIL=[1,.42,.30];
+function ruban(){
+  const g=new T.PlaneGeometry(1.9,72);g.rotateX(-PI/2);g.translate(0,0,-36);
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12,
+    uniforms:{t:{value:0},s:{value:0},fin:{value:60},force:{value:1},c:{value:new T.Vector3(...CYAN)}},
+    vertexShader:'varying vec2 p;void main(){p=vec2(position.x,-position.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 p;uniform float t,s,fin,force;uniform vec3 c;
+      void main(){float d=p.y,x=abs(p.x)/.95;if(d>fin)discard;
+      float f=smoothstep(2.5,5.5,d)*(1.-smoothstep(fin*.6,fin,d)),v=fract((d+s+abs(p.x)*1.05)/3.4-t);
+      float ch=smoothstep(0.,.07,v)*(1.-smoothstep(.36,.46,v))*(1.-smoothstep(.70,.80,x)),b=smoothstep(.86,.92,x)*(1.-smoothstep(.96,1.,x));
+      gl_FragColor=vec4(c,f*force*(.14+.72*ch+.62*b));}`});
+  const o=new T.Mesh(g,m);o.position.y=.03;o.renderOrder=3;o.frustumCulled=false;return o;
+}
+/* le portique bleu des grandes routes, en lumière : il annonce l'examen */
+function portique(haut,bas,nuit){
+  const g=new T.Group(),c=document.createElement('canvas');c.width=1024;c.height=352;const x=c.getContext('2d');
+  const cadre=(m,r)=>{x.beginPath();x.moveTo(m+r,m);x.arcTo(1024-m,m,1024-m,352-m,r);x.arcTo(1024-m,352-m,m,352-m,r);x.arcTo(m,352-m,m,m,r);x.arcTo(m,m,1024-m,m,r);x.closePath()};
+  cadre(4,40);x.fillStyle='#fff';x.fill();cadre(16,30);x.fillStyle='#1d5fc4';x.fill();x.fillStyle='#fff';x.textBaseline='middle';
+  x.font='600 128px Barlow,Arial,sans-serif';x.fillText(haut,64,124,640);x.font='500 92px Barlow,Arial,sans-serif';x.fillText(bas,66,244,640);
+  x.lineWidth=34;x.strokeStyle='#fff';x.lineCap='butt';x.lineJoin='miter';x.beginPath();x.moveTo(850,292);x.lineTo(850,96);x.stroke();x.beginPath();x.moveTo(850,52);x.lineTo(934,150);x.lineTo(766,150);x.closePath();x.fill();
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+  const p=new T.Mesh(new T.PlaneGeometry(6.4,2.2),new T.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,fog:false}));p.position.y=6;g.add(p);
+  const m=new T.MeshBasicMaterial({color:0x7fe9ea,transparent:true,opacity:nuit?.8:.95,fog:false,toneMapped:false});
+  [-1,1].forEach(s=>{const b=new T.Mesh(new T.BoxGeometry(.07,7.1,.07),m);b.position.set(s*3.35,3.55,0);g.add(b)});
+  g.traverse(o=>{o.renderOrder=2});return g;
+}
+/* ce qui ne bouge pas dans un objet devient un seul bloc par matière : beaucoup moins de travail pour le téléphone.
+   roues=true : elles continuent à tourner (la voiture vue de près) */
+function alleger(g,roues){
+  const rs=g.userData.roues||[],F=new T.Group();
+  if(!roues){rs.forEach(([G])=>F.add(G));g.userData.roues=[]}
+  else rs.forEach(([G])=>{const f=new T.Group();[...G.children].forEach(o=>f.add(o));W.fusion(f).children.slice().forEach(o=>G.add(o))});
+  [...g.children].forEach(o=>{if(o.isMesh&&o.material.isMaterial)F.add(o)});W.fusion(F).children.slice().forEach(o=>g.add(o));return g;
+}
+/* ta voiture, avec le panneau L et ce que tu as choisi au garage */
+const PEINT=new Map(),peint=c=>{if(!PEINT.has(c))PEINT.set(c,new T.MeshPhongMaterial({color:c,specular:0x777777,shininess:50}));return PEINT.get(c)};
+let vitre=null;
+export function taVoiture(o,nuit,soir){
+  const noir=W.M('#0f1b20'),gris=W.M('#e9eeee');vitre=vitre||new T.MeshPhongMaterial({color:0x16252d,specular:0xbfe0ea,shininess:60});
+  const g=bolide(o,{peinture:peint(o.c),toit:o.t?noir:null,verre:vitre,noir,gomme:W.M('#1c2024'),chrome:gris,jante:W.M(o.j===2?'#e8b64c':o.j===1?'#eef3f3':'#aeb7bd'),rouge:W.M('#d3262b'),phare:W.M('#f3f6f0'),plaque:W.M('#f0f2f0'),blanc:W.M('#f4f6f5'),disque:noir,corail:noir},{leger:true});
+  panneauL(g,gris,noir);
+  g.userData.stop=[-1,1].map(s=>W.lueur(g,0xff2a22,nuit?1.5:1.05,s*.68,.82,2.2,.95));g.userData.stop.forEach(l=>l.visible=false);
+  if(nuit){const l=new T.SpotLight(0xfff0cf,190,85,.5,.85,1.12);l.position.set(0,.8,-2.1);l.target.position.set(.2,0,-26);g.add(l,l.target)}
+  /* une lumière derrière elle : même une voiture foncée reste belle le soir et la nuit */
+  if(nuit||soir){const d=new T.PointLight(soir?0xffc49a:0xffd9b0,soir?34:26,13,1.6);d.position.set(.6,3.4,4.6);g.add(d)}
+  return alleger(g,true);
+}
+
+/* se construit en plusieurs petites étapes : l'écran ne se fige jamais longtemps */
+export async function creer({amb='jour',auto,haut,bas,jours=30}){
+  const A=CIEUX[amb]||CIEUX.jour,nuit=!!A.nuit,R=rendu(),S=new T.Scene(),souffle=()=>new Promise(r=>setTimeout(r,16));
+  S.fog=new T.Fog(A.brume,42,nuit?130:150);S.background=new T.Color(A.brume);
+  const ciel=W.ciel(A);S.add(ciel,new T.HemisphereLight(A.hemi[0],A.hemi[1],A.hemi[2]));
+  const so=new T.DirectionalLight(A.soleil[1],A.soleil[0]);so.castShadow=!nuit;so.shadow.mapSize.set(1024,1024);Object.assign(so.shadow.camera,{left:-26,right:26,top:40,bottom:-16,near:1,far:110});so.shadow.bias=-.0007;so.shadow.normalBias=.06;S.add(so,so.target);
+  const cam=new T.PerspectiveCamera(42,1,.2,640),segs=[],gens=[];let feu=null,V0=null,P=null;const Ru=ruban();S.add(Ru);
+  if(!nuit)Ru.material.uniforms.force.value=.92;
+  for(let n=0;n<N;n++){
+    await souffle();const g=new T.Group(),F=new T.Group(),croix=n?null:CROIX;W.route(F,L,croix);W.rangees(F,L,croix);
+    const loin=d=>croix==null||Math.abs(d-croix)>10.5;
+    [9,24,39,54,74].forEach(d=>{if(loin(d))W.arbre(F,5.35,d+W.rnd(-1.5,1.5),W.rnd(.85,1.1))});[6,20,35,50,78].forEach(d=>{if(loin(d))W.arbre(F,-5.3,d+W.rnd(-1.5,1.5),W.rnd(.85,1.15))});
+    [15,46].forEach(d=>W.lampe(F,4.1,d,nuit));[30,77].forEach(d=>{if(loin(d)||n)W.lampe(F,-4.1,d,nuit)});
+    [13,28,43].forEach(d=>{if(Math.random()<.7){const c=W.voiture(undefined,false);c.position.set(-4.75,.1,-d);c.rotation.y=PI;F.add(c)}});
+    if(!n){W.arretSol(F,LIGNE);W.zebra(F,LIGNE+1.4);feu=W.feux(g,4.05,LIGNE+1.1,nuit)}
+    for(let j=0;j<2;j++){const p=W.personne({haut:W.un(['#5c4a8a','#2f8a5b','#c9a25a','#8c97a0','#c8452f'])}),e=j?1:-1;p.rotation.y=e>0?0:PI;g.add(p);gens.push({p,x:j?5.95:-5.95,d:W.rnd(6,48),e,f:Math.random()*6})}
+    g.add(W.fusion(F));S.add(g);segs.push(g);
+  }
+  await souffle();
+  const autres=[['#2f6f9c',46],['#e8e6df',128],['#6f8f7a',205]].map(([c,d])=>{const o=W.voiture(c,nuit);alleger(o).rotation.y=PI;S.add(o);return{o,d,v:ALLURE}});
+  const info={auto:JSON.stringify(auto),haut,bas,jours};
+  const poserAuto=o=>{if(V0){S.remove(V0);V0.traverse(x=>{if(x.isMesh&&!x.geometry.userData.garde&&x.geometry.type==='BufferGeometry')x.geometry.dispose()})}V0=taVoiture(o,nuit,amb==='soir');S.add(V0)},poserPortique=()=>{if(P){S.remove(P);vider(P)}P=null;if(info.haut){P=portique(info.haut,info.bas,nuit);S.add(P)}};
+  poserAuto(auto);poserPortique();
+
+  /* ---------- la conduite ---------- */
+  let s=ARRET,v=0,t=0,ph='attend',tp=0,zone=null,obs=null,raf=0,der=0,mes=[0,0],niv=2,fixe=false,quand=null,arrive=0,PR=0,avant=null,acc=0,hors=false;
+  let lacet=0,vise=0,prise=null;feu('r');
+  const reste=()=>{const r=(ARRET-s%TOUR+TOUR)%TOUR;return r<.02&&ph!=='route'?0:r};
+  function vert(){if(ph!=='attend')return false;feu('v');ph='part';tp=0;lancer();return true}
+  function sim(dt){
+    t+=dt;arrive+=dt;const w=v;
+    if(ph==='attend'){v=0}
+    else if(ph==='part'){tp+=dt;if(tp>.35){v=Math.min(ALLURE,v+2.4*dt);if(v>=ALLURE)ph='route'}}
+    else if(ph==='route'){const r=reste();if(r<36&&r>20){ph='orange';tp=0;feu('o')}}
+    else if(ph==='orange'||ph==='rouge'){tp+=dt;if(ph==='orange'&&tp>3){ph='rouge';feu('r')}const r=reste();if(r>40||r<.03){v=0;s=Math.round((s-ARRET)/TOUR)*TOUR+ARRET;if(ph==='rouge'){ph='attend';tp=0}}else v=Math.min(v,Math.sqrt(2*2.5*r)+.02)}
+    s+=v*dt;if(s>TOUR*40)s-=TOUR*40;acc+=((v-w)/dt-acc)*Math.min(1,dt*6);
+    const stop=ph==='orange'||ph==='rouge';
+    autres.forEach(a=>{const r=(a.d-(CROIX+W.DEMI+4.5)+TOUR)%TOUR;const vm=(stop||ph==='attend')&&r<60&&r>.05?Math.sqrt(2*2.6*r):ALLURE;a.v=vm<a.v?vm:Math.min(vm,a.v+2.4*dt);if((stop||ph==='attend')&&r<.12)a.v=0;a.d=(a.d-a.v*dt+TOUR)%TOUR;(a.o.userData.roues||[]).forEach(([G,q])=>G.rotation.x-=a.v*dt/q)});
+    gens.forEach(p=>{p.d+=p.e*1.25*dt;p.f+=dt*7.5;if(p.d>52||p.d<4){p.e*=-1;p.p.rotation.y=p.e>0?0:PI}p.p.position.set(p.x,.13,-p.d);p.p.userData.marche(p.f,.45)});
+    (V0.userData.roues||[]).forEach(([G,q])=>G.rotation.x-=v*dt/q);V0.userData.stop.forEach(l=>l.visible=stop||ph==='attend');
+    lacet+=((prise?vise:vise*=1-Math.min(1,dt*1.1))-lacet)*Math.min(1,dt*7);
+  }
+  function image(){
+    segs.forEach((g,n)=>{let b=n*L+Math.floor(s/TOUR)*TOUR;while(b+L<s-24)b+=TOUR;while(b>s-24+TOUR-L)b-=TOUR;g.position.z=-b});
+    autres.forEach(a=>{let b=a.d+Math.floor(s/TOUR)*TOUR;while(b<s-22)b+=TOUR;while(b>s-22+TOUR)b-=TOUR;a.o.position.set(-VOIE,0,-b)});
+    V0.position.set(VOIE,0,-s);V0.rotation.x=borne(acc*.006,-.02,.02);
+    const u=Ru.material.uniforms;Ru.position.set(VOIE,.03,-s);u.s.value=s%3.4;u.t.value=(t*.45)%1;const r=reste(),rouge=ph==='rouge'||ph==='orange'||ph==='attend';u.fin.value+=((rouge?Math.max(4.6,(ph==='attend'?0:r)+2.3):62)-u.fin.value)*(fixe?1:.08);const c=rouge?CORAIL:CYAN;u.c.value.lerp(tmp.set(...c),fixe?1:.1);
+    if(P){P.position.set(VOIE-1.6,0,-(s+borne(22+info.jours*.7,24,52)));P.position.y=Math.sin(t*.9)*.05-.7}
+    const k=fixe?1:doux(0,2.8,arrive),a=lacet+(fixe?0:Math.sin(t*.22)*.05),di=14.5-4.7*k,ha=7.4-3.2*k;
+    cam.position.set(VOIE+Math.sin(a)*di,ha,-s+Math.cos(a)*di);cam.lookAt(VOIE-.7*Math.cos(a),1.35+.75*k,-s-12*k-1);
+    so.position.set(VOIE+A.soleil[2][0]*2,A.soleil[2][1]*2,-s-12+A.soleil[2][2]*2);so.target.position.set(VOIE,0,-s-12);ciel.position.set(VOIE,-2,-s);
+  }
+  const tmp=new T.Vector3();
+  const dessiner=()=>R.render(S,cam);
+  function mesurer(ms){if(ms>400)return;mes[0]+=ms;if(++mes[1]<50)return;const m=mes[0]/50;mes=[0,0];if(m<30||niv<1&&m<60)return;niv--;if(niv===1)R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));else if(niv===0){R.setPixelRatio(1);so.castShadow=false}else fixe=true;taille()}
+  function taille(){if(!zone)return;const w=zone.clientWidth,h=zone.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h>2.4?26:w/h>1.35?33:w/h>1?38:45;const bas=w/h>2.4?h*.1:w/h>1.2?h*.21:h>420?h*.085:h*.115;cam.setViewOffset(w,h,0,bas,w,h);if(!raf){image();dessiner()}}
+  const vu=()=>zone&&!document.hidden&&!hors;
+  function boucle(n){raf=0;if(!zone)return;if(!zone.isConnected){detacher();return}if(!vu())return;const ms=der?n-der:16;der=n;let r=Math.min(.1,ms/1000);while(r>0){const e=Math.min(.034,r);sim(e);r-=e}image();dessiner();mesurer(ms);
+    if(fixe||ph==='attend'&&arrive>3.4&&!prise&&Math.abs(lacet)<.004&&(tp+=ms/1000)>2.5){der=0;return}raf=requestAnimationFrame(boucle)}
+  function lancer(){if(!raf&&vu()&&!fixe){der=0;raf=requestAnimationFrame(boucle)}}
+  const reveil=()=>{der=0;lancer()};
+  function attacher(z,{calme=false}={}){
+    prendre(detacher);detacher();zone=z;avant=[R.shadowMap.enabled,R.shadowMap.type,R.toneMappingExposure];PR=R.getPixelRatio();if(niv<2)R.setPixelRatio(niv===1?Math.min(devicePixelRatio||1,1.25):1);
+    R.shadowMap.enabled=!nuit;R.shadowMap.type=T.PCFShadowMap;R.toneMappingExposure=nuit?1.25:1.12;W.eclairerFenetres(A.fen);R.setRenderTarget(null);
+    fixe=calme||niv<0;arrive=0;tp=0;v=0;acc=0;ph='attend';feu('r');s=ARRET;lacet=vise=0;autres.forEach((a,i)=>{a.d=[46,128,205][i];a.v=ALLURE});if(fixe){s=ARRET+96;ph='route';feu('v')}sim(.001);{const u=Ru.material.uniforms;u.fin.value=fixe?62:4.6;u.c.value.set(...(fixe?CYAN:CORAIL))}
+    const c=R.domElement;c.style.touchAction='pan-y';z.prepend(c);taille();obs=new ResizeObserver(()=>requestAnimationFrame(()=>{if(zone)taille()}));obs.observe(z);document.addEventListener('visibilitychange',reveil);
+    image();dessiner();if(!fixe){lancer();quand=setTimeout(vert,1500)}
+  }
+  function detacher(){
+    if(!zone)return;clearTimeout(quand);cancelAnimationFrame(raf);raf=0;if(obs)obs.disconnect();document.removeEventListener('visibilitychange',reveil);prise=null;hors=false;
+    if(R.domElement.parentNode===zone)R.domElement.remove();zone=null;[R.shadowMap.enabled,R.shadowMap.type,R.toneMappingExposure]=avant;R.setPixelRatio(PR);
+  }
+  return{amb,attacher,detacher,vert,
+    maj(o){if(JSON.stringify(o.auto)!==info.auto){info.auto=JSON.stringify(o.auto);poserAuto(o.auto)}if(o.haut!==info.haut||o.bas!==info.bas){info.haut=o.haut;info.bas=o.bas;poserPortique()}info.jours=o.jours},
+    /* glisser le doigt tourne autour de la voiture ; en mètres de rue libre, pas plus */
+    tourner(dx){if(fixe)return;prise=true;vise=borne(vise-dx*.006,-.85,.44);lancer()},lacher(){prise=null;lancer()},
+    voir(oui){hors=!oui;reveil()},
+    avancer(sec){for(let k=Math.round(sec/.02);k>0;k--){sim(.02);image()}dessiner()},
+    etat:()=>({ph,s,v,niv,fixe,marche:!!raf,appels:R.info.render.calls,tri:R.info.render.triangles}),essai(){mes=[-1e9,0]},
+    fermer(){detacher();S.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.garde&&o.geometry.type==='BufferGeometry')o.geometry.dispose()});vider(ciel);if(P)vider(P);so.shadow.dispose()},_:{R,S,cam,V0:()=>V0}};
+}

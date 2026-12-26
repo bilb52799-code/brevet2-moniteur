@@ -1,0 +1,4 @@
+/* Chargé seulement quand on ouvre « Feux et agent » : un appareil trop ancien garde le dessin simple. */
+import * as F from './signaux.js';
+window.SIGNAUX3D=F;
+window.dispatchEvent(new Event('signaux3d'));

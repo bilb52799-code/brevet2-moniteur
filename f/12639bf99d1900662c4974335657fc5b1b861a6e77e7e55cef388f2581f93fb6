@@ -1,0 +1,41 @@
+/* Mini-jeu « Nomme la pièce » : un schéma sans les noms. Nommer la pièce entourée, ou toucher celle qu'on décrit.
+   PIECES.ouvrir(id) : toutes les pièces d'un seul schéma. */
+const PIECES=(()=>{
+const{debut,encours,tete,avance,note,verdict,suivant,presser,fin,haut,etoiles,sh,esc}=MINI.outils,Z=()=>MINI.outils.Z,N=10;
+const maj=x=>x[0].toUpperCase()+x.slice(1),cle=x=>x.id+' '+x.k;
+const TOUT=[];Object.keys(SANSNOMS).forEach(id=>SANSNOMS[id][3].forEach((p,k)=>TOUT.push({id,k})));
+const ratees=()=>{const e=RECO.E();if(!Array.isArray(e.pie))e.pie=[];return e.pie};
+let voulu='';
+/* le nom reste dans l'image : sous la pièce, ou au-dessus s'il n'y a plus de place. Refait si l'écran tourne ou si les lettres grandissent. */
+function placer(im,m){
+  const poser=()=>{m.style.margin=0;const H=m.offsetHeight,bas=m.offsetTop+24+H>im.clientHeight-6,g=m.offsetLeft-m.offsetWidth/2,h=m.offsetTop+(bas?-23-H:24);m.className=bas?'h':'';m.style.margin=Math.max(5-h,0)+'px 0 0 '+(Math.max(6-g,0)+Math.min(im.clientWidth-6-g-m.offsetWidth,0))+'px'};
+  poser();if(!window.ResizeObserver)return;const r=new ResizeObserver(()=>requestAnimationFrame(()=>m.isConnected?poser():r.disconnect()));r.observe(im);r.observe(m);
+}
+function jouer(){
+  const id=SANSNOMS[voulu]?voulu:'',r=ratees(),ordre=JEU.ordre('pieces',id?TOUT.filter(x=>x.id===id):TOUT,cle),rev=ordre.filter(x=>r.includes(cle(x))).slice(0,3);voulu='';
+  let l=id?sh(ordre):rev.concat(ordre.filter(x=>!rev.includes(x))).slice(0,N);
+  /* les pièces d'un même schéma se suivent */
+  if(!id){const o=sh([...new Set(l.map(x=>x.id))]);l=sh(l).sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id))}
+  const pile=Math.random()<.5?0:1;l=l.map((x,i)=>({...x,g:(i+pile)%2?'role':'nom'}));l.forEach(x=>JEU.vu('pieces',cle(x)));
+  const n=l.length,p=debut('pieces',{l});if(id)p.id='pieces-'+id;
+  const tour=()=>{if(!encours(p))return;
+    if(p.i>=n){fin(p,{score:p.ok,record:`${p.ok} sur ${n}`,etoiles:etoiles(p.ok,n),badge:!id&&p.ok===n?'pi':'',phrase:p.faute?'Les pièces ratées reviendront plus vite.':id?'Tu connais ce schéma sans les noms.':'Tu nommes tout sans aide.'});
+      if(id){const b=Z().querySelector('.mj-fin .btn.y');b.onclick=e=>{e.stopPropagation();ouvrir(id)};b.insertAdjacentHTML('afterend','<button class="btn ghost big" id="pj-s">Revoir le schéma avec les noms</button>');Z().querySelector('#pj-s').onclick=e=>{e.stopPropagation();openSchema(id)}}return}
+    const x=l[p.i],[titre,,[x0,y0,L,H],T]=SANSNOMS[x.id],bon=T[x.k],nom=x.g==='nom',o=nom?sh([x.k,...sh(T.map((_,k)=>k).filter(k=>k!==x.k)).slice(0,3)]):[],ou=k=>`left:${((T[k][2]-x0)/L*100).toFixed(2)}%;top:${((T[k][3]-y0)/H*100).toFixed(2)}%`;
+    Z().innerHTML=tete(p,avance(p,n))+`<div class="pj"><div class="pj-im${nom?'':' tout'}" style="--l:${(L/H).toFixed(3)}"><img src="schemas/n/${esc(x.id)}.jpg" alt="${esc(titre)}, sans les noms">${nom?`<i style="${ou(x.k)}"></i>`:T.map((_,k)=>`<button data-k="${k}" style="${ou(k)}" aria-label="Pièce ${k+1}"></button>`).join('')}</div><div class="pj-q"><p class="mj-q">${nom?'Comment s’appelle cette pièce ?':`Touche la pièce qui ${esc(bon[1])}.`}</p>${nom?`<div class="pj-n">${o.map(k=>`<button class="opt" data-k="${k}">${esc(maj(T[k][0]))}</button>`).join('')}</div>`:''}<div id="mj-f"></div></div></div>`;
+    haut();presser(p,nom?10:12,'.pj [data-k]',b=>+b.dataset.k===x.k);
+    const z=Z().querySelector('.pj'),im=z.querySelector('.pj-im');
+    z.onclick=e=>{if(!encours(p)||z.classList.contains('fait'))return;let b=e.target.closest('[data-k]');
+      /* un doigt est gros : on prend le point le plus proche */
+      if(!nom&&e.clientX&&im.contains(e.target)){const c=im.getBoundingClientRect(),d=k=>Math.hypot(c.left+(T[k][2]-x0)/L*c.width-e.clientX,c.top+(T[k][3]-y0)/H*c.height-e.clientY),k=T.map((_,k)=>k).sort((a,b)=>d(a)-d(b))[0];b=d(k)<44?im.querySelector(`[data-k="${k}"]`):null}
+      if(!b)return;const k=+b.dataset.k,ok=k===x.k,i=r.indexOf(cle(x));z.classList.add('fait');note(p,ok);if(ok){if(i>=0)r.splice(i,1)}else if(i<0){r.push(cle(x));if(r.length>40)r.shift()}
+      Z().querySelector('.mj-pts').outerHTML=avance(p,n);
+      z.querySelectorAll('[data-k]').forEach(y=>{y.disabled=true;y.classList.add(+y.dataset.k===x.k?'good':y===b?'bad':'autre')});if(nom)im.querySelector('i').className='good';
+      im.insertAdjacentHTML('beforeend',`<b style="${ou(x.k)}">${esc(maj(bon[0]))}</b>`);placer(im,im.querySelector('b'));
+      Z().querySelector('#mj-f').innerHTML=verdict(ok,ok?'Exact.':`Non, c’est ${esc(bon[0])}.`,`${esc(maj(bon[0]))} ${esc(bon[1])}.${ok?'':` Tu as ${nom?'choisi':'touché'} ${esc(T[k][0])}.`}`,p.i+1<n?'Suivant':'Voir le résultat');suivant(()=>{p.i++;tour()})}};
+  tour();
+}
+function ouvrir(id){voulu=id;MINI.ouvrir('pieces')}
+MINI.ajouter([['pieces','Nomme la pièce',`${Object.keys(SANSNOMS).length} schémas sans les noms : ${TOUT.length} pièces à reconnaître.`,jouer,n=>n+' sur 10',()=>'<div class="pj-v"><img src="schemas/n/tambour.jpg" alt=""><i></i></div>']]);
+return{ouvrir,TOUT,a:id=>!!SANSNOMS[id]};
+})();

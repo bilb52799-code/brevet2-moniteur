@@ -1,0 +1,4 @@
+/* Chargé seulement quand on ouvre l'examen blanc à voix haute : un appareil trop ancien garde l'écran simple. */
+import * as J from './jury.js';
+window.JURY3D=J;
+window.dispatchEvent(new Event('jury3d'));

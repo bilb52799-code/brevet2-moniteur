@@ -1,0 +1,4 @@
+/* Chargé seulement quand on ouvre le garage : un appareil trop ancien garde la voiture dessinée. */
+import * as G from './garage.js';
+window.GARAGE3D=G;
+window.dispatchEvent(new Event('garage3d'));

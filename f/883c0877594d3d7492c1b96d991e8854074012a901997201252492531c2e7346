@@ -1,0 +1,4 @@
+/* Chargé après l'affichage de l'accueil : un appareil trop ancien garde le paysage dessiné. */
+import * as A from './accueil.js';
+window.ACCUEIL3D=A;
+window.dispatchEvent(new Event('accueil3d'));

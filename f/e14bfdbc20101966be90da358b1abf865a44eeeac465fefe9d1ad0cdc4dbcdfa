@@ -1,0 +1,410 @@
+/* Mini-jeux : panneaux, feux, priorités, éclairage, ordre des pièces.
+   Utilise les données de l'application (D, S, save, today) et RECO pour les points. */
+const MINI=(()=>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),un=a=>a[Math.floor(Math.random()*a.length)];
+const img=(s,alt='Panneau')=>`<img src="panneaux/${esc(s.fichier)}" alt="${esc(alt)}">`;
+let Z=null,P=null,minuteur=0; // zone d'affichage, partie en cours
+
+/* ---------- cadre commun ---------- */
+const DURS=['eclair','tri','feux','temoins','phares','panne','freine','chiffre','degre','jumeaux','pieces','lecon'],estDur=()=>!!RECO.E().dur;
+function debut(id,plus){clearInterval(minuteur);P={id,ok:0,faute:0,i:0,dur:estDur()&&DURS.includes(id),...plus};return P}
+/* mode difficile : temps limité pour chaque question. Au bout du temps, la réponse compte comme fausse. */
+function presser(p,s,sel,juste){if(!p.dur)return;const i=p.i,t=Z.querySelector('.mj-tete');t.insertAdjacentHTML('afterend','<div class="mj-temps" style="margin-bottom:10px"><i id="mj-t"></i></div>');p.presse=true;chrono(p,s,()=>{if(!encours(p)||p.i!==i||Z.querySelector('[data-suite]'))return;p.tard=true;const b=[...Z.querySelectorAll(sel)].find(x=>!x.disabled&&!juste(x));if(b)b.click()})}
+const encours=p=>P===p&&Z&&Z.isConnected;
+const tete=(p,milieu)=>`<div class="mj-tete"><button class="rond" data-mj="" aria-label="Quitter le jeu">${ico('croix')}</button><div class="grow">${milieu}</div></div>`;
+const avance=(p,n)=>`<div class="mj-pts" role="img" aria-label="Étape ${p.i+1} sur ${n}">${[...Array(n)].map((_,k)=>`<i class="${p.res&&p.res[k]===1?'ok':p.res&&p.res[k]===0?'ko':k===p.i?'ici':''}"></i>`).join('')}</div>`;
+function note(p,ok,d){if(p.presse){clearInterval(minuteur);p.presse=false}if(ok){p.ok++;RECO.evt('juste',d)}else{p.faute++;RECO.evt('faux')}(p.res=p.res||[])[p.i]=ok?1:0}
+const verdict=(ok,titre,txt,suite)=>{if(P&&P.tard){titre='Trop tard. '+titre;P.tard=false}return`<div class="mj-fb ${ok?'g':'r'}"><b>${titre}</b><p>${txt}</p><button class="btn big" data-suite>${suite}</button></div>`};
+function suivant(f){const b=Z.querySelector('[data-suite]');b.onclick=f;b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}
+/* minuterie : appelle fini() une seule fois */
+function chrono(p,s,fini){const t0=Date.now();minuteur=setInterval(()=>{if(!encours(p)){clearInterval(minuteur);return}const r=s-(Date.now()-t0)/1000,b=$('#mj-t');if(b){b.style.width=Math.max(0,r/s*100)+'%';b.classList.toggle('vite',r<6)}const n=$('#mj-s');if(n)n.textContent=Math.max(0,Math.ceil(r))+' s';if(r<=0){clearInterval(minuteur);fini()}},100)}
+function fin(p,{score,record,etoiles,phrase,badge}){
+  clearInterval(minuteur);if(!encours(p))return;plein(false);const e=RECO.E(),k=p.id+(p.dur?'-d':''),av=e.best[k]||0,neuf=score>av,xp=Math.round((p.ok*4+etoiles*10)*(p.dur?1.5:1));P=null;
+  if(neuf)e.best[k]=score;JEU.gain(xp);if(badge)RECO.donner(badge);RECO.evt('mini');RECO.son('fin');if(etoiles===3)RECO.confetti();
+  Z.innerHTML=`<div class="mj-fin">${p.dur?'<span class="tag warn">Mode difficile</span>':''}<div class="mj-et" aria-label="${etoiles} étoiles sur 3">${[0,1,2].map(k=>`<i class="${k<etoiles?'on':''}">★</i>`).join('')}</div><h2>${record}</h2><p>${phrase}</p><p><b>+${xp} XP</b>${neuf&&av?' et nouveau record.':av&&!neuf?`. Ton record : ${av}.`:'.'}</p><button class="btn y big" data-mj="${p.id}">Rejouer</button><button class="btn ghost big" data-mj="">Autres mini-jeux</button></div>`;haut();
+}
+const haut=()=>{const m=$('#main');if(m)m.scrollTop=0};
+const etoiles=(ok,n)=>ok===n?3:ok>=n*.75?2:ok>=n*.5?1:0;
+
+/* ============ Panneaux éclair (60 s) ============ */
+const autres=(s,l,n)=>{const v=new Set([s.nom]),r=[];for(const x of sh(l)){if(v.has(x.nom)||x.fichier===s.fichier)continue;v.add(x.nom);r.push(x);if(r.length===n)break}return r};
+function rate(s){const c=S.signs[s.code]||(S.signs[s.code]={n:0});c.miss=(c.miss||0)+1;if(c.n>=2)c.n=1;save()}
+function eclair(){
+  const p=debut('eclair',{combo:0,l:JEU.ordre('panneaux',D.signs,s=>s.code)});
+  Z.innerHTML=tete(p,`<div class="mj-temps"><i id="mj-t"></i></div>`)+`<div class="mj-score"><b id="mj-n">0</b> trouvés <span id="mj-c"></span><span class="fin" id="mj-s">${p.dur?40:60} s</span></div><div id="mj-z"></div>`;
+  const tour=()=>{
+    if(!encours(p))return;const s=p.l[p.i++%p.l.length];JEU.vu('panneaux',s.code);const inv=p.i%2===0||!!s.large,petit=x=>inv||!x.large,m=D.signs.filter(x=>x.categorie===s.categorie&&petit(x)),o=sh([s,...autres(s,m.length>5?m:D.signs.filter(petit),3)]);
+    $('#mj-z').innerHTML=inv?`<div class="mj-pan">${img(s,'Panneau à reconnaître')}</div><div class="mj-noms">${o.map((x,k)=>`<button class="opt" data-k="${k}">${esc(x.nom)}</button>`).join('')}</div>`:`<p class="mj-q">${esc(s.nom)}</p><div class="mj-4">${o.map((x,k)=>`<button data-k="${k}" aria-label="Panneau ${k+1}">${img(x,'')}</button>`).join('')}</div>`;
+    let fait=false;$('#mj-z').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||fait||!encours(p))return;fait=true;const ok=o[b.dataset.k]===s;
+      if(ok){p.ok++;p.combo++;RECO.evt('juste',{panneau:1})}else{p.faute++;p.combo=0;RECO.evt('faux');rate(s)}
+      b.classList.add(ok?'good':'bad');if(!ok)$('#mj-z').querySelector(`[data-k="${o.indexOf(s)}"]`).classList.add('good');
+      $('#mj-n').textContent=p.ok;$('#mj-c').textContent=p.combo>2?p.combo+' de suite':'';setTimeout(tour,ok?220:1300)};
+  };tour();
+  chrono(p,p.dur?40:60,()=>fin(p,{score:p.ok,record:`${p.ok} panneau${p.ok>1?'x':''} en ${p.dur?'40 secondes':'une minute'}`,etoiles:p.ok>=20?3:p.ok>=12?2:p.ok>=6?1:0,badge:p.ok>=20?'ec':'',phrase:p.faute?`${p.faute} erreur${p.faute>1?'s':''} : ces panneaux t’attendent dans la rubrique Erreurs.`:'Aucune erreur.'}));
+}
+
+/* ============ Tri par catégorie (45 s) ============ */
+const CAT=[['Danger','<path d="M50 10 92 84H8Z" fill="#fff" stroke="#d62828" stroke-width="10" stroke-linejoin="round"/>'],['Priorité','<rect x="24" y="24" width="52" height="52" rx="4" transform="rotate(45 50 50)" fill="#ffc20e" stroke="#fff" stroke-width="7"/>'],['Interdiction','<circle cx="50" cy="50" r="39" fill="#fff" stroke="#d62828" stroke-width="12"/>'],['Obligation','<circle cx="50" cy="50" r="44" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 78V30M32 46l18-18 18 18" fill="none" stroke="#fff" stroke-width="9"/>'],['Stationnement','<circle cx="50" cy="50" r="40" fill="#0a4da2" stroke="#d62828" stroke-width="11"/><path d="M24 24 76 76" stroke="#d62828" stroke-width="10"/>'],['Indication','<rect x="9" y="9" width="82" height="82" rx="8" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M50 28v5M50 44v30" stroke="#fff" stroke-width="10"/>'],['Panneaux additionnels','<rect x="6" y="30" width="88" height="40" rx="5" fill="#0a4da2" stroke="#fff" stroke-width="3"/><path d="M24 50h52" stroke="#fff" stroke-width="8"/>']];
+function tri(){
+  const l=[],file={};for(let r=0;r<16;r++)sh(CAT).forEach(c=>{const x=D.signs.filter(s=>s.categorie===c[0]);if(!x.length)return;const f=file[c[0]]=file[c[0]]&&file[c[0]].length?file[c[0]]:JEU.ordre('tri',x,s=>s.code);l.push(f.shift())});
+  const p=debut('tri',{l});
+  Z.innerHTML=tete(p,`<div class="mj-temps"><i id="mj-t"></i></div>`)+`<div class="mj-score"><b id="mj-n">0</b> classés <span class="fin" id="mj-s">${p.dur?30:45} s</span></div><div class="mj-pan grand" id="mj-z"></div><p class="mj-info" id="mj-i">Dans quelle catégorie va ce panneau ?</p><div class="mj-cat">${CAT.map((c,k)=>`<button data-k="${k}"><svg viewBox="0 0 100 100" aria-hidden="true">${c[1]}</svg>${c[0]==='Panneaux additionnels'?'Additionnel':c[0]}</button>`).join('')}</div>`;
+  let bloque=false;const voir=()=>{if(!encours(p))return;bloque=false;$('#mj-z').innerHTML=img(p.l[p.i%p.l.length],'Panneau à classer');Z.querySelectorAll('.mj-cat button').forEach(b=>b.className='')};voir();
+  Z.querySelector('.mj-cat').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||bloque||!encours(p))return;bloque=true;const s=p.l[p.i%p.l.length],ok=CAT[b.dataset.k][0]===s.categorie;p.i++;JEU.vu('tri',s.code);
+    if(ok){p.ok++;RECO.evt('juste',{panneau:1})}else{p.faute++;RECO.evt('faux')}b.className=ok?'good':'bad';if(!ok)Z.querySelector(`.mj-cat [data-k="${CAT.findIndex(c=>c[0]===s.categorie)}"]`).className='good';
+    $('#mj-n').textContent=p.ok;$('#mj-i').textContent=s.code+' : '+s.nom;setTimeout(voir,ok?320:1500)};
+  chrono(p,p.dur?30:45,()=>fin(p,{score:p.ok,record:`${p.ok} panneau${p.ok>1?'x':''} bien classé${p.ok>1?'s':''}`,etoiles:p.ok>=20?3:p.ok>=12?2:p.ok>=6?1:0,badge:p.ok>=20?'tr':'',phrase:p.faute?`${p.faute} erreur${p.faute>1?'s':''} de catégorie.`:'Aucune erreur.'}));
+}
+
+/* ============ Paires ============ */
+function paires(){
+  const v=new Set(),l=JEU.pioche('paires',D.signs.filter(s=>s.nom.length<40&&!s.large).filter(s=>!v.has(s.nom)&&v.add(s.nom)),6,s=>s.code),c=sh(l.flatMap((s,k)=>[{k,h:img(s,'Panneau')},{k,n:s.nom.length,h:`<span>${esc(s.nom)}</span>`}])),p=debut('paires',{n:0,trouve:0});let o=[],att=false;
+  Z.innerHTML=tete(p,'Retrouve chaque panneau et son nom')+`<div class="mj-score"><b id="mj-n">0</b> essais</div><div class="mj-mem">${c.map((x,i)=>`<button data-i="${i}" aria-label="Carte ${i+1}"><div class="dos"></div><div class="face${x.n>26?' long':''}">${x.h}</div></button>`).join('')}</div>`;
+  Z.querySelector('.mj-mem').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||att||b.classList.contains('vu')||!encours(p))return;b.classList.add('vu');b.setAttribute('aria-label',c[b.dataset.i].h.replace(/<[^>]+>/g,'')||'Panneau '+l[c[b.dataset.i].k].code);o.push(b);RECO.son('tic');if(o.length<2)return;
+    p.n++;$('#mj-n').textContent=p.n;const[a,d]=o;o=[];if(c[a.dataset.i].k===c[d.dataset.i].k){[a,d].forEach(x=>x.classList.add('ok'));p.ok++;RECO.evt('juste',{panneau:1});if(++p.trouve===6)setTimeout(()=>fin(p,{score:Math.max(1,40-p.n),record:`Tout trouvé en ${p.n} essais`,etoiles:p.n<=12?3:p.n<=17?2:1,badge:p.n<=12?'pa':'',phrase:'Moins tu fais d’essais, plus tu gagnes d’étoiles.'}),700)}
+    else{att=true;setTimeout(()=>{[a,d].forEach((x,i)=>{x.classList.remove('vu');x.setAttribute('aria-label','Carte '+(+x.dataset.i+1))});att=false},1100)}};
+}
+
+/* ============ Feux et agent ============ */
+const lampe=(x,y,c,on,cl='')=>`<circle cx="${x}" cy="${y}" r="13" fill="${on?c:'#2b3038'}" class="${on?cl:''}"/>`;
+const FL={d:'M-8 0H6M0-7 8 0 0 7',g:'M8 0H-6M0-7-8 0 0 7'};
+const fleche=(x,y,s,c,cl='')=>`<g transform="translate(${x} ${y})" class="${cl}"><circle r="13" fill="#111"/><path d="${FL[s]}" fill="none" stroke="${c}" stroke-width="4.5"/></g>`;
+const R='#ff3b30',O='#ffae00',V='#2fd36b';
+function feu(q){const X=318;let h=`<path d="M${X} 128V268" stroke="#59626e" stroke-width="7"/>`;
+  if(q.pn)return h+`<g transform="translate(${X} 74)"><path d="M-34-30 34 8M34-30-34 8" stroke="#fff" stroke-width="13"/><path d="M-34-30 34 8M34-30-34 8" stroke="${'#d62828'}" stroke-width="4"/><rect x="-36" y="20" width="72" height="34" rx="9" fill="#15181d"/>${lampe(-17,37,R,q.pn===1,'alt1')}${lampe(17,37,R,q.pn===1,'alt2')}<rect x="-18" y="56" width="36" height="34" rx="9" fill="#15181d"/>${lampe(0,73,'#f4fbff',q.pn==='b','cli')}</g>`;
+  if(q.bande)return`<path d="M88 268V26H312V268" fill="none" stroke="#59626e" stroke-width="7"/><rect x="172" y="10" width="56" height="56" rx="9" fill="#15181d"/>${q.bande==='x'?`<path d="M185 23l30 30M215 23l-30 30" stroke="${R}" stroke-width="8" stroke-linecap="round"/>`:`<path d="M200 20V52M186 40l14 15 14-15" fill="none" stroke="${V}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`}`;
+  if(q.fl)return h+`<rect x="${X-20}" y="24" width="40" height="110" rx="10" fill="#15181d"/>${q.fl[1]==='r'?fleche(X,44,q.fl[0],R):lampe(X,44)}${q.fl[1]==='o'?fleche(X,79,q.fl[0],O):lampe(X,79)}${q.fl[1]==='v'?fleche(X,114,q.fl[0],V):lampe(X,114)}`;
+  h+=`<rect x="${X-20}" y="24" width="40" height="110" rx="10" fill="#15181d"/>${lampe(X,44,R,q.f==='r')}${lampe(X,79,O,q.f==='o'||q.f==='oc','oc'===q.f?'cli':'')}${lampe(X,114,V,q.f==='v')}`;
+  if(q.plus)h+=`<rect x="${X+20}" y="94" width="40" height="40" rx="8" fill="#15181d"/>${fleche(X+40,114,'d',q.plus==='v'?V:O,q.plus==='oc'?'cli':'')}`;return h}
+function agent(q){const b=q.agent,g=(x)=>`<g transform="translate(200 128)">${x}<path d="M-11 58h9v44h-11zM2 58h9l2 44H4z" fill="#16233c"/></g>`,cas='<path d="M-15-29h30l-3-11h-24z" fill="#10203f"/><path d="M-17-29h34v4h-34z" fill="#0a0f1a"/>';
+  const veste=(w)=>`<rect x="${-w}" y="-8" width="${w*2}" height="68" rx="8" fill="#e6ff3f"/><path d="M${-w} 20h${w*2}M${-w} 38h${w*2}" stroke="#aab4bf" stroke-width="6"/>`,bras=(a,c)=>`<path d="${a}" stroke="${c||'#e6ff3f'}" stroke-width="13" stroke-linecap="round" fill="none"/>`,main=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`;
+  if(b==='profil')return g(`${veste(12)}<circle cy="-20" r="13" fill="#d9a57c"/><path d="M12-20l6 4-6 3z" fill="#d9a57c"/>${cas}<path d="M11-29h11v4H11z" fill="#0a0f1a"/>${bras('M0 4 2 10','#c9e02c')}<circle cx="2" cy="10" r="9" fill="#fff"/>`);
+  const tete=b==='dos'?'<circle cy="-20" r="14" fill="#4a3324"/>':'<circle cy="-20" r="14" fill="#d9a57c"/><circle cx="-5" cy="-19" r="1.8"/><circle cx="5" cy="-19" r="1.8"/><path d="M-4-12h8" stroke="#7a4a33" stroke-width="2"/>';
+  return g((b==='leve'?bras('M16 0 20-44')+main(20,-52)+bras('M-16 2-20 40')+main(-20,46):bras('M-16 0H-66')+bras('M16 0H66')+main(-73,0)+main(73,0))+veste(19)+tete+cas)}
+function sceneFeu(q){
+  const v=(x,y,k,c)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-26" y="-20" width="52" height="30" rx="7" fill="${c}"/><path d="M-19-20l6-15h26l6 15z" fill="${c}"/><path d="M-14-20l4-11h20l4 11z" fill="#bcd8f2"/><rect x="-24" y="8" width="11" height="9" rx="2" fill="#111"/><rect x="13" y="8" width="11" height="9" rx="2" fill="#111"/><path d="M-22-8h8M14-8h8" stroke="#fff3b0" stroke-width="5"/></g>`;
+  const s=q.sig&&D.signs.find(x=>x.code===q.sig);
+  return `<svg viewBox="0 0 400 270" preserveAspectRatio="xMidYMid slice" class="mj-scene" role="img" aria-label="${esc(q.t)}"><rect width="400" height="270" fill="#9fd0f5"/><path d="M0 128V78h38V50h44v40h34V66h40v62zM244 128V72h36V44h26v84zM340 128V60h60v68z" fill="#7d93ab"/><rect y="124" width="400" height="146" fill="#7fae6a"/><path d="M0 140h400v26H0z" fill="#565e69"/><path d="M168 124h64l150 146H18z" fill="#4a515c"/><path d="M200 172v14M200 198v20M200 232v30" stroke="#fff" stroke-width="5"/>${q.pn?'<path d="M0 146h400M0 159h400" stroke="#cbd3db" stroke-width="3"/>':q.loin||q.f||q.fl||q.agent?'<path d="M142 172h54v5h-59z" fill="#fff" transform="translate(66 0)"/>':''}${q.bouchon?v(186,140,.7,'#d62828')+v(224,144,.75,'#e8e8e8')+v(160,146,.75,'#2f7de0'):''}${q.droite?v(352,158,1,'#d62828'):''}${q.face?v(183,146,.62,'#f4f6f8'):''}${q.amb?`${v(352,158,1,'#ffe14a')}<path d="M326 156h52" stroke="#d62828" stroke-width="4"/><rect x="341" y="117" width="22" height="7" rx="3" fill="#1d6dff" class="cli"/>`:''}${q.pieton===200?'<path d="M160 170h12l-4 14h-13zM182 170h12l-1 14h-13zM205 170h12l3 14h-13zM228 170h12l6 14h-13z" fill="#fff"/>':''}${q.pieton?`<g transform="translate(${q.pieton} 172)"><circle cy="-35" r="7" fill="#d9a57c"/><path d="M0-27v17" stroke="#1f5fbf" stroke-width="11" stroke-linecap="round"/><path d="M-1-10l-6 16M1-10l7 16" stroke="#16233c" stroke-width="5" stroke-linecap="round"/><path d="M-1-24l-9 9M1-24l9 8" stroke="#1f5fbf" stroke-width="5" stroke-linecap="round"/></g>`:''}${feu(q)}${s?`<path d="M80 150v84" stroke="#8b95a1" stroke-width="5"/><image href="panneaux/${esc(s.fichier)}" x="46" y="84" width="68" height="68"/>`:''}${q.agent?agent(q):''}<path d="M0 270V256q200-34 400 0v14z" fill="#12213a"/></svg>`}
+/* f, fl, plus, pn, bande, agent, sig = ce qu'on voit ; a = 0 je m'arrête, 1 je passe, 2 je passe en cédant.
+   Pour l'image 3D (trois/signaux.js) : va = d ou g quand on tourne, loin, pres et dedans = où l'on est, vide = personne d'autre, moment = l'heure imposée, passe et ouvert = le train et les barrières. */
+const FEUX=[
+ {f:'r',t:'Feu rouge. Tu vas tout droit.',a:0,w:'Rouge : interdiction de franchir le feu.'},
+ {f:'o',loin:1,t:'Le feu passe à l’orange. Tu es encore loin.',a:0,w:'Orange : tu t’arrêtes, sauf si tu es trop près pour le faire en sécurité.'},
+ {f:'o',pres:1,t:'Le feu passe à l’orange. Tu es à quelques mètres : impossible de t’arrêter en sécurité.',a:1,w:'C’est la seule exception à l’orange : trop près pour s’arrêter en sécurité, tu passes.'},
+ {f:'v',t:'Feu vert, le carrefour est libre.',a:1,w:'Vert et carrefour dégagé : tu passes.'},
+ {f:'v',bouchon:1,t:'Feu vert, mais le carrefour est bouché.',a:0,w:'Même au vert, on ne s’engage pas si on risque de rester bloqué dans le carrefour.'},
+ {f:'r',plus:'v',va:'d',t:'Feu rouge avec une flèche verte à droite. Tu tournes à droite.',a:2,w:'La flèche verte à côté du rouge te laisse tourner, mais tu cèdes le passage aux autres usagers et aux piétons.'},
+ {f:'r',plus:'v',t:'Feu rouge avec une flèche verte à droite. Tu vas tout droit.',a:0,w:'La flèche ne vaut que pour sa direction. Tout droit, le feu reste rouge.'},
+ {f:'r',plus:'oc',va:'d',t:'Flèche orange clignotante à droite. Tu tournes à droite.',a:2,w:'Flèche orange clignotante : tu passes en cédant aux piétons et aux cyclistes qui traversent.'},
+ {pn:1,t:'Passage à niveau, les feux rouges clignotent.',a:0,w:'Rouges clignotants : interdiction de passer. Le train est toujours prioritaire.'},
+ {f:'oc',droite:1,t:'Feu orange clignotant, aucun panneau. Une voiture arrive de droite.',a:2,w:'L’orange clignotant ne donne aucune priorité. Sans panneau, c’est la priorité de droite.'},
+ {f:'oc',sig:'B15',t:'Feu orange clignotant et ce panneau. Tu vas tout droit.',a:1,w:'On applique les panneaux. Le B15 te donne la priorité à ce carrefour : tu passes, avec prudence.'},
+ {f:'oc',sig:'B1',droite:1,t:'Feu orange clignotant et ce panneau. Une voiture arrive.',a:2,w:'Quand le feu clignote à l’orange, les panneaux de priorité s’appliquent : B1, tu cèdes le passage.'},
+ {f:'v',agent:'face',t:'Feu vert. L’agent est face à toi, bras tendus à l’horizontale.',a:0,w:'Tu arrives perpendiculairement à ses bras : arrêt. L’agent passe avant les feux.'},
+ {f:'v',agent:'dos',t:'Feu vert. L’agent te tourne le dos, bras tendus à l’horizontale.',a:0,w:'De face ou de dos, c’est pareil : tu es perpendiculaire à ses bras, tu t’arrêtes.'},
+ {f:'r',agent:'profil',t:'Feu rouge. L’agent est de profil, bras tendus dans ta direction.',a:1,w:'Tu arrives parallèlement à ses bras : tu peux passer. Son ordre prime sur le feu rouge.'},
+ {f:'v',agent:'leve',t:'Feu vert. L’agent lève le bras.',a:0,w:'Bras levé : arrêt pour tous, sauf pour ceux qui sont déjà engagés dans le carrefour.'},
+ {f:'v',agent:'leve',dedans:1,t:'L’agent lève le bras, mais tu es déjà engagé dans le carrefour.',a:1,w:'Bras levé : ceux qui sont déjà engagés dégagent le carrefour.'},
+ {fl:['g','r'],t:'Flèche rouge vers la gauche. Tu tournes à gauche.',a:0,w:'Flèche rouge : interdiction d’aller dans cette direction.'},
+ {fl:['g','v'],va:'g',t:'Flèche verte vers la gauche. Tu tournes à gauche.',a:1,w:'Flèche verte seule : tu peux aller dans cette direction, le mouvement est en principe protégé.'},
+ {fl:['g','o'],t:'Flèche orange vers la gauche. Tu tournes à gauche et tu peux encore t’arrêter.',a:0,w:'Une flèche orange se lit comme le feu orange : tu t’arrêtes si tu peux le faire en sécurité.'},
+ {fl:['d','r'],vide:1,t:'Flèche rouge vers la droite. Tu tournes à droite, personne ne vient.',a:0,w:'Flèche rouge : interdit dans cette direction, même si la route est vide.'},
+ {fl:['d','v'],va:'d',t:'Flèche verte vers la droite. Tu tournes à droite.',a:1,w:'La flèche verte te permet d’aller dans cette direction.'},
+ {f:'r',vide:1,moment:'nuit',t:'Feu rouge. Il est 3 heures du matin et tu ne vois personne.',a:0,w:'Le feu rouge compte jour et nuit, même quand la route est vide.'},
+ {f:'r',t:'Feu rouge. La voiture derrière toi klaxonne pour que tu avances.',a:0,w:'Un klaxon ne donne aucun droit. Tu attends le vert.'},
+ {f:'r',sig:'B9',t:'Feu rouge et ce panneau. Tu vas tout droit.',a:0,w:'Quand le feu fonctionne, il compte plus que le panneau de priorité.'},
+ {f:'r',plus:'v',t:'Feu rouge avec une flèche verte à droite. Tu veux tourner à gauche.',a:0,w:'La flèche ne vaut que pour la droite. Pour la gauche, le feu est rouge.'},
+ {f:'v',sig:'B1',t:'Feu vert et ce panneau. Tu vas tout droit, le carrefour est libre.',a:1,w:'Le feu fonctionne : le B1 ne compte pas. Il compte quand le feu est éteint ou clignote à l’orange.'},
+ {f:'v',sig:'B5',t:'Feu vert et ce panneau. Tu vas tout droit, le carrefour est libre.',a:1,w:'Le feu fonctionne : le stop ne compte pas. Tu ne t’arrêtes pas au vert.'},
+ {f:'v',droite:1,t:'Feu vert. Une voiture attend sur la rue de droite.',a:1,w:'Quand les feux fonctionnent, la priorité de droite ne compte pas. Elle a un feu rouge.'},
+ {f:'v',face:1,va:'g',t:'Feu vert. Tu tournes à gauche et une voiture arrive en face.',a:2,w:'Le vert ne protège pas ton virage : tu laisses passer ceux qui viennent d’en face.'},
+ {f:'v',pieton:262,va:'d',t:'Feu vert. Tu tournes à droite et un piéton traverse cette rue.',a:2,w:'En tournant, tu laisses passer les piétons qui traversent la rue où tu entres.'},
+ {f:'v',amb:1,t:'Feu vert. Une ambulance arrive de droite, avec sa sirène.',a:0,w:'Sirène : tu dégages le passage et tu t’arrêtes s’il le faut, même au vert.'},
+ {f:'x',droite:1,t:'Feux éteints, aucun panneau. Une voiture arrive de droite.',a:2,w:'Feux en panne et pas de panneau : c’est la priorité de droite.'},
+ {f:'x',sig:'B1',droite:1,t:'Feux éteints et ce panneau. Une voiture arrive.',a:2,w:'Quand les feux sont en panne, les panneaux comptent : B1, tu cèdes le passage.'},
+ {f:'x',sig:'B15',t:'Feux éteints et ce panneau. Tu vas tout droit.',a:1,w:'Le B15 te donne la priorité à ce carrefour. Tu passes, en restant prudent.'},
+ {f:'oc',sig:'B5',t:'Feu orange clignotant et ce panneau. Personne ne vient.',a:0,w:'Le feu ne commande plus, le stop compte : tu marques l’arrêt, même si la route est vide.'},
+ {f:'oc',sig:'B9',t:'Feu orange clignotant et ce panneau. Tu vas tout droit.',a:1,w:'Le B9 te donne la priorité. L’orange clignotant demande seulement plus de prudence.'},
+ {f:'oc',pieton:200,t:'Feu orange clignotant. Un piéton traverse devant toi sur le passage.',a:2,w:'Le feu ne règle plus rien : tu laisses passer le piéton, comme à un passage sans feu.'},
+ {pn:1,passe:1,t:'Passage à niveau. Le train est passé, mais les rouges clignotent encore.',a:0,w:'Un deuxième train peut arriver. Tu attends que les rouges s’éteignent.'},
+ {pn:1,ouvert:1,t:'Passage à niveau, barrières encore ouvertes. Les rouges commencent à clignoter.',a:0,w:'Dès que les rouges clignotent, il est interdit de passer, même si les barrières sont ouvertes.'},
+ {pn:'b',t:'Passage à niveau. Le feu blanc clignote.',a:1,w:'Le feu blanc clignotant autorise à passer. Vérifie quand même que tu ne resteras pas bloqué sur les rails.'},
+ {pn:'b',bouchon:1,t:'Passage à niveau, feu blanc. Une file est arrêtée juste après les rails.',a:0,w:'On ne s’engage jamais si on risque de rester arrêté sur les rails.'},
+ {bande:'x',t:'Une croix rouge est allumée au-dessus de ta bande et tu ne peux pas en changer.',a:0,w:'Croix rouge : cette bande est fermée. Tu changes de bande. Si c’est impossible, tu t’arrêtes.'},
+ {bande:'v',t:'Une flèche verte vers le bas est allumée au-dessus de ta bande.',a:1,w:'Flèche verte vers le bas : tu peux rouler sur cette bande.'},
+ {f:'v',agent:'profil',t:'Feu vert. L’agent est de profil, bras tendus dans ta direction.',a:1,w:'Tu arrives parallèlement à ses bras : tu passes.'},
+ {f:'r',agent:'leve',t:'Feu rouge. L’agent lève le bras, tu arrives au carrefour.',a:0,w:'Bras levé : arrêt pour tous ceux qui ne sont pas encore engagés.'},
+ {f:'oc',agent:'face',t:'Feu orange clignotant. L’agent est face à toi, bras tendus.',a:0,w:'Tu le vois de face : tu t’arrêtes. Ses ordres passent avant tout le reste.'},
+ {f:'x',agent:'profil',t:'Feux éteints. L’agent est de profil, bras tendus dans ta direction.',a:1,w:'De profil, il laisse passer ta direction.'},
+ {f:'v',sig:'B9',agent:'dos',t:'Feu vert et route prioritaire. L’agent te tourne le dos, bras tendus.',a:0,w:'L’agent compte plus que le feu et que le panneau : de dos, tu t’arrêtes.'},
+ {f:'x',sig:'B5',agent:'profil',t:'Feux éteints et stop. L’agent est de profil, bras tendus dans ta direction.',a:1,w:'L’agent remplace le panneau : il te laisse passer, tu ne marques pas l’arrêt.'}
+];
+/* pendant une partie, la journée passe */
+const MOMENTS=['jour','jour','jour','jour','pluie','pluie','soir','soir','nuit','nuit'];
+function feux(){
+  const cle=q=>FEUX.indexOf(q),l=sh([...JEU.pioche('agent',FEUX.filter(q=>q.agent),3,cle),...JEU.pioche('feux',FEUX.filter(q=>!q.agent),7,cle)]),p=debut('feux',{l,res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=l.length)return fin(p,{score:p.ok,record:`${p.ok} sur ${l.length}`,etoiles:etoiles(p.ok,l.length),badge:p.ok===l.length?'fe':'',phrase:'Retiens l’ordre : agent, feux, panneaux, règles de priorité.'});
+    const q=l[p.i],x={k:-1};Z.innerHTML=tete(p,avance(p,l.length))+`<div class="mj-ph"><div class="mj-nuit" id="mj-s2">${sceneFeu(q)}</div><div><p class="mj-q">${esc(q.t)}</p><div class="mj-3"><button class="btn red" data-k="0">Je m’arrête</button><button class="btn green" data-k="1">Je passe</button><button class="btn y" data-k="2">Je passe en cédant</button></div><div id="mj-f"></div></div></div>`;haut();presser(p,7,'.mj-3 button',x=>+x.dataset.k===q.a);
+    const z=$('#mj-s2');z.setAttribute('role','img');z.setAttribute('aria-label',q.t);SIGNAL.poser(z,q,x,MOMENTS[p.i]);
+    Z.querySelector('.mj-3').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;const ok=+b.dataset.k===q.a;note(p,ok);x.k=q.a;/* la voiture fait ce qu'il fallait faire */if(!SIGNAL.regler(z,x)){const g=z.querySelector('.mj-scene');if(g)g.classList.add(q.a?'passe':'arret')}Z.querySelectorAll('.mj-3 button').forEach(x=>{x.disabled=true;x.classList.toggle('juste',+x.dataset.k===q.a)});
+      $('#mj-f').innerHTML=verdict(ok,ok?'Bien vu.':['Il fallait t’arrêter.','Tu pouvais passer.','Tu pouvais passer, mais en cédant.'][q.a],esc(q.w),'Suivant');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Qui passe en premier ? ============ (les situations sont dans carrefours.js) */
+const{plan,bloqueur,ordre,chemin}=CARREFOURS;
+function rouler(g,v,duree,fini){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',chemin(v));const L=e.getTotalLength();if(RECO.calme())return g.remove(),fini();const t0=performance.now();let f=0;
+  const pas=n=>{if(!g.isConnected)return;const k=Math.min(1,(n-t0)/duree),u=k*k*(1.6-.6*k),p=e.getPointAtLength(L*u),q=e.getPointAtLength(Math.min(L,L*u+3)),b=e.getPointAtLength(Math.max(0,L*u-3));g.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y-b.y,q.x-b.x)*180/Math.PI+90})`);if(!f&&k>.62){f=1;fini()}k<1?requestAnimationFrame(pas):g.remove()};requestAnimationFrame(pas)}
+function priorites(){
+  const N=8,p=debut('priorites',{res:[],l:JEU.pioche('carrefours',CARREFOURS.S,N,s=>s[0]).sort((a,b)=>a[1]-b[1])});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} carrefour${p.ok>1?'s':''} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'pr':'',phrase:'Un carrefour compte quand tu trouves l’ordre du premier coup.'});
+    const{l,c}=CARREFOURS.faire(p.l[p.i][0]),reste=l.slice();p.sc={l,c};let faux=false,occupe=false;
+    Z.innerHTML=tete(p,avance(p,N))+plan(l,c)+`<p class="mj-q">${c.info?esc(c.info)+' ':''}Qui passe en premier ?</p><p class="muted">Touche-les dans l’ordre où ils passent. Les pointillés montrent où ils vont. Si deux ne se gênent pas, leur ordre ne compte pas.</p><div id="mj-f" aria-live="polite"></div>`;haut();
+    const jouer=g=>{if(!g||occupe||!encours(p))return;const v=l[g.dataset.v];if(!reste.includes(v))return;const b=bloqueur(v,reste,c);
+      if(b){if(!faux){faux=true;RECO.evt('faux')}else RECO.son('ko');g.classList.add('non');setTimeout(()=>g.classList.remove('non'),500);const o=Z.querySelector(`[data-v="${l.indexOf(b.v)}"]`);o.classList.add('avant');setTimeout(()=>o.classList.remove('avant'),1800);$('#mj-f').innerHTML=`<div class="mj-fb r"><b>Pas encore : ${esc(v.nom)}.</b><p>${esc(b.r)} Regarde qui est encadré.</p></div>`;return}
+      occupe=true;reste.splice(reste.indexOf(v),1);g.classList.add('parti');Z.querySelector(`[data-c="${g.dataset.v}"]`).remove();if(!faux)$('#mj-f').innerHTML='';RECO.son('tic');
+      rouler(g,v,1300,()=>{occupe=false;if(reste.length)return;const ok=!faux;if(ok){p.ok++;RECO.evt('juste',{priorite:1})}p.res[p.i]=ok?1:0;if(!ok)p.faute++;
+        const r=ordre(l,c).map(x=>x.nom);$('#mj-f').innerHTML=verdict(ok,ok?'Carrefour résolu.':'Résolu, mais pas du premier coup.',`<b>À retenir.</b> ${esc(c.regle)}<br>Ordre possible : ${esc(r.join(', puis '))}.`,p.i===N-1?'Voir le résultat':'Carrefour suivant');suivant(()=>{p.i++;tour()})})};
+    const s=Z.querySelector('.mj-plan');s.onclick=e=>jouer(e.target.closest('.mj-v'));s.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jouer(e.target.closest('.mj-v'))}}};tour();
+}
+
+/* ============ Quels feux allumer ? ============
+   La règle (A.R. du 1/12/1975, art. 30 et 30bis) : la nuit, ou quand on ne voit plus à 200 m, feux de croisement ou de route.
+   Une situation : t = ce qu'on lit, b = le meilleur éclairage permis (c croisement, r route, '' aucun), rp = les feux de route sont permis aussi (1 = mais on voit moins bien, 2 = aussi bien),
+   av = brouillard avant permis, ar = brouillard arrière obligatoire (absent = interdit), w = pourquoi.
+   L'image : amb (nuit, soir, aube, gris, jour, tunnel), vis = on voit à … mètres, pl et nei = pluie et neige (1 = forte), lamp = éclairage public, face, suit, dep, cote, bois… : voir trois/eclairage.js. n et br = nuit et brouillard du dessin simple. */
+const PH=[
+ {n:.88,t:'Nuit, route de campagne sans éclairage. Personne en vue.',b:'r',w:'Personne à éblouir et pas d’éclairage public : avec les feux de route, tu vois le plus loin possible.'},
+ {n:.88,face:1,t:'Nuit, route sans éclairage. Une voiture arrive en face.',b:'c',w:'On passe en croisement assez tôt pour ne pas éblouir celui qui vient en face.'},
+ {n:.88,suit:30,t:'Nuit. Tu suis une voiture à 30 m, sans la dépasser.',b:'c',w:'À moins de 50 m derrière un véhicule : feux de croisement, sauf pendant un dépassement.'},
+ {n:.6,lamp:1,t:'Nuit. L’éclairage public est continu, tu vois à plus de 100 m.',b:'c',w:'Éclairage continu et suffisant pour voir à environ 100 m : feux de croisement.'},
+ {n:.88,s:'ville',lamp:1,face:'tram',t:'Nuit. Un tram arrive en face.',b:'c',w:'On n’éblouit pas non plus le conducteur d’un tram, d’un train ou d’un bateau.'},
+ {n:.12,amb:'gris',vis:70,br:.8,av:1,ar:1,rp:1,t:'Journée, brouillard épais. Tu vois à 70 m.',b:'c',w:'Visibilité sous 100 m : le feu de brouillard arrière est obligatoire. Les feux avant sont permis.'},
+ {n:.1,amb:'gris',vis:150,br:.48,av:1,rp:1,t:'Journée, brouillard léger. Tu vois à 150 m.',b:'c',w:'Sous 200 m, on allume ses feux. Au-dessus de 100 m dans le brouillard, le feu arrière de brouillard est interdit.'},
+ {n:.3,amb:'gris',vis:190,pl:1,av:1,ar:1,rp:1,t:'Forte pluie en plein jour. Tu ne vois plus à 200 m.',b:'c',w:'Forte pluie : feu de brouillard arrière obligatoire, feux de brouillard avant permis.'},
+ {n:.15,amb:'gris',vis:80,nei:1,br:.4,av:1,ar:1,rp:1,t:'Il neige fort. Tu vois à 80 m.',b:'c',w:'Neige avec une visibilité sous 100 m : le feu de brouillard arrière est obligatoire.'},
+ {n:.86,suit:40,t:'Nuit claire. La voiture devant toi est à 40 m, l’air est sec.',b:'c',w:'Sans brouillard, neige ni forte pluie, les feux de brouillard sont interdits. À moins de 50 m : croisement.'},
+ {n:.5,amb:'soir',rp:2,t:'Le soir tombe. Tu vois encore à 180 m.',b:'c',w:'On allume dès qu’on ne voit plus à environ 200 m, même s’il ne fait pas encore nuit.'},
+ {n:.88,cote:1,t:'Nuit. Tu arrives en haut d’une côte et une lueur apparaît derrière le sommet.',b:'c',w:'Une lueur, c’est quelqu’un qui arrive : on passe en croisement avant de le voir.'},
+ {n:.88,t:'Nuit. Tu quittes le village, l’éclairage public s’arrête. Personne en vue.',b:'r',w:'Plus d’éclairage et personne à éblouir : feux de route.'},
+ {n:.88,t:'Nuit. La voiture d’en face vient de te croiser. La route est vide et sombre.',b:'r',w:'Dès qu’il n’y a plus personne à éblouir, on remet les feux de route.'},
+ {n:.88,vis:60,br:.42,av:1,ar:1,rp:1,t:'Nuit et brouillard sur une route de campagne. Tu vois à 60 m.',b:'c',w:'Dans le brouillard, la lumière des feux de route revient vers toi : tu vois moins bien. Sous 100 m, le feu arrière de brouillard est obligatoire.'},
+ {n:.6,lamp:1,vis:80,br:.35,av:1,ar:1,rp:1,t:'Nuit en ville, brouillard. Tu vois à 80 m.',b:'c',w:'Même en ville, sous 100 m dans le brouillard, le feu arrière de brouillard est obligatoire.'},
+ {n:.12,amb:'gris',vis:130,br:.55,av:1,rp:1,t:'Le brouillard se lève. Tu vois maintenant à 130 m.',b:'c',w:'Au-dessus de 100 m, on éteint le feu arrière de brouillard. Les feux de croisement restent allumés.'},
+ {n:.15,amb:'gris',vis:150,nei:.35,br:.2,av:1,rp:1,t:'Il neige un peu. Tu vois à 150 m.',b:'c',w:'Neige avec une vue de plus de 100 m : le feu arrière de brouillard est interdit.'},
+ {n:.72,pl:1,vis:150,av:1,ar:1,rp:1,t:'Nuit et forte pluie.',b:'c',w:'Par forte pluie, le feu arrière de brouillard est obligatoire, de jour comme de nuit.'},
+ {n:.6,lamp:1,t:'Nuit. Tu roules en ville, la pluie vient de s’arrêter.',b:'c',w:'La pluie est finie : on éteint les feux de brouillard. En ville éclairée, croisement.'},
+ {n:0,amb:'jour',t:'Plein jour, grand soleil. Tu vois très loin.',b:'',w:'De jour, avec une bonne visibilité, une voiture n’est pas obligée d’allumer ses feux de croisement. Une moto, si.'},
+ {n:.88,bois:1,pan:'A29',t:'Nuit, route en forêt. Un panneau annonce du gibier. Personne en vue.',b:'r',w:'Avec les feux de route, tu vois bien plus tôt un animal qui traverse. Si tu en vois un, passe en croisement : la lumière forte l’aveugle.'},
+ {n:.88,face:'velo',t:'Nuit. Un cycliste arrive en face sur une route sans éclairage.',b:'c',w:'Un cycliste aussi vient en sens inverse : ébloui, il ne voit plus le bord de la route.'},
+ {n:.88,face:'pieton',t:'Nuit. Un piéton marche vers toi au bord d’une route sombre.',b:'c',w:'Un piéton est un usager comme les autres : on ne l’éblouit pas.'},
+ {n:.88,face:1,appel:1,t:'Nuit. La voiture d’en face te fait deux appels de phares.',b:'c',w:'Elle te dit qu’elle est éblouie : tu passes tout de suite en feux de croisement.'},
+ {n:.88,face:'bus',t:'Nuit. Un bus vient vers toi sur une route de campagne.',b:'c',w:'Le conducteur du bus est assis plus haut, mais tu l’éblouis quand même : croisement.'},
+ {n:.88,face:'train',t:'Nuit. Un train roule vers toi, sur la voie à côté de la route.',b:'c',w:'Le conducteur d’un train ne doit pas être ébloui non plus.'},
+ {n:.88,face:'bateau',t:'Nuit. La route longe un canal et une péniche vient vers toi.',b:'c',w:'Celui qui pilote un bateau peut être ébloui lui aussi : la loi le dit clairement.'},
+ {n:.88,suit:120,t:'Nuit, route sombre. La voiture devant toi est loin, à 120 m. Personne en face.',b:'r',w:'L’interdiction vaut à moins de 50 m derrière un véhicule. Plus loin, les feux de route sont permis.'},
+ {n:.88,suit:45,t:'Nuit. Tu rattrapes la voiture de devant : elle est maintenant à 45 m.',b:'c',w:'Sous 50 m, tes feux de route l’éblouissent par ses rétroviseurs : croisement.'},
+ {n:.88,suit:35,k:'bus',t:'Nuit. Tu suis un bus à 35 m.',b:'c',w:'À moins de 50 m derrière n’importe quel véhicule : feux de croisement.'},
+ {n:.88,suit:40,k:'tracteur',t:'Nuit. Un tracteur roule lentement, 40 m devant toi.',b:'c',w:'Un tracteur est un véhicule comme un autre : sous 50 m, croisement.'},
+ {n:.88,suit:25,file:1,t:'Nuit. Tu roules dans une file de voitures, sur une route sans éclairage.',b:'c',w:'Il y a toujours quelqu’un à moins de 50 m devant toi : croisement.'},
+ {n:.88,dep:1,t:'Nuit. Tu es en train de dépasser une camionnette. La route en face est vide et sombre.',b:'r',w:'Pendant un dépassement, les feux de route sont permis, même à moins de 50 m, s’il n’y a personne en face.'},
+ {n:.88,eteint:1,t:'Nuit. Les lampadaires sont éteints et la route est vide.',b:'r',w:'Des lampadaires éteints n’éclairent rien : c’est comme une route sans éclairage.'},
+ {n:.88,s:'ville',t:'Nuit en ville. Les lampadaires sont en panne et la rue est vide.',b:'r',w:'En ville aussi, les feux de route sont permis quand l’éclairage ne suffit pas et qu’il n’y a personne à éblouir.'},
+ {n:.6,lamp:1,t:'Nuit. La rue est vide, mais bien éclairée d’un bout à l’autre.',b:'c',w:'Même sans personne, un bon éclairage continu suffit : les feux de route doivent être éteints.'},
+ {n:.86,seul:1,t:'Nuit. Un seul lampadaire au carrefour, puis plus rien. Personne en vue.',b:'r',w:'Un lampadaire de temps en temps, ce n’est pas un éclairage continu.'},
+ {n:.35,amb:'aube',rp:2,t:'Le soleil n’est pas encore levé, mais tu vois déjà à 300 m.',b:'c',w:'Entre la tombée et le lever du jour, les feux sont obligatoires, même si tu vois loin.'},
+ {n:.7,amb:'tunnel',s:'tunnel',face:1,t:'Plein jour. Dans un long tunnel sombre, tu ne vois pas à 200 m. Une voiture arrive en face.',b:'c',w:'La règle des 200 m vaut aussi en plein jour, dans un tunnel. Et quelqu’un vient en face : croisement.'},
+ {n:.1,amb:'gris',vis:30,br:.92,av:1,ar:1,rp:1,t:'Journée, brouillard très épais. Tu vois à 30 m.',b:'c',w:'Croisement et brouillard arrière sont obligatoires. Et tu roules assez lentement pour t’arrêter dans ces 30 m.'},
+ {n:.12,amb:'gris',vis:60,br:.8,av:1,ar:1,rp:1,t:'Brouillard. Tu vois à 60 m et quelqu’un te suit de près.',b:'c',w:'Sous 100 m, le feu de brouillard arrière reste obligatoire, même si quelqu’un te suit.'},
+ {n:.05,amb:'gris',vis:250,br:.15,av:1,t:'Brouillard par plaques. Ici, en plein jour, tu vois à 250 m.',b:'',w:'Entre deux plaques, on éteint le brouillard arrière : il n’est permis que sous 100 m. Garder ses feux de croisement est une bonne idée.'},
+ {n:.86,vis:160,br:.25,av:1,rp:1,t:'Nuit et brouillard léger. Tu vois à 160 m.',b:'c',w:'Au-dessus de 100 m, le brouillard arrière est interdit. Les feux de route éclairent surtout le brouillard : croisement.'},
+ {n:.08,amb:'gris',pl:.25,t:'Pluie fine en plein jour. Tu vois très loin.',b:'',w:'Une pluie fine n’est pas une forte pluie : les feux de brouillard sont interdits. Les feux de croisement ne sont pas obligatoires, mais on te voit mieux.'},
+ {n:.12,amb:'gris',vis:170,pl:.3,rp:1,t:'L’averse devient une petite pluie. Tu vois à 170 m.',b:'c',w:'Plus de forte pluie : on éteint les feux de brouillard. Sous 200 m, les feux de croisement restent obligatoires.'},
+ {n:.74,vis:120,pl:1,suit:40,av:1,ar:1,t:'Nuit, très forte averse. Tu suis une voiture à 40 m.',b:'c',w:'Forte pluie : brouillard arrière obligatoire. À moins de 50 m derrière une voiture : pas de feux de route.'},
+ {n:.86,blanc:1,t:'Nuit claire. La route est vide, il y a de la neige au bord mais il ne neige plus.',b:'r',w:'C’est la neige qui tombe qui compte, pas celle au sol. Feux de brouillard interdits, et personne à éblouir.'},
+ {n:.06,amb:'gris',nei:.2,av:1,t:'Quelques flocons en plein jour. Tu vois à 300 m.',b:'',w:'Il neige : le brouillard avant est permis. Mais tu vois à plus de 100 m : le brouillard arrière est interdit.'},
+ {n:.8,vis:60,nei:1,br:.3,av:1,ar:1,rp:1,t:'Nuit, tempête de neige. Tu vois à 60 m.',b:'c',w:'Neige et moins de 100 m de vue : brouillard arrière obligatoire. En feux de route, tu ne verrais que des flocons.'}
+];
+/* ce que dit la loi de l'éclairage choisi : er = ce qui ne va pas, dit = permis aussi */
+function jugeFeux(q,x){
+  const er=[];let dit='';
+  if(q.b==='r'){if(x.b==='c')er.push('c’est permis, mais tu vois moins loin : ici, les feux de route sont le meilleur choix');else if(!x.b)er.push('il fallait les feux de route')}
+  else if(x.b==='r'){if(!q.b)er.push('pas besoin des feux de route en plein jour');else if(q.rp===2)dit='Les feux de croisement suffisent, les feux de route sont permis aussi.';else er.push(q.rp?'les feux de route éclairent surtout '+(q.pl?'la pluie':q.nei?'les flocons':'le brouillard')+' : tu vois mieux en croisement':'les feux de route sont interdits ici')}
+  else if(q.b&&!x.b){if(q.av&&x.av)dit='Les feux de brouillard avant peuvent remplacer les feux de croisement.';else er.push('il fallait les feux de croisement')}
+  else if(!q.b&&x.b)dit='Pas obligatoire, mais permis : on te voit mieux.';
+  if(x.ar&&!q.ar)er.push('le brouillard arrière est interdit ici');if(!x.ar&&q.ar)er.push('il manquait le brouillard arrière');if(x.av&&!q.av)er.push('le brouillard avant est interdit ici');
+  return{er,dit};
+}
+function scenePh(q,x){
+  const f=x.b==='r',c=x.b==='c',al=(n,g)=>[...Array(n)].map((_,i)=>g(i)).join('');
+  const lum=x.b?`<path d="${f?'M200 262 60 118h280z':'M200 262 84 176h232z'}" fill="url(#ph)" opacity="${q.n>.4?.95:.35}"/>`:'';
+  return`<svg viewBox="0 0 400 270" preserveAspectRatio="xMidYMid slice" class="mj-scene" role="img" aria-label="${esc(q.t)}"><defs><linearGradient id="ph" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6cf" stop-opacity=".75"/><stop offset="1" stop-color="#fff6cf" stop-opacity=".08"/></linearGradient></defs>
+  <rect width="400" height="270" fill="#8ec9f5"/>${q.n<.05?'<circle cx="330" cy="42" r="22" fill="#ffd84a"/>':''}<rect y="120" width="400" height="150" fill="#74a562"/><path d="M190 120h20l190 150H0z" fill="#4a515c"/><path d="M200 132v8M200 150v14M200 178v22M200 216v34" stroke="#fff" stroke-width="5"/><path d="M60 120l18-52 18 52zM318 120l16-44 16 44zM22 124l14-40 14 40z" fill="#3e6b3c"/>
+  <rect width="400" height="270" fill="#050b1c" opacity="${q.n}"/>${q.lamp?al(4,i=>{const k=1-i*.22;return`<g transform="translate(${330-i*32} ${174-i*14}) scale(${k})"><path d="M0 0V-92H-26" stroke="#9aa5b1" stroke-width="5" fill="none"/><path d="M-26-90-66 16H14z" fill="#ffe9a0" opacity=".3"/><circle cx="-26" cy="-90" r="6" fill="#fff3b8"/></g>`}):''}
+  ${lum}${x.av?'<path d="M200 264 40 222h320z" fill="#fff6cf" opacity=".5"/>':''}
+  ${q.face&&q.face!=='tram'?`<g transform="translate(168 146)"><rect x="-17" y="-14" width="34" height="20" rx="5" fill="#59636f"/><circle cx="-11" cy="-3" r="${f?13:5}" fill="#fffbe0"/><circle cx="11" cy="-3" r="${f?13:5}" fill="#fffbe0"/></g>`:''}${q.face==='tram'?'<g transform="translate(160 128)"><rect x="-17" y="-34" width="34" height="56" rx="6" fill="#ffc20e"/><rect x="-12" y="-28" width="24" height="18" rx="3" fill="#d8ecff"/><circle cx="-9" cy="12" r="4" fill="#fff"/><circle cx="9" cy="12" r="4" fill="#fff"/></g>':''}
+  ${q.suit?'<g transform="translate(222 178)"><rect x="-32" y="-16" width="64" height="30" rx="8" fill="#7b8794"/><path d="M-22-16l7-17h30l7 17z" fill="#5b6672"/><rect x="-29" y="-8" width="13" height="8" rx="2" fill="#ff3b30"/><rect x="16" y="-8" width="13" height="8" rx="2" fill="#ff3b30"/></g>':''}
+  ${q.br?`<rect width="400" height="230" fill="#dfe6ec" opacity="${q.br}"/>`:''}${q.pl?`<g stroke="#d8e8f8" stroke-width="2" opacity=".75">${al(60,i=>`<path d="M${(i*67)%400} ${(i*41)%230}l-6 20"/>`)}</g>`:''}${q.nei?`<g fill="#fff">${al(70,i=>`<circle cx="${(i*59)%400}" cy="${(i*37)%232}" r="${2+i%3}"/>`)}</g>`:''}
+  <path d="M0 270V248q200-30 400 0v22z" fill="#0d1626"/>${x.ar?'<g transform="translate(200 256)"><circle r="8" fill="#ffae00"/><path d="M-20-4h9M-20 0h9M-20 4h9" stroke="#ffae00" stroke-width="2"/></g>':''}</svg>`}
+/* un jeu en 3D : le dessin s'affiche tout de suite, la 3D prend sa place dès qu'elle est prête. nom = l'objet et l'événement donnés par trois/entree-….js ; agir(s,x) = ce que fait un bouton */
+const en3d=(nom,fichier,agir)=>{
+  let s=null,pret=null,rate=false;const possible=()=>!rate&&!ROUTE.sans3d();
+  const charger=()=>pret||(pret=(window[nom]?Promise.resolve():new Promise((ok,ko)=>{window.addEventListener(nom.toLowerCase(),()=>ok(),{once:true});const e=document.createElement('script');e.type='module';e.src='trois/'+fichier+'.js';e.onerror=ko;document.head.appendChild(e);setTimeout(ko,20000)})).then(()=>new Promise(r=>setTimeout(r,30))).then(()=>{s=window[nom].creer()}).catch(()=>{rate=true}));
+  /* x = ce qui est déjà choisi, lu au moment où la 3D arrive ; amb = le moment de la journée */
+  function poser(z,q,x,amb){
+    if(!possible())return;if(!s){charger().then(()=>{if(s&&z.isConnected)poser(z,q,x,amb)});return}
+    try{s.situation(q,ROUTE.AUTO(),amb,RECO.calme());s.attacher(z,{calme:RECO.calme()});agir(s,x);z.classList.add('vif');const g=z.querySelector('svg');if(g)g.remove()}catch(e){rate=true;return}
+    const m=$('#main'),f=()=>{if(!z.isConnected){m.removeEventListener('scroll',f);return}s.voir(z.getBoundingClientRect().bottom>m.getBoundingClientRect().top+30)};m.addEventListener('scroll',f,{passive:true})}
+  return{poser,regler(z,x){if(!s||!z.classList.contains('vif'))return false;agir(s,x);return true},_:()=>s};
+};
+const NUIT=en3d('FEUX3D','entree-feux',(s,x)=>s.feux(x)),SIGNAL=en3d('SIGNAUX3D','entree-signaux',(s,x)=>{if(x.k>=0)s.agir(x.k)});
+function phares(){
+  const l=[...JEU.pioche('phares-av',PH.filter(q=>q.av),3,q=>q.t),...JEU.pioche('phares',PH.filter(q=>!q.av),5,q=>q.t)],p=debut('phares',{l:sh(l),res:[]});
+  const B=[['c','Croisement','croisement'],['r','Route','route'],['av','Brouillard avant','brouillard-avant'],['ar','Brouillard arrière','brouillard-arriere']];
+  const tour=()=>{if(!encours(p))return;if(p.i>=p.l.length)return fin(p,{score:p.ok,record:`${p.ok} sur ${p.l.length}`,etoiles:etoiles(p.ok,p.l.length),badge:p.ok===p.l.length?'ph':'',phrase:'Le repère : 200 m pour allumer, 100 m pour le brouillard arrière, 50 m derrière un véhicule.'});
+    const q=p.l[p.i],x={b:'',av:false,ar:false};
+    Z.innerHTML=tete(p,avance(p,p.l.length))+`<div class="mj-ph"><div class="mj-nuit" id="mj-s2">${scenePh(q,x)}</div><div><p class="mj-q">${esc(q.t)}</p><p class="muted mj-cons">Allume le meilleur éclairage permis. Parfois, il n’en faut aucun.</p><div class="mj-feux" role="group" aria-label="Commande des feux">${B.map(([k,n,i])=>`<button data-f="${k}" aria-pressed="false"><i class="t-${i}"></i>${n}</button>`).join('')}</div><button class="btn y big" id="mj-ok">Valider mes feux</button><div id="mj-f"></div></div></div>`;haut();presser(p,10,'#mj-ok',()=>false);
+    const z=$('#mj-s2');z.setAttribute('role','img');z.setAttribute('aria-label',q.t);NUIT.poser(z,q,x);
+    let fini=false;Z.querySelector('.mj-feux').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||fini)return;const k=b.dataset.f;if(k==='c'||k==='r')x.b=x.b===k?'':k;else x[k]=!x[k];RECO.son('tic');Z.querySelectorAll('[data-f]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.f==='c'||y.dataset.f==='r'?x.b===y.dataset.f:x[y.dataset.f]));if(!NUIT.regler(z,x))z.innerHTML=scenePh(q,x)};
+    $('#mj-ok').onclick=e=>{if(fini)return;fini=true;e.target.remove();const c=Z.querySelector('.mj-cons');if(c)c.remove();const{er,dit}=jugeFeux(q,x),ok=!er.length,h=er.join(', ');
+      /* après une erreur : les bons feux s'allument à l'écran */
+      if(!ok){const bon={b:q.b,av:x.av&&!!q.av,ar:!!q.ar};Z.querySelectorAll('[data-f]').forEach(y=>{const k=y.dataset.f,v=k==='c'||k==='r'?bon.b===k:bon[k];y.classList.add(v?'juste':y.getAttribute('aria-pressed')==='true'?'faux':'non')});setTimeout(()=>{if(z.isConnected&&!NUIT.regler(z,bon))z.innerHTML=scenePh(q,bon)},1100)}
+      note(p,ok);$('#mj-f').innerHTML=verdict(ok,ok?'Bon éclairage.':h[0].toUpperCase()+h.slice(1)+'.',(dit?`${esc(dit)} `:'')+esc(q.w),'Suivant');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Dans l'ordre ============ */
+const SUITES=[['Accident avec blessés',['Protéger','Alerter','Secourir'],'Protéger d’abord : un deuxième accident ferait d’autres blessés. Puis le 112, puis les soins.'],['Face à un danger',['Percevoir','Évaluer','Décider','Agir'],'Un conducteur calme regarde loin : il a plus de temps pour chaque étape.'],
+ ['Du piston à la roue',['Piston','Bielle','Vilebrequin','Volant moteur','Embrayage','Boîte de vitesses','Arbre de transmission','Différentiel','Arbres de roues','Roue'],'Le mouvement va du moteur vers les roues. L’embrayage peut couper le chemin.'],
+ ['Le turbo, des gaz jusqu’au moteur',['Gaz d’échappement','Turbine','Arbre commun','Compresseur','Intercooler','Cylindres'],'Les gaz font tourner la turbine, qui fait tourner le compresseur : ils sont sur le même arbre.'],
+ ['Les 4 temps du moteur',['Admission','Compression','Combustion-détente','Échappement'],'Quatre temps, donc deux tours de vilebrequin. Seule la combustion pousse le piston.'],
+ ['De la pédale au disque de frein',['Pédale de frein','Servofrein','Maître-cylindre','Liquide sous pression','Étrier','Plaquettes','Disque'],'Le servofrein aide ton pied. Le liquide porte la pression jusqu’à l’étrier.'],
+ ['Le liquide de refroidissement, moteur chaud',['Pompe à eau','Moteur','Thermostat','Radiateur'],'Moteur froid, le thermostat reste fermé : le liquide ne passe pas par le radiateur.'],
+ ['Le trajet de l’huile',['Carter','Pompe à huile','Filtre à huile','Pièces en mouvement'],'L’huile retombe ensuite dans le carter et recommence.'],
+ ['Qui commande en premier sur la route ?',['Injonctions des agents','Signaux lumineux','Signaux routiers','Règles de priorité'],'L’agent passe avant les feux, les feux avant les panneaux, les panneaux avant les règles.'],
+ ['Tourner à gauche',['Rétroviseurs et angle mort','Clignotant gauche','Se placer à gauche','Ralentir','Céder le passage','Tourner en virage large'],'On regarde avant de mettre le clignotant, et encore une fois juste avant de tourner.'],
+ ['La ligne d’échappement',['Moteur','Catalyseur','Filtre à particules','Silencieux'],'Le catalyseur est près du moteur : il a besoin de chaleur pour bien nettoyer.'],
+ ['Dépasser',['Vérifier que c’est permis','Rétroviseurs et angle mort','Clignotant gauche','Se déporter à gauche','Dépasser','Clignotant droit','Se rabattre'],'On se rabat quand on voit dans le rétroviseur intérieur la voiture qu’on a dépassée.'],
+ ['Changer une roue',['Se garer en sécurité','Desserrer un peu les écrous','Lever la voiture au cric','Enlever la roue','Mettre la roue de secours','Serrer en croix, voiture au sol'],'On desserre avant de lever : la roue touche encore le sol et ne tourne pas.'],
+ ['S’installer au volant',['Régler le siège','Régler le volant et l’appuie-tête','Régler les rétroviseurs','Attacher la ceinture'],'Le siège d’abord : tous les autres réglages en dépendent.'],
+ ['Le démarrage du moteur',['Clé de contact','Solénoïde','Démarreur','Volant moteur','Vilebrequin'],'Le démarreur lance le volant moteur, qui fait tourner le vilebrequin.'],
+ ['De la courroie à la batterie',['Vilebrequin','Courroie','Alternateur','Batterie'],'Le moteur fait tourner l’alternateur, et l’alternateur recharge la batterie.'],
+ ['L’allumage d’un moteur à essence',['Batterie','Bobine','Bougie','Étincelle','Combustion'],'La bobine transforme les 12 volts en très haute tension.'],
+ ['Le trajet du carburant',['Réservoir','Pompe à carburant','Filtre à carburant','Injecteur','Cylindre'],'Le filtre est avant l’injecteur : la moindre saleté le boucherait.'],
+ ['Le trajet de l’air, moteur turbo',['Filtre à air','Compresseur','Intercooler','Collecteur d’admission','Soupape d’admission','Cylindre'],'L’air est filtré, comprimé, refroidi, puis il entre dans le cylindre.'],
+ ['Du volant aux roues',['Volant','Colonne de direction','Crémaillère','Biellettes','Roues avant'],'La crémaillère change la rotation du volant en mouvement de gauche à droite.'],
+ ['La distance d’arrêt',['Le danger apparaît','Temps de réaction','Le pied appuie sur le frein','Distance de freinage','Voiture arrêtée'],'Distance d’arrêt = distance de réaction + distance de freinage.'],
+ ['Vitesse maximale en Wallonie, de la plus basse à la plus haute',['Zone de rencontre','Zone 30','Agglomération','Route hors agglomération','Autoroute'],'20, 30, 50, 90 et 120 km/h.'],
+ ['Au passage pour piétons, qui passe en premier ?',['Tram','Piéton sur le passage','Voiture'],'Le tram passe avant le piéton, même sur un passage. La voiture laisse passer les deux.'],
+ ['Un feu qui s’allume',['Batterie','Fusible','Interrupteur','Ampoule','Carrosserie (la masse)'],'Le courant revient à la batterie par la carrosserie : c’est la masse.'],
+ ['Tu appuies sur la pédale d’embrayage',['Pédale','Butée','Plateau de pression','Disque libéré','Roues séparées du moteur'],'Tant que ton pied reste posé sur la pédale, la butée s’use.'],
+ ['Garé trop près : de la plus petite distance à respecter à la plus grande',['D’une autre voiture','D’un carrefour','D’un arrêt de bus','De feux de circulation'],'1 m d’une voiture, 5 m du carrefour, 15 m du bus, 20 m des feux.'],
+ ['Du sol le moins glissant au plus glissant',['Route sèche','Route mouillée','Neige','Verglas'],'La neige est environ 4 fois plus glissante qu’une route sèche, le verglas 8 fois.'],
+ ['Vitesse maximale à Bruxelles, de la plus basse à la plus haute',['Zone de rencontre','Agglomération','Route hors agglomération','Autoroute'],'20, 30, 70 et 120 km/h, sauf panneau.'],
+ ['Après un choc, l’airbag',['Choc','Capteur','Calculateur','Coussin gonflé','Coussin qui se dégonfle'],'Tout se passe plus vite qu’un clin d’œil. La ceinture reste la première protection.'],
+ ['L’ABS en action',['Freinage très fort','Une roue va se bloquer','Le capteur le signale','La pression baisse un instant','La roue tourne à nouveau'],'Cela recommence plusieurs fois par seconde : la pédale vibre, c’est normal.'],
+ ['Un cycle du moteur diesel',['L’air entre','L’air est comprimé','L’air devient très chaud','Le gazole est injecté','Il s’enflamme sans bougie','Le piston est repoussé'],'Pas de bougie d’allumage : c’est la chaleur de l’air comprimé qui enflamme le gazole.'],
+ ['En panne sur l’autoroute',['Feux de détresse','Se garer sur la bande d’arrêt d’urgence','Mettre le gilet fluo','Placer le triangle à 100 m','Attendre derrière la glissière'],'Le gilet se met avant de marcher dehors. Personne ne reste dans la voiture.'],
+ ['Quitter une place de stationnement',['Rétroviseurs et angle mort','Clignotant','Laisser passer les autres','Sortir de la place','Éteindre le clignotant'],'Quitter sa place est une manœuvre : on cède le passage à tous les autres.'],
+ ['Contrôler le niveau d’huile',['Se garer à plat, moteur arrêté','Attendre quelques minutes','Essuyer la jauge','La remettre à fond','La ressortir et lire le niveau'],'Le niveau doit être entre le minimum et le maximum.'],
+ ['Faire la vidange',['Vider l’huile usée','Changer le filtre à huile','Verser l’huile neuve','Contrôler le niveau'],'L’huile usée va au parc à conteneurs ou au garage, jamais à l’égout.'],
+ ['Changer de vitesse',['Lâcher l’accélérateur','Enfoncer l’embrayage','Déplacer le levier','Relâcher l’embrayage','Accélérer à nouveau'],'L’embrayage sépare le moteur de la boîte pendant que tu changes.'],
+ ['Une voiture hybride qui ralentit',['Tu lèves le pied','Les roues entraînent le moteur électrique','Il produit du courant','La batterie se recharge','Elle aide au prochain départ'],'Le moteur électrique devient générateur : l’énergie du freinage n’est pas toute perdue.']
+];
+function ordreJeu(){
+  const N=5,l=JEU.pioche('suites',SUITES,N,x=>x[0]),p=debut('ordre',{res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} sur ${N} sans erreur`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'or':'',phrase:'Une suite compte quand tu la remets dans l’ordre sans te tromper.'});
+    const[t,s,w]=l[p.i];let k=0,faux=0;Z.innerHTML=tete(p,avance(p,N))+`<p class="mj-q">${esc(t)}</p><p class="muted">Touche les étapes dans l’ordre.</p><ol class="mj-suite">${s.map(()=>'<li></li>').join('')}</ol><div class="mj-mots">${sh(s).map(x=>`<button data-m="${esc(x)}">${esc(x)}</button>`).join('')}</div><div id="mj-f"></div>`;haut();
+    const c=Z.querySelectorAll('.mj-suite li');c[0].className='ici';
+    Z.querySelector('.mj-mots').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||k>=s.length)return;
+      if(b.dataset.m!==s[k]){faux++;if(faux===1)RECO.evt('faux');else RECO.son('ko');b.classList.add('non');setTimeout(()=>b.classList.remove('non'),450);if(faux>2)Z.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('aide',x.dataset.m===s[k]));return}
+      RECO.son('tic');b.disabled=true;b.classList.remove('aide');c[k].textContent=s[k];c[k].className='ok';k++;if(k<s.length){c[k].className='ici';return}
+      const ok=!faux;if(ok){p.ok++;RECO.evt('juste')}else p.faute++;p.res[p.i]=ok?1:0;$('#mj-f').innerHTML=verdict(ok,ok?'Sans erreur.':`${faux} erreur${faux>1?'s':''}.`,esc(w),'Suivant');suivant(()=>{p.i++;tour()})}};tour();
+}
+
+/* ============ Témoins du tableau de bord ============
+   Quatre sortes de questions : le nom puis la réaction, retrouver le dessin, vrai ou faux, une petite situation. */
+const FAIRE=[['stop','Je m’arrête en sécurité'],['garage','Je roule calmement et je fais contrôler'],['info','Pas de panne : je fais le nécessaire']];
+/* [témoin, situation, bonne réponse, deux mauvaises, explication] */
+const CASTEM=[
+['huile','Sur l’autoroute, ce témoin rouge s’allume.','Je m’arrête en sécurité et je coupe le moteur','Je roule jusqu’à la prochaine station-service','Je ralentis à 90 et je surveille le témoin','Sans pression d’huile, le moteur peut casser en quelques instants.'],
+['temperature','Dans un embouteillage, ce témoin rouge s’allume.','Je m’arrête, je coupe le moteur et j’attends','J’ouvre le bouchon du liquide pour le refroidir','Je continue avec la climatisation au maximum','Le liquide est brûlant et sous pression : on n’ouvre jamais le bouchon à chaud.'],
+['batterie','De nuit, ce témoin rouge s’allume pendant que tu roules.','J’éteins ce qui est inutile et je m’arrête bientôt','J’allume tout pour vider le trop-plein de courant','Je continue : la batterie se recharge en roulant','L’alternateur ne recharge plus. La batterie se vide, et les feux finiront par s’éteindre.'],
+['frein','Le frein à main est desserré, mais ce témoin rouge reste allumé.','Je ne roule pas et j’appelle un dépanneur','Je roule doucement en gardant mes distances','Je serre et desserre, puis je pars quand même','Il manque peut-être du liquide de frein : les freins peuvent lâcher.'],
+['ceinture','Ton élève démarre. Ce témoin rouge s’allume avec un bip.','Je fais arrêter et attacher la ceinture','Je laisse rouler : le bip s’arrêtera seul','Je note l’erreur et j’en parle à la fin','Tu es responsable de la sécurité à bord. On ne roule pas sans ceinture.'],
+['abs','Ce témoin orange reste allumé. Il pleut.','Je garde plus de distance et je freine en douceur','Je ne peux plus freiner : je m’arrête au frein à main','Je freine à fond de temps en temps pour l’éteindre','Les freins marchent encore, mais les roues peuvent se bloquer.'],
+['esp','Dans un virage mouillé, ce témoin orange clignote.','La voiture glisse : je lève le pied','L’ESP est en panne : je coupe le contact','Tout va bien : je garde ma vitesse','Quand il clignote, l’ESP est en train de rattraper la voiture. Tu roules trop vite pour cette route.'],
+['moteur','Ce témoin orange clignote et le moteur a des secousses.','Je lève le pied et je m’arrête dès que possible','Je roule plus vite pour nettoyer le moteur','Je finis mon trajet et je vais au garage demain','Clignotant, il signale un problème grave qui peut abîmer le catalyseur.'],
+['pneus','Après un nid-de-poule, ce témoin orange s’allume.','Je m’arrête en sécurité et je regarde les pneus','J’attends que la pression remonte en roulant','Je dégonfle les autres pneus pour équilibrer','Un pneu est peut-être percé. À l’arrêt, on regarde et on contrôle la pression.'],
+['prechauffage','Matin froid, moteur diesel : ce témoin orange s’allume quand tu mets le contact.','J’attends qu’il s’éteigne, puis je démarre','Je démarre tout de suite en accélérant fort','Je coupe tout et j’appelle un dépanneur','Les bougies chauffent les cylindres. Cela dure quelques secondes.'],
+['direction','Ce témoin devient rouge et le volant est très dur.','Je tiens fort le volant et je m’arrête en sécurité','Je lâche le volant pour laisser l’aide revenir','Je continue, c’est plus sportif sans assistance','La voiture tourne encore, mais il faut forcer. On s’arrête dès que c’est sûr.'],
+['brouillard-arriere','Le brouillard est parti, le soleil revient. Ce témoin est encore allumé.','J’éteins ce feu tout de suite','Je le garde pour être mieux vu','Je l’éteins seulement en arrivant','Par temps clair, il est interdit : il éblouit ceux qui suivent.'],
+['position','Il fait nuit et seul ce témoin vert est allumé.','J’allume les feux de croisement','Je roule ainsi, la rue est éclairée','J’ajoute les feux de brouillard arrière','Les feux de position ne suffisent pas pour rouler la nuit, même en ville.'],
+['route','La nuit, ce témoin bleu est allumé et une voiture arrive en face.','Je passe en feux de croisement','Je garde ces feux et je serre à droite','J’éteins tous mes feux un instant','Bleu : tes feux de route sont allumés. Ils éblouissent celui qui vient en face.'],
+['croisement','Le jour se lève et il y a du soleil. Ce témoin vert est allumé.','Ce n’est pas un problème, je peux les laisser','C’est interdit de rouler ainsi en plein jour','C’est une panne : je vais au garage','De jour, les feux de croisement sont permis. Ils aident à être vu.'],
+['portiere','Ton élève vient de démarrer et ce témoin rouge s’allume.','Je fais arrêter, puis je ferme bien la porte','J’ouvre et je claque la porte en roulant','Je continue : elle se fermera avec le vent','On s’arrête d’abord. Une porte mal fermée peut s’ouvrir dans un virage.'],
+['parking','La voiture a du mal à avancer et ce témoin rouge est allumé.','Je desserre le frein de parking','J’accélère plus fort pour partir','Je passe directement en deuxième','Rouler avec le frein serré chauffe et use les freins.'],
+['fap','Tu fais surtout de petits trajets en ville. Ce témoin orange s’allume.','Je roule 15 à 20 minutes à régime soutenu','Je coupe le moteur et je n’y touche plus','Je fais des trajets encore plus courts','Le filtre à particules se nettoie quand il est très chaud, donc sur un trajet plus long.'],
+['adblue','Avant un long trajet en diesel, ce témoin orange s’allume.','Je remplis le réservoir d’AdBlue','Je mets de l’AdBlue dans le gazole','Je coupe le moteur tout de suite','L’AdBlue a son propre réservoir. Quand il est vide, le moteur ne redémarre plus.'],
+['ampoule','La nuit, ce témoin orange s’allume.','Je m’arrête en sécurité et je cherche le feu éteint','J’allume les feux de route pour compenser','Je continue sans rien faire jusqu’au prochain entretien','Un feu qui manque te rend moins visible, et c’est une infraction.'],
+['verglas','Un matin d’hiver, ce témoin orange s’allume. La route brille.','Je ralentis et je garde au moins 4 secondes','Je freine fort pour tester la route','Je roule plus près pour suivre les traces','Sur le verglas, la distance de freinage peut être multipliée par 10.'],
+['airbag-passager','Un adulte s’assied à l’avant et ce témoin orange est allumé.','Je rallume l’airbag du passager','Je laisse l’airbag coupé, c’est plus sûr','Je fais asseoir l’adulte dos à la route','On coupe cet airbag seulement pour un siège enfant dos à la route.'],
+['ready','Tu as fini la leçon en voiture électrique. Ce témoin vert est encore allumé.','La voiture est encore en marche : je coupe le contact','Elle est éteinte : je peux sortir tranquillement','La batterie est pleine : je peux débrancher','Sans bruit de moteur, on peut oublier qu’elle est en marche. Un appui sur la pédale suffit à la faire partir.'],
+['clignotant','Le virage est fini depuis longtemps et ce témoin vert bat encore.','J’éteins le clignotant','J’attends le prochain virage','J’allume les feux de détresse','Un clignotant oublié trompe les autres : ils croient que tu vas tourner.'],
+['regulateur','Ce témoin vert est allumé et il commence à pleuvoir fort.','Je coupe le régulateur de vitesse','Je le règle un peu plus vite','Je retire mes pieds des pédales','Sur une route mouillée, il peut accélérer au mauvais moment. Reprends la vitesse toi-même.'],
+['stop-start','Au feu rouge, le moteur se tait et ce témoin vert s’allume. Ton élève a peur d’avoir calé.','Je le rassure : le moteur redémarrera tout seul','Je lui fais tourner la clé deux fois','Je mets les feux de détresse et je sors','C’est l’arrêt automatique. Le moteur redémarre quand on veut repartir.'],
+['voie','Ce témoin vert est allumé. Ton élève lâche le volant.','Je lui fais reprendre le volant à deux mains','Je le laisse faire, la voiture tient sa bande','Je lui fais tenir le volant d’un seul doigt','C’est une aide, pas un pilote. Le conducteur garde toujours le contrôle.'],
+['route-auto','Ce témoin vert est allumé. Un cycliste arrive en face et les feux de route restent allumés.','Je repasse moi-même en feux de croisement','J’attends, la voiture finira par le voir','J’éteins tous les feux jusqu’à ce qu’il passe','L’aide voit mal les petits feux. C’est à toi de ne pas éblouir.'],
+['tortue','En voiture électrique, ce témoin orange s’allume. Un camion lent est devant toi.','Je reste derrière et je cherche une borne','Je le dépasse vite avant la panne','J’appuie à fond pour recharger la batterie','La voiture a moins de force : dépasser serait dangereux.'],
+['collision','Il neige et ce témoin orange s’allume.','Je nettoie l’avant de la voiture à l’arrêt','Je roule plus près, le radar est au repos','Je coupe l’ESP pour réveiller le radar','La neige cache le radar ou la caméra. Le freinage automatique ne t’aidera plus : garde tes distances.'],
+['lave-glace','Avant un trajet en hiver, ce témoin orange s’allume.','Je remplis avec un liquide qui ne gèle pas','Je remplis avec de l’eau du robinet','Je remplis avec du liquide de frein','L’eau gèle dans les tuyaux et sur le pare-brise.'],
+['degivrage','La vitre arrière est claire depuis longtemps et ce témoin est allumé.','J’éteins le dégivrage','Je l’éteins à la fin du mois','J’ouvre la vitre pour la refroidir','Il consomme beaucoup de courant pour rien.']
+];
+function temoins(){
+  const T=D.temoins,n=x=>x.id,l=JEU.pioche('tem',T,4,n),pris=l.map(n),cas=JEU.ordre('tem-cas',CASTEM.filter(x=>!pris.includes(x[0])),x=>x[0]).slice(0,2),vf=JEU.ordre('tem-vf',T.flatMap(t=>[[t,0],[t,1]]).filter(([t])=>!pris.includes(t.id)&&!cas.some(c=>c[0]===t.id)),x=>x[0].id+x[1]).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i).slice(0,2);
+  JEU.vu('tem-cas',...cas.map(x=>x[0]));JEU.vu('tem-vf',...vf.map(x=>x[0].id+x[1]));
+  const L=sh([...l.map((t,i)=>({t,g:i<2?'nom':'image'})),...cas.map(c=>({t:T.find(t=>t.id===c[0]),g:'cas',c})),...vf.map(([t,k])=>({t,g:'vf',k}))]),N=L.length,p=debut('temoins',{l:L,res:[]});
+  const tour=()=>{if(!encours(p))return;if(p.i>=N)return fin(p,{score:p.ok,record:`${p.ok} sur ${N}`,etoiles:etoiles(p.ok,N),badge:p.ok===N?'te':'',phrase:p.ok===N?'Tu connais ton tableau de bord.':'Relis les témoins ratés dans Cours, Témoins.'});
+    const{t,g,c,k}=p.l[p.i],m=T.filter(x=>x!==t&&x.coul===t.coul),o=g==='cas'?sh(c.slice(2,5)):g==='vf'?['Vrai','Faux']:sh([t,...[...sh(m),...sh(T.filter(x=>x!==t&&!m.includes(x)))].slice(0,3)]);
+    const juste=i=>g==='cas'?o[i]===c[2]:g==='vf'?(+i===0)===(k===0):o[i]===t,image=`<div class="mj-pan"><img src="${TEMOINS.src(t)}" alt="Témoin à reconnaître"></div>`;
+    Z.innerHTML=tete(p,avance(p,N))+(g==='image'?`<p class="mj-q" id="mj-q">Quel témoin veut dire « ${esc(t.nom)} » ?</p><div class="mj-noms mj-4 opts">${o.map((x,i)=>`<button class="opt" data-k="${i}" aria-label="Témoin ${i+1}"><img src="${TEMOINS.src(x)}" alt=""></button>`).join('')}</div>`
+      :`${image}<p class="mj-q" id="mj-q">${g==='nom'?'Que veut dire ce témoin ?':g==='cas'?`${esc(c[1])} Que fais-tu ?`:`Vrai ou faux ? ${esc(t.vf[k])}`}</p><div class="mj-noms">${o.map((x,i)=>`<button class="opt" data-k="${i}">${esc(g==='nom'?x.nom:x)}</button>`).join('')}</div>`)+'<div id="mj-f"></div>';haut();
+    presser(p,12,'.mj-noms button',x=>isNaN(x.dataset.k)?t.act.includes(x.dataset.k):juste(x.dataset.k));
+    const z=Z.querySelector('.mj-noms'),bilan=(ok,titre)=>{note(p,ok);const b=Z.querySelector('.mj-pts');if(b)b.outerHTML=avance(p,N);$('#mj-f').innerHTML=verdict(ok,titre,`<b>${esc(t.nom)}.</b> ${g==='cas'?esc(c[5]):`${esc(t.sens)} ${esc(t.faire)}`}`,p.i+1<N?'Suivant':'Voir le résultat');suivant(()=>{p.i++;tour()})};
+    let etape=0;z.onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled||!encours(p))return;const tous=[...z.querySelectorAll('[data-k]')];
+      if(etape===0){const ok=juste(b.dataset.k);etape=1;if(!ok||g!=='nom'){tous.forEach((x,i)=>{x.disabled=true;if(juste(i))x.classList.add('good')});if(!ok)b.classList.add('bad');return bilan(ok,ok?(g==='cas'?'Bonne réaction.':'Exact.'):g==='cas'?'Ce n’est pas la bonne réaction.':g==='vf'?`C’est ${k?'faux':'vrai'}.`:'Ce n’est pas ce témoin.')}
+        RECO.son('tic');$('#mj-q').innerHTML=`${esc(t.nom)}. Il est allumé pendant que tu roules : que fais-tu ?`;z.innerHTML=FAIRE.map(([k,x])=>`<button class="opt" data-k="${k}">${x}</button>`).join('');return}
+      const ok=t.act.includes(b.dataset.k);tous.forEach(x=>{x.disabled=true;if(t.act.includes(x.dataset.k))x.classList.add('good')});if(!ok)b.classList.add('bad');bilan(ok,ok?'Bonne réaction.':'Bon nom, mais pas la bonne réaction.')}};tour();
+}
+
+/* ---------- liste ---------- */
+const JX=[
+ ['priorites','Qui passe en premier ?','53 sortes de situations : carrefour, tram, ambulance, bus scolaire, cortège…',priorites,n=>n+' sur 8'],
+ ['feux','Feux et agent','En 3D : feu, flèche ou bras tendu, tu passes ou tu t’arrêtes ?',feux,n=>n+' sur 10'],
+ ['temoins','Les témoins','39 témoins : reconnais-les, puis réagis comme il faut.',temoins,n=>n+' sur 8'],
+ ['eclair','Panneaux éclair','Un maximum de panneaux en 60 secondes.',eclair,n=>n+' panneaux'],
+ ['tri','Le tri','Classe chaque panneau dans sa catégorie en 45 secondes.',tri,n=>n+' panneaux'],
+ ['phares','Quels feux allumer ?','En 3D : nuit, brouillard, pluie ou neige, règle ton éclairage.',phares,n=>n+' sur 8'],
+ ['paires','Les paires','Retrouve le panneau et son nom.',paires,n=>(40-n)+' essais'],
+ ['ordre','Dans l’ordre','Remets les pièces et les étapes à leur place.',ordreJeu,n=>n+' sur 5']
+];
+let demo=null;
+function image(id){
+  const y=JX.find(x=>x[0]===id);if(y&&y[5])return y[5]();
+  if(id==='priorites'){demo=demo||{l:[{a:0,d:2,k:'auto',c:'#e23b3b',nom:''},{a:1,d:2,k:'tram',c:'#ffc20e',nom:''},{a:3,d:3,k:'auto',c:'#2f7de0',nom:''}],c:{}};return plan(demo.l,demo.c).replace(/ (tabindex="0"|role="button")/g,'').replace('viewBox="0 0 400 400"','viewBox="0 70 400 260" aria-hidden="true"').replace('mj-plan','')}
+  if(id==='feux')return sceneFeu({f:'v',agent:'face',t:''}).replace('mj-scene','').replace('role="img"','aria-hidden="true"');
+  if(id==='phares')return scenePh(PH[1],{b:'c'}).replace('mj-scene','').replace('role="img"','aria-hidden="true"');
+  if(id==='temoins')return`<div class="mj-ap mj-bord">${['huile','moteur','temperature'].map(k=>`<img src="temoins/${k}.png" alt="">`).join('')}</div>`;
+  if(id==='ordre')return`<div class="mj-ap">${['Piston','Bielle','Vilebrequin'].map((x,i)=>`<b>${i+1}. ${x}</b>`).join('')}</div>`;
+  const c={eclair:['B1','C43','A51','D5'],tri:['A23','C1','F49'],paires:['B5','B9','E1']}[id],l=c.map(k=>D.signs.find(s=>s.code===k)).filter(Boolean);while(l.length<3)l.push(D.signs[l.length*20]);return`<div class="mj-ap">${l.map(s=>img(s,'')).join('')}</div>`}
+function liste(z){plein(false);Z=z;P=null;clearInterval(minuteur);const e=RECO.E();
+  const d=estDur();
+  z.innerHTML=`<button class="interr" role="switch" aria-checked="${d}" id="mj-dur"><span><b>Mode difficile</b>Moins de temps pour répondre, 50 % d’XP en plus</span><i></i></button><div class="mj-liste">${JX.map(j=>`<button data-mj="${j[0]}"><div class="vue">${image(j[0]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}</div><b>${j[1]}</b><span>${j[2]}</span>${(k=>e.best[k]?`<small>Record : ${j[4](+e.best[k])}</small>`:'')(j[0]+(d&&DURS.includes(j[0])?'-d':''))}</button>`).join('')}</div>`;
+  z.onclick=ev=>{if(ev.target.closest('#mj-dur')){ev.stopPropagation();RECO.E().dur=!d;JEU.garder();return liste(z)}const b=ev.target.closest('[data-mj]');if(!b||!z.contains(b))return;ev.stopPropagation();lancer(z,b.dataset.mj)}}
+function lancer(z,id){const j=JX.find(x=>x[0]===id);if(!j){liste(z);haut();return}plein();Z=z;if(!z.onclick)z.onclick=ev=>{const b=ev.target.closest('[data-mj]');if(b){ev.stopPropagation();lancer(z,b.dataset.mj)}};j[3]();haut()}
+const apercus=()=>JX.map(j=>({id:j[0],nom:j[1],txt:j[2],im:image(j[0]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ')}));
+/* ouvre un jeu depuis une autre rubrique */
+function ouvrir(id){JEU.aller('mini');go('game');lancer(document.getElementById('mj'),id)}
+const existe=id=>JX.some(j=>j[0]===id);
+const outils={debut,encours,tete,avance,note,verdict,suivant,chrono,presser,fin,haut,etoiles,sh,un,esc,rate,get Z(){return Z}},ajouter=l=>JX.unshift(...l);
+return{liste,lancer,apercus,ouvrir,existe,outils,ajouter,enCours:()=>!!P,arreter(){P=null;clearInterval(minuteur)},_:{NUIT,SIGNAL,MOMENTS,jugeFeux,CASTEM,sceneFeu,scenePh,FEUX,PH,SUITES,partie:()=>P,JX}};
+})();

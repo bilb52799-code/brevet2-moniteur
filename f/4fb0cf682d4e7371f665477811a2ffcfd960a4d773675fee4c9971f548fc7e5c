@@ -1,0 +1,4 @@
+/* Chargé seulement quand on ouvre « Quels feux allumer ? » : un appareil trop ancien garde le dessin simple. */
+import * as F from './eclairage.js';
+window.FEUX3D=F;
+window.dispatchEvent(new Event('feux3d'));

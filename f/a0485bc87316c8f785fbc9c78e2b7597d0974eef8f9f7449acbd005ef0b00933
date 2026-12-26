@@ -1,0 +1,139 @@
+/* Écouter et répondre : l'application lit une question, laisse le temps de répondre à voix haute, puis lit les points attendus. Tout avance tout seul, le téléphone peut rester posé.
+   Avec le micro du téléphone (micro.js), elle peut aussi écouter la réponse et dire seulement ce qui manque (S.reglec.m).
+   Il faut une voix (voix.js). Les questions qui parlent d'une image à l'écran ne sont pas posées ici. Réglages dans S.reglec : s = sujet, t = secondes pour répondre. */
+const ECOUTE=(()=>{
+const N=20,TEMPS=[[10,'10 s'],[20,'20 s'],[40,'40 s']],IMAGE=/ces? (deux )?panneaux?|ce disque|cette ligne|ce témoin/i;
+let E=null,fin=0,garde=0,dit=0,oreille=null;
+const REG=()=>{const r={s:'tout',t:20,m:0,...(S.reglec||{})};if(!TEMPS.some(x=>x[0]===r.t))r.t=20;if(!['tout','loi','meca','faible'].includes(r.s))r.s='tout';return r};
+const audible=q=>!q.sg&&(!!q.pn||!IMAGE.test(enonce(q))),loi=q=>q.t[0]!=='M';
+const texteQ=q=>q.pn?q.pn.s+' '+enonce(q):enonce(q),points=q=>q.k.map(k=>k[0]);
+const possible=()=>!!EXAMEN.JURY.voix(0);
+
+/* ---------- les questions ---------- */
+function composer(s,n=N){
+  const pris=(l,x)=>EXAMEN.tirer(l.filter(audible),x,'ecoute'),q=D.q.filter(x=>x.k&&x.k.length&&x.st!=='a_completer'),pannes=x=>JEU.ordre('ecoute',DEFAUTS.tous().map(p=>EXAMEN.lire('d:'+p.id)),y=>y.id).slice(0,x);
+  if(s==='faible')return pris(EXAMEN.faibles(),n);
+  const L=s==='loi'?n:s==='meca'?0:Math.round(n*.75),M=n-L,b=Math.round(M*.3);
+  /* deux questions du même thème ne se suivent pas */
+  const l=shuffle(pris(q.filter(loi),L).concat(pris(q.filter(x=>!loi(x)),M-b),pannes(b)));
+  for(let i=1;i<l.length;i++)if(l[i].t===l[i-1].t){const j=l.findIndex((x,k)=>k>i&&x.t!==l[i-1].t);if(j>0)[l[i],l[j]]=[l[j],l[i]]}
+  return l;
+}
+
+/* ---------- parler ---------- */
+const ici=()=>tab==='ecoute'&&!!E;
+function couper(){dit++;clearTimeout(fin);if(oreille){oreille.lacher();oreille=null}if(window.speechSynthesis)speechSynthesis.cancel()}
+function arreter(){couper();clearInterval(garde);garde=0}
+/* une phrase, puis la suite ; si l'appareil ne dit pas qu'il a fini, on avance quand même */
+function parler(t,k,suite){
+  couper();const v=EXAMEN.JURY.voix(k),cle=dit,s=VOIXTEL.texte(t),apres=()=>{if(cle!==dit)return;dit++;clearTimeout(fin);if(ici())suite()};
+  if(!v)return void(fin=setTimeout(apres,900+s.length*55));
+  const u=new SpeechSynthesisUtterance(s);u.voice=v.v;u.lang=v.v.lang;u.pitch=v.t;u.onend=u.onerror=apres;speechSynthesis.speak(u);fin=setTimeout(apres,4000+s.length*110);
+}
+const attendre=(ms,suite)=>{const cle=dit;clearTimeout(fin);fin=setTimeout(()=>{if(cle===dit&&ici())suite()},ms)};
+
+/* ---------- le déroulement : question, à toi, réponse ---------- */
+const q=()=>E.l[E.i];
+function etape(){
+  if(!E||E.pause)return;EVEIL.geste();peindre();
+  if(E.e==='question')parler(`Question ${E.i+1}. ${texteQ(q())} À toi.`,1,()=>{E.e='toi';E.reste=E.t;etape()});
+  else if(E.e==='toi'&&E.m)entendre();
+  else if(E.e==='toi'){const cle=++dit;let der=Date.now();(function f(){if(cle!==dit||!ici())return;const n=Date.now();E.reste-=Math.min(1,(n-der)/1000);der=n;const b=$('#ec-b');if(b)b.style.transform=`scaleX(${Math.max(0,E.reste/E.t)})`;if(E.reste<=0){E.e='reponse';E.p=0;return etape()}fin=setTimeout(f,100)})()}
+  else if(E.c&&!E.c.dite){E.c.dite=true;parler(E.c.phrase,0,etape)}
+  else{const p=points(q()),l=E.c?E.c.lire:p.map((x,k)=>k);if(E.p<l.length)parler((E.p||E.c?'':p.length>1?'Il fallait dire : ':'La réponse : ')+p[l[E.p]],0,()=>{E.p++;etape()});else attendre(2200,suivante)}
+}
+
+/* ---------- écouter la réponse ----------
+   Le temps descend tant que rien n'est dit ; ensuite, quatre secondes et demie de silence suffisent pour corriger. */
+const SILENCE=4500,LONG=90;
+function entendre(){
+  const cle=++dit,vieux=E.dit||'';let der=Date.now(),mot=0;const debut=der;E.panne='';
+  const finir=()=>{if(cle!==dit||!ici())return;juger()};
+  const o=oreille=MICRO.ecouter({texte(t){if(cle!==dit)return;E.dit=(vieux+' '+t).trim();mot=Date.now();montrer()},fini(t,r){if(cle!==dit)return;if(oreille===o)oreille=null;E.dit=(vieux+' '+t).trim();
+    /* sans micro, l'exercice continue comme avant : on laisse le temps de répondre */
+    if(r&&r!=='silence'){E.panne=MICRO.raison(r);E.m=E.mic=0;couper();etape();return}finir()}});
+  (function f(){if(cle!==dit||!ici())return;const n=Date.now(),b=$('#ec-b');if(!mot)E.reste-=Math.min(1,(n-der)/1000);der=n;
+    if(b)b.style.transform=`scaleX(${mot?Math.max(0,1-(n-mot)/SILENCE):Math.max(0,E.reste/E.t)})`;
+    if(E.reste<=0||mot&&n-mot>SILENCE||n-debut>LONG*1000){o.arreter();fin=setTimeout(finir,2300);return}fin=setTimeout(f,100)})();
+}
+const montrer=()=>{const z=$('#ec-d');if(z){z.hidden=!E.dit;z.innerHTML=E.dit?`<small>Ta réponse</small>${souligner(E.dit,E.c&&E.c.doute)}`:''}};
+/* corrige ce qui a été compris, et prépare ce que la voix va dire */
+const phraseAlerte=c=>c.doute&&c.doute.length&&(c.alerte==='relis'||c.alerte==='chiffre')?dire(c.doute[0]).replace(/&[a-z#0-9]+;/g,' '):ALERTE[c.alerte]||'';
+function juger(){
+  const x=q(),t=(E.dit||'').trim(),p=points(x),n=p.length,tous=p.map((_,k)=>k);couper();E.e='reponse';E.p=0;
+  if(!t)E.c={ok:p.map(()=>false),phrase:'Je n’ai rien entendu. '+(n>1?'Il fallait dire :':'La réponse :'),lire:tous,note:-1};
+  else{
+    const c=x.pn?DICTEE.panne(x.pn,t):CORR.corriger(x,t),ok=x.pn?c.ok:c.pts.map(y=>y.ok),d=x.pn?n:CORR.demande(x),k=ok.filter(Boolean).length,a=c.alerte?phraseAlerte(c)+' ':'',manque=tous.filter(i=>!ok[i]).slice(0,Math.max(0,d-k)),note=Math.min(CORR.note(k,d),c.alerte?1:2);
+    E.c={ok,doute:c.alerte?c.doute:null,note,lire:k>=d?[]:k?manque:d<n?tous.slice(0,d):tous,
+      phrase:a+(k>=d?c.alerte?'Le reste est bon.':n>1?'Très bien, tout y est.':'Très bien.':k?`Tu as dit ${k} point${k>1?'s':''} sur ${d}. Il manquait :`:d<n?'Ce n’est pas encore ça. Par exemple :':n>1?'Ce n’est pas encore ça. Il fallait dire :':'Ce n’est pas encore ça. La réponse :')};
+    if(note===2)E.bien++;else if(note<=0&&!E.mal.includes(x.id))E.mal.push(x.id);
+  }
+  etape();
+}
+function suivante(){
+  const d=(Date.now()-E.t0)/6e4;S.minutes[today()]=(S.minutes[today()]||0)+Math.min(d,3);save();
+  E.i++;E.t0=Date.now();E.e='question';E.p=0;E.c=null;E.dit='';if(E.i<E.l.length){JEU.vu('ecoute',q().id);etape()}else{E.fini=true;couper();vue();parler('C’est fini pour cette série.',1,()=>{})}
+}
+/* le bouton principal avance d'une étape */
+function avancer(){
+  E.pause=false;if(E.e==='toi'&&E.m){if(oreille){oreille.arreter();$('#ec-n').disabled=true;return}return juger()}
+  couper();if(E.e==='question'){E.e='toi';E.reste=E.t}else if(E.e==='toi'){E.e='reponse';E.p=0}else return suivante();etape()}
+function pause(){E.pause=!E.pause;if(E.pause){couper();peindre()}else etape()}
+function redire(){couper();E.pause=false;E.e='question';E.p=0;E.c=null;E.dit='';etape()}
+/* une question ratée revient demain dans la séance, comme si elle avait été ratée par écrit */
+function revoir(){const x=q();if(E.rate.includes(x.id))return;E.rate.push(x.id);
+  if(x.pn){S.def=S.def||{};S.def[x.pn.id]={o:0,od:today()};save()}else{const c=card(x.id);if(!c.start)c.start=today();answerOpen(x.id,false)}peindre()}
+
+/* ---------- les écrans ---------- */
+const NOM={question:()=>`Question ${E.i+1}`,toi:()=>E.m?'Je t’écoute':'À toi',reponse:()=>!E.c||E.c.note<0?'La réponse':['Pas encore','Presque','Très bien'][E.c.note]},SUITE={question:()=>'Je réponds',toi:()=>E.m?'J’ai fini':'La réponse',reponse:()=>E.i<E.l.length-1?'Suivante':'Finir'};
+function ecran(){
+  plein();$('#main').innerHTML=`<div class="q-page">${teteQ('ec-q',`<div class="prog"><i style="width:${E.i/E.l.length*100}%"></i></div>`,`${E.i+1} sur ${E.l.length}`)}<div class="q-corps">
+  <div class="ec-r" id="ec-r"><i class="ec-l" aria-hidden="true"></i><b id="ec-e" role="status"></b><i class="ec-b" id="ec-b" aria-hidden="true"></i></div>
+  <h2 class="q" id="ec-t"></h2><p class="muted" id="ec-m" role="status" hidden></p><div class="q-moi" id="ec-d" hidden></div><ol class="ec-p" id="ec-p"></ol><button class="btn ghost sm" id="ec-s"></button></div>
+  <div class="q-bas" id="bas"><div class="q-2"><button class="btn ghost" id="ec-pa"></button><button class="btn y" id="ec-n"></button></div></div></div>`;
+  $('#ec-q').onclick=()=>{arreter();E=null;go('ecoute')};$('#ec-pa').onclick=pause;$('#ec-n').onclick=avancer;$('#ec-s').onclick=()=>E.e==='reponse'?revoir():redire();
+}
+function peindre(){
+  if(!$('#ec-r'))return;const x=q(),r=E.e==='reponse',p=points(x),n=p.length,id=x.id+E.e,l=E.c?E.c.lire:p.map((_,k)=>k);
+  $('.q-n').textContent=`${E.i+1} sur ${E.l.length}`;$('.prog i').style.width=E.i/E.l.length*100+'%';
+  $('#ec-r').className='ec-r '+E.e+(E.pause?' pause':'')+(r&&E.c&&E.c.note>=0?' n'+E.c.note:'');$('#ec-m').hidden=!E.panne;$('#ec-m').textContent=E.panne||'';montrer();const t=E.pause?'En pause':NOM[E.e]();if($('#ec-e').textContent!==t)$('#ec-e').textContent=t;if(E.e!=='toi')$('#ec-b').style.transform='';
+  if(E.vu!==x.id){E.vu=x.id;$('#ec-t').innerHTML=fmt(texteQ(x));$('#main').scrollTop=0}
+  if(E.vue!==id){E.vue=id;$('#ec-p').className=n>1?'ec-p':'ec-p seul';$('#ec-p').innerHTML=r?p.map((k,i)=>`<li class="${E.c&&E.c.ok[i]?'juste':''}">${fmt(k)}${E.c&&E.c.ok[i]?'<em>Tu l’as dit</em>':''}</li>`).join(''):''}
+  if(r)[...$('#ec-p').children].forEach((x,k)=>{x.classList.toggle('dit',l.indexOf(k)>=0&&l.indexOf(k)<E.p);const la=l[E.p]===k&&!(E.c&&!E.c.dite);if(la&&!x.classList.contains('ici')&&x.scrollIntoView)x.scrollIntoView({block:'nearest'});x.classList.toggle('ici',la)});
+  const f=E.rate.includes(x.id),s=$('#ec-s');s.textContent=r?f?x.pn?'Notée à revoir':'Elle revient demain dans ta séance':'Je ne savais pas':'Réécouter';s.disabled=r&&f;
+  $('#ec-pa').textContent=E.pause?'Reprendre':'Pause';$('#ec-n').textContent=SUITE[E.e]();$('#ec-n').disabled=false;
+}
+function vue(){
+  const m=$('#main');if(!E)return accueil(m);if(E.fini)return bilan(m);
+  E.vu=E.vue=null;ecran();
+  if(!garde)garde=setInterval(()=>{if(tab!=='ecoute'){if(E&&!E.fini)E.pause=true;arreter()}},250);
+  if(E.pause)peindre();else etape();
+}
+function accueil(m){
+  const r=REG(),f=EXAMEN.faibles().filter(audible).length,ch=(k,l)=>`<div class="ex-ch" role="radiogroup">${l.map(([v,t,off])=>`<button role="radio" data-r="${k}" data-v="${v}" aria-checked="${String(r[k])===String(v)}" ${off?'disabled':''}>${t}</button>`).join('')}</div>`,ok=possible();if(r.s==='faible'&&!f)r.s='tout';
+  m.innerHTML=`${titreRetour('ec-r0','Écouter et répondre')}
+  <p>L’application lit une question. Tu réponds à voix haute. Puis elle lit ce qu’il fallait dire, et passe à la suivante. Tu peux poser ton téléphone.</p>
+  ${ok?`<h3>Sujet</h3>${ch('s',[['tout','Tout'],['loi','Loi et code'],['meca','Mécanique'],['faible',f?'Mes points faibles':'Mes points faibles, après un premier essai',!f]])}
+  <h3>Temps pour répondre</h3>${ch('t',TEMPS)}
+  ${MICRO.possible()?`<button class="interr" role="switch" aria-checked="${!!r.m}" id="ec-mic" style="margin-top:20px"><span><b>Écouter ma réponse</b>L’application te corrige et dit seulement ce qui manque. Le service vocal du téléphone écrit ce que tu dis, souvent par internet</span><i></i></button><p class="muted" id="ec-mm" role="status" hidden></p>`:''}
+  <button class="btn y big" id="ec-go" style="margin-top:20px">Commencer</button><p class="muted" style="text-align:center">À la maison, à pied ou dans le bus, mais pas en conduisant.</p>`:
+  `<div class="card" id="ec-non"><p style="margin:0">${VOIXTEL.phrase()||'Cet appareil n’a pas de voix française, et cet exercice en a besoin. Tu peux en ajouter une dans ses réglages.'}</p></div>`}`;
+  $('#ec-r0').onclick=()=>go('reviser');
+  /* la voix de l'appareil arrive parfois un peu après la page */
+  if(!ok){let k=0;const w=setInterval(()=>{if(!$('#ec-non')||++k>20)clearInterval(w);else if(possible()){clearInterval(w);accueil(m)}},300);return}
+  m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{r[b.dataset.r]=b.dataset.r==='s'?b.dataset.v:+b.dataset.v;S.reglec=r;save();RECO.son('tic');const y=m.scrollTop;accueil(m);m.scrollTop=y;const c=m.querySelector(`[data-r="${b.dataset.r}"][data-v="${b.dataset.v}"]`);if(c)c.focus({preventScroll:true})});
+  if($('#ec-mic'))$('#ec-mic').onclick=()=>{const mettre=(m,t)=>{r.m=m;S.reglec=r;save();if($('#ec-mic')){$('#ec-mic').setAttribute('aria-checked',String(!!m));$('#ec-mm').textContent=t||'';$('#ec-mm').hidden=!t}};if(r.m)mettre(0);else MICRO.demander(oui=>mettre(oui?1:0,oui?'':MICRO.raison('refuse')))};
+  $('#ec-go').onclick=()=>commencer(composer(r.s),r.t,r.m);
+}
+function commencer(l,t,mic){if(!l.length)return;couper();E={l,t,m:mic&&MICRO.possible()?1:0,mic:mic?1:0,bien:0,mal:[],c:null,dit:'',i:0,e:'question',p:0,rate:[],t0:Date.now(),pause:false};JEU.vu('ecoute',l[0].id);go('ecoute')}
+function bilan(m){
+  const n=E.l.length,r=[...new Set(E.rate.concat(E.mal))].map(EXAMEN.lire);plein(false);
+  m.innerHTML=`${titreRetour('ec-r0','Série terminée')}<p>${E.mic?`${E.bien} très bonne${E.bien>1?'s':''} réponse${E.bien>1?'s':''} sur ${n}.`:`Tu as répondu à ${n} question${n>1?'s':''} à voix haute.`}${r.length?'':' Rien à revoir.'}</p>${r.length?`<h3>À revoir</h3><div class="card"><ul class="pts">${r.map(x=>`<li>${fmt(texteQ(x))}</li>`).join('')}</ul></div>`:''}<button class="btn y big" id="ec-e2" style="margin-top:18px">Encore une série</button><button class="btn ghost big" id="ec-f" style="margin-top:10px">Terminer</button>`;
+  const t=E.t,mic=E.mic;$('#ec-r0').onclick=$('#ec-f').onclick=()=>{arreter();E=null;go('reviser')};$('#ec-e2').onclick=()=>commencer(composer(REG().s),t,mic);
+}
+/* le téléphone est verrouillé ou l'application passe derrière : la lecture attend */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.Telephone&&ici()&&!E.pause&&!E.fini)pause()});
+/* bouton retour du téléphone */
+const retour=()=>{if(!E)return false;arreter();E=null;go('ecoute');return true};
+return{vue,retour,composer,commencer,audible,texteQ,points,_:()=>E};
+})();
