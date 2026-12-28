@@ -1,0 +1,86 @@
+/* Deux réponses : où j'en suis (Mon parcours), est-ce que je suis prêt (dans Ma progression).
+   Rien ici ne touche aux questions acquises : le parcours est gardé dans S.parcours. */
+
+/* ---------- les trois matières ----------
+   Lois coordonnées (loi du 16 mars 1968) : permis retiré, alcool, drogues. Le reste de la loi : code de la route (arrêté royal du 1er décembre 1975). */
+const MATIERES=[
+  {id:'code',nom:'Code de la route',dit:'Priorités, vitesses, signaux',il:60,a:c=>c[0]!=='M'&&!['1','2','6'].includes(c)},
+  {id:'lois',nom:'Lois coordonnées',dit:'Alcool, drogues, permis retiré',il:60,a:c=>['1','2','6'].includes(c)},
+  {id:'meca',nom:'Mécanique',dit:'Moteur, freins, pneus',il:50,a:c=>c[0]==='M'}];
+
+/* ---------- Mon parcours ---------- */
+const PARCOURS=(()=>{
+/* Attention : wallex.wallonie.be et codedelaroute.be publient deux versions de l'art. 33. Wallex (Wallonie) : 3 ans, 3/4 des heures avec la formation préalable, stage à recommencer après un échec. L'autre : 2 ans, un quart des heures.
+   wallonie.be confirme les 3 ans ; le reste est donc écrit « d'après le texte wallon ». */
+/* règles relues ce jour-là sur wallonie.be (démarches 5069, 4090 et 4089) et dans l'arrêté royal du 11 mai 2004 (art. 12, 26, 29, 30, 31, 33 et annexe 2) : à relire avant de changer la date */
+const VERIFIE='2026-12-28';
+/* examens écrits annoncés par la Wallonie : début et fin des inscriptions (la fin est « indicative », les places sont données dans l'ordre d'inscription), puis les deux jours d'examen */
+const DATES=[['2026-10-15','2026-12-31','2027-01-30','2027-02-06'],['2027-02-01','2027-03-31','2027-05-01','2027-05-08'],['2027-06-15','2027-08-15','2027-09-25','2027-10-02']];
+const jour=(d,an)=>{const x=new Date(d+'T12:00:00'),t=x.toLocaleDateString('fr-BE',Object.assign({day:'numeric',month:'long'},an?{year:'numeric'}:{}));return t.replace(/^1 /,'1er ')};
+function prochaine(){
+  const t=today(),s=DATES.find(x=>x[3]>=t);if(!s)return'Les prochaines dates de l’écrit sont sur wallonie.be.';
+  const ins=t<s[0]?`Inscriptions du ${jour(s[0])} au ${jour(s[1])} environ. Les places vont aux premiers inscrits.`:t<=s[1]?`Inscriptions jusqu’au ${jour(s[1])} environ. Les places vont aux premiers inscrits : n’attends pas.`:'Les inscriptions sont sans doute fermées : vérifie sur wallonie.be.';
+  return`Prochain écrit annoncé : le **${jour(s[2])}** et le **${jour(s[3],1)}**. ${ins}`;
+}
+const cours=()=>go('study',{tab:'code',open:D.code.findIndex(x=>x.titre==='Le stage et la leçon modèle')});
+const blanc=e=>()=>{S.reglex=Object.assign({},S.reglex,{e});save();go('examen')};
+const ETAPES=[
+ {id:'ecrit',nom:'L’examen écrit',dit:'Loi, code et mécanique',
+  pts:()=>['Il faut **60 %** en loi, **50 %** en mécanique et **60 %** en tout. Sans l’écrit, tu ne passes pas l’oral.',prochaine(),'L’inscription se fait sur monespace.wallonie.be. Elle coûte **35 €**. Il faut une copie de ton permis B et la preuve de paiement.','Ta convocation arrive par courrier, au moins 10 jours avant.'],
+  va:[['Ma séance du jour',()=>lancerSeance(seanceInfo())],['Examen blanc par écrit',blanc(1)]]},
+ {id:'oral',nom:'L’examen oral',dit:'Tu expliques devant le jury',
+  pts:()=>['Tu reçois ta date quand tu as réussi l’écrit.','Tu connais ton résultat juste après l’oral.','Si tu rates une partie, tu te réinscris. Tu peux demander à ne pas repasser la partie réussie.'],
+  va:[['L’oral du jour',()=>go('oral')],['Examen blanc à voix haute',blanc(0)]]},
+ {id:'autorisation',nom:'L’autorisation de stage',dit:'À recevoir avant de commencer',
+  pts:()=>['Trouve une auto-école **agréée** qui te prend en stage. Elle fait la demande en ligne.','Demande un extrait de casier judiciaire « 596.1-7 auto-école ». Il doit avoir moins de 3 mois.','Prépare une copie de ton permis, devant et derrière. Il doit porter la mention « transport rémunéré », que tu obtiens après un examen médical.','La réponse arrive environ 2 semaines après l’envoi du dossier. L’autorisation est valable **3 ans**.'],
+  va:[['Lire le cours sur le stage',cours]]},
+ {id:'stage',nom:'Le stage de 300 heures',dit:'Dans une auto-école agréée',
+  pts:()=>['Tu donnes **300 heures** de leçons au moins, et **35 heures** par semaine au plus. Avec la formation préalable officielle, c’est moins : 225 heures d’après le texte wallon.','Un maître de stage te suit et prépare les leçons avec toi.','Remplis ta feuille « déroulement du stage » à chaque leçon.','Tu as **2 ans** après ta réussite à l’oral pour finir le stage et passer la leçon modèle.'],
+  va:[['La leçon en 3D',()=>MINI.ouvrir('lecon')],['Lire le cours sur le stage',cours]]},
+ {id:'lecon',nom:'La leçon modèle',dit:'Le dernier examen',
+  pts:()=>['Tu donnes une leçon devant le jury. Elle dure **45 minutes** au plus, évaluation comprise.','Tu apportes une voiture d’auto-école avec une boîte manuelle.','Il faut **60 %**.','Si tu rates, le texte wallon dit de recommencer le stage, mais pas l’écrit ni l’oral tant que ton attestation de stage est valable. Demande à ton auto-école de le confirmer.','Après trois échecs, ton autorisation de stage ne compte plus.'],
+  va:[['M’entraîner à expliquer',()=>go('expose')],['Relire le cours',cours]]}];
+const fait=id=>!!(S.parcours||{})[id],ici=()=>ETAPES.findIndex(e=>!fait(e.id));
+/* la ligne de l'accueil */
+const resume=()=>{const i=ici();return i<0?'Tu as ton brevet':`Étape ${i+1} sur ${ETAPES.length} : ${ETAPES[i].nom.replace(/^L/,'l')}`};
+let ouvert=null;
+function vue(){
+  const m=$('#main'),i=ici();if(ouvert===null)ouvert=i;
+  m.innerHTML=`${titreRetour('rt-r','Mon parcours','Retour à l’accueil')}
+  <p>${i<0?'<b>Bravo, tu as ton brevet !</b>':'Coche ce que tu as déjà réussi. L’appli te dit quoi faire ensuite.'}</p>
+  <ol class="rt">${ETAPES.map((e,k)=>{const f=fait(e.id),o=k===ouvert;return`<li class="${f?'ok':''} ${k===i?'ici':''}"><button class="rt-c" role="checkbox" aria-checked="${f}" data-c="${k}" aria-label="${esc(e.nom)}, c’est fait">${COCHE}</button><button class="rt-t" data-o="${k}" aria-expanded="${o}"><span class="grow"><b>${e.nom}</b><small>${f?'C’est fait':k===i?`Tu en es ici. ${e.dit}`:e.dit}</small></span>${ico('suite')}</button>${o?`<div class="rt-d"><ul class="pts">${e.pts().map(t=>`<li>${fmt(t)}</li>`).join('')}</ul><div class="rt-b">${e.va.map((v,n)=>`<button class="btn ${n||f?'ghost':'y'}" data-v="${n}">${v[0]}</button>`).join('')}</div></div>`:''}</li>`}).join('')}</ol>
+  <details${i<0?' open':''}><summary>Et après le brevet ?</summary><div class="in"><p>Avant ta première leçon payée, il te faut l’<b>autorisation d’enseigner</b>. Demande-la avec ton auto-école. La réponse arrive en un mois, ou deux au plus. Le code <b>103</b> est alors ajouté sur ton permis.</p></div></details>
+  <div class="ret"><small>Ta convocation dit autre chose ?</small>Suis toujours ta convocation, même si l’ordre des étapes est différent ici.</div>
+  <p class="muted">Règles de la Wallonie, vérifiées le ${jour(VERIFIE,1)} sur wallonie.be et dans l’arrêté royal du 11 mai 2004. Elles peuvent changer : regarde le site avant de t’inscrire.</p>`;
+  $('#rt-r').onclick=()=>go('home');
+  m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=+b.dataset.c,id=ETAPES[k].id,p=S.parcours=S.parcours||{};
+    if(p[id])delete p[id];else p[id]=today();save();const n=ici(),plus=!!p[id];ouvert=n<0?-1:plus?n:k;
+    if(n<0&&plus){RECO.son('fin');RECO.confetti()}else RECO.son('tic');
+    vue();const z=m.querySelector(`[data-c="${k}"]`);z.focus({preventScroll:true});if(plus&&n>=0)montrer(n)});
+  m.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=+b.dataset.o;ouvert=ouvert===k?-1:k;const y=m.scrollTop;vue();m.scrollTop=y;m.querySelector(`[data-o="${k}"]`).focus({preventScroll:true});if(ouvert===k)montrer(k)});
+  m.querySelectorAll('[data-v]').forEach(b=>b.onclick=ETAPES[ouvert]&&ETAPES[ouvert].va[+b.dataset.v][1]);
+}
+/* l'étape ouverte est visible en entier au-dessus du menu, sans perdre son titre */
+function montrer(k){const m=$('#main'),l=m.querySelectorAll('.rt>li')[k];if(!l)return;const r=l.getBoundingClientRect(),z=m.getBoundingClientRect(),n=$('#nav').getBoundingClientRect(),bas=(n.height?n.top:z.bottom)-10,d=Math.min(r.bottom-bas,r.top-z.top-12);if(d>0||r.top<z.top)m.scrollBy({top:r.top<z.top?r.top-z.top-12:d,behavior:RECO.calme()?'auto':'smooth'})}
+return{vue:()=>{ouvert=null;vue()},resume,ETAPES,DATES,prochaine,ici};
+})();
+
+/* ---------- Suis-je prêt ? : une barre par matière, à côté de la note demandée à l'examen ----------
+   Une question acquise compte 1, une question en cours 0,4 (0,1 si elle vient d'être ratée), une question jamais vue 0 : le même calcul que le pourcentage de l'accueil.
+   En tout : la loi vaut 60 points et la mécanique 20, comme à l'examen (arrêté royal du 11 mai 2004, art. 31). */
+const PRET=(()=>{
+const part=l=>l.length?l.reduce((t,q)=>{const s=state(q.id);return t+(s==='acq'?1:s==='mid'?((S.cards[q.id]||{}).fail?.1:.4):0)},0)*100/l.length:0;
+function calcul(){
+  const l=MATIERES.map(x=>({m:x,p:Math.floor(part(D.q.filter(q=>x.a(q.t))))})),loi=part(D.q.filter(q=>q.t[0]!=='M')),mec=part(D.q.filter(q=>q.t[0]==='M')),tout=Math.floor(loi*.75+mec*.25);
+  return{l,tout,vu:D.q.some(q=>state(q.id)!=='new'),pret:tout>=60&&l.every(x=>x.p>=x.m.il)};
+}
+const barre=(nom,dit,p,il)=>`<li class="${p>=il?'ok':''}"><span>${nom}<small>${dit}</small></span><b>${p} %<small>il faut ${il} %</small></b><div class="prog" aria-hidden="true"><i style="width:${p}%"></i><u style="left:${il}%"></u></div></li>`;
+function html(){
+  const c=calcul(),bas=c.l.filter(x=>x.p<x.m.il),noms=bas.map(x=>x.m.nom.toLowerCase()),b=(S.blancs||[]).slice(-1)[0];
+  const dit=!c.vu?'Fais ta première séance : les barres se remplissent avec tes réponses.':c.pret?'Tu dépasses la note demandée partout. Continue à réviser et passe un examen blanc.':bas.length?`Pas encore. À travailler : ${noms.length>1?noms.slice(0,-1).join(', ')+' et '+noms[noms.length-1]:noms[0]}.`:'Tu y es presque : il manque encore quelques points en tout.';
+  return`<h3>Suis-je prêt ?</h3><div class="card"><p style="margin:0"><b>${dit}</b></p><ul class="pret">${c.l.map(x=>barre(x.m.nom,x.m.dit,x.p,x.m.il)).join('')}</ul>
+  <p class="pret-t">En tout : <b>${c.tout} %</b>, il faut 60 %. La loi compte trois fois plus que la mécanique.${b?` Ton dernier examen blanc : <b>${+b.p||0} %</b>.`:''}</p></div>
+  <p class="muted" style="margin-bottom:18px">C’est une <b>estimation</b>, pas une promesse de réussite. Une question jamais vue compte zéro, une question en cours compte un peu, une question acquise compte en entier. À l’examen, le code et les lois donnent une seule note.</p>`;
+}
+return{html,calcul};
+})();

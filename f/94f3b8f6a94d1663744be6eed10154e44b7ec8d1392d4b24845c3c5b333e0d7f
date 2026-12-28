@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Brevet II moniteur</title>
-<meta name="claude:search" content="Application de mémorisation pour le brevet II moniteur : 332 questions d'examen, panneaux, mécanique et schémas.">
+<meta name="claude:search" content="Application de mémorisation pour le brevet II moniteur : 392 questions d'examen, panneaux, mécanique et schémas.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="theme.js"></script>
 <link href="polices/polices.css" rel="stylesheet">
@@ -44,6 +44,7 @@
 <script src="fiches.js"></script>
 <script src="defauts.js"></script>
 <script src="oral.js"></script>
+<script src="parcours.js"></script>
 <script>
 "use strict";
 /* ---------- utilitaires ---------- */
@@ -67,7 +68,7 @@ const objet=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 /* retire seulement ce qui n'a pas la bonne forme : une donnée abîmée ne doit jamais bloquer un écran */
 function propre(o){
   for(const k of['cards','signs','minutes'])if(!objet(o[k]))o[k]={};
-  for(const k of['fav','cours','expo','reglex','reglec','def','oral'])if(k in o&&!objet(o[k]))delete o[k];
+  for(const k of['fav','cours','expo','reglex','reglec','def','oral','parcours'])if(k in o&&!objet(o[k]))delete o[k];
   for(const k of['cards','signs','cours','expo','def'])for(const i in o[k])if(!objet(o[k][i]))delete o[k][i];
   for(const i in o.minutes)if(!isFinite(o.minutes[i]))delete o.minutes[i];
   for(const i in o.cours)if(!Array.isArray(o.cours[i].e))o.cours[i].e=[];
@@ -196,7 +197,7 @@ function bloc(plus){
 let tab='home',sub={};
 /* la rubrique du bas qui reste allumée */
 const haut=t=>PARENT[t]?haut(PARENT[t]):t;
-const NAV=[['home','Accueil'],['reviser','Réviser'],['study','Cours'],['game','Jeux']],PARENT={session:'home',errors:'reviser',examen:'reviser',ecoute:'reviser',fiche:'reviser',expose:'reviser',oral:'expose',signs:'study',moi:'home'};
+const NAV=[['home','Accueil'],['reviser','Réviser'],['study','Cours'],['game','Jeux']],PARENT={session:'home',errors:'reviser',examen:'reviser',ecoute:'reviser',fiche:'reviser',expose:'reviser',oral:'expose',signs:'study',moi:'home',parcours:'home'};
 /* d'une rubrique à l'autre, la page arrive du côté où se trouve la rubrique ; dans une rubrique, elle monte */
 function go(t,s){if(tab==='game'&&t!=='game')MINI.arreter();const autre=t!==tab,r=x=>NAV.findIndex(y=>y[0]===x),de=r(tab),a=r(t);tab=t;sub=s||{};render();const m=$('#main');m.scrollTop=0;if(autre&&!RECO.calme()&&m.animate)m.animate([{opacity:.2,transform:de>=0&&a>=0?`translateX(${a>de?26:-26}px)`:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.3,1)'})}
 function render(){
@@ -205,7 +206,7 @@ function render(){
   nav.style.setProperty('--i',Math.max(0,NAV.findIndex(x=>x[0]===ici)));
   nav.querySelectorAll('button').forEach(b=>{const o=b.dataset.go===ici;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   $('#app').classList.remove('large','accueil','plein','bienvenue');
-  ({home:vHome,moi:vMoi,reviser:vReviser,session:vSession,study:vStudy,signs:vSigns,game:()=>JEU.show($('#main')),errors:vErrors,fiche:vFiche,examen:EXAMEN.vue,ecoute:ECOUTE.vue,expose:EXPOSE.vue,oral:ORAL.vue,bienvenue:BIENVENUE.vue})[tab]();
+  ({home:vHome,moi:vMoi,reviser:vReviser,session:vSession,study:vStudy,signs:vSigns,game:()=>JEU.show($('#main')),errors:vErrors,fiche:vFiche,examen:EXAMEN.vue,ecoute:ECOUTE.vue,expose:EXPOSE.vue,oral:ORAL.vue,parcours:PARCOURS.vue,bienvenue:BIENVENUE.vue})[tab]();
 }
 
 /* ---------- Séance ---------- */
@@ -613,7 +614,7 @@ async function boot(){
   loadLocal();
   try{
     const [q,t,m,c,s,sc,tm,plus,fiches,pannes]=await Promise.all([j('data/questions.json'),j('data/themes.json'),j('data/cours_meca.json'),j('data/cours_code.json'),j('panneaux/panneaux.json'),j('schemas/schemas.json'),j('data/temoins.json'),j('data/cours_plus.json'),j('panneaux/fiches.json'),j('data/pannes.json')]);
-    CORR.apprendre(q);D={q,themes:t,meca:m,code:c,signs:s,schemas:sc,temoins:tm,plus,fiches,pannes};
+    CORR.preparer(q);D={q,themes:t,meca:m,code:c,signs:s,schemas:sc,temoins:tm,plus,fiches,pannes};
     q.forEach(x=>Qid[x.id]=x);
     if(BIENVENUE.faut())go('bienvenue');else render();
     initCloud();

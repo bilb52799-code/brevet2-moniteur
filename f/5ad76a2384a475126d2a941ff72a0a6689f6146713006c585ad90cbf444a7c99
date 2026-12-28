@@ -19,6 +19,7 @@ muet:'<path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path d="m16 9.500 5 5M2
  croix:'<path d="M6 6l12 12M18 6 6 18"/>',suite:'<path d="m9 5 7 7-7 7"/>',cube:'<path d="M12 3 20 7.500v9L12 21l-8-4.500v-9Z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/>',
  image:'<rect x="4" y="5" width="16" height="14" rx="2.500"/><path d="m4 16 4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9.500" r="1.200"/>',temoin:'<circle cx="12" cy="12" r="6"/><path d="M12 9v3.500M12 15v.01M4.500 5.500a10 10 0 0 0 0 13M19.500 5.500a10 10 0 0 1 0 13"/>',
  panne:'<path d="M14.500 6.500a4.500 4.500 0 0 0-6 5.600L3.800 16.800a2 2 0 0 0 0 2.800l.6.6a2 2 0 0 0 2.800 0l4.700-4.700a4.500 4.500 0 0 0 5.600-6l-2.800 2.800-2.800-.700-.700-2.800Z" transform="translate(1.500 -.5)"/>',
+ parcours:'<circle cx="6" cy="18.500" r="2.500"/><path d="M8.500 18.500h7.250a3.250 3.250 0 0 0 0-6.500h-7.500a3.250 3.250 0 0 1 0-6.500H15"/><path d="M18 9V3l3.500 1.750L18 6.500"/>',
  reglage:'<path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
@@ -132,11 +133,11 @@ function vHome(){
   <div class="depart"><h2>${i.titre}</h2><p>${esc(i.txt)}</p><button class="btn y big" id="go">${i.bouton}</button></div>
   <div id="maj-haut"></div>
   <button class="avance" id="prog"><span class="grow"><b>Ma progression</b><small>${acq?`${pl(acq,'question')} acquise${acq>1?'s':''} sur ${D.q.length}`:`${D.q.length} questions à apprendre`}</small></span><b>${p} %</b><span class="prog" aria-hidden="true"><i style="width:${p}%"></i></span></button>
-  <div class="liste">${ligne('oral','voix','L’oral du jour',ORAL.resume())}${ligne('ex','examen',EXAMEN.enCours()?'Continuer l’examen blanc':'Examen blanc','Comme devant le jury')}${ligne('lecon','volant','La leçon en 3D','Ton élève conduit, tu freines à temps')}${n>=0&&n<=3?ligne('fiche','study','À relire la veille','L’essentiel de chaque thème'):ligne('jeu','game','Le jeu du jour',esc(j.nom))}</div>`;
+  <div class="liste">${ligne('oral','voix','L’oral du jour',ORAL.resume())}${ligne('ex','examen',EXAMEN.enCours()?'Continuer l’examen blanc':'Examen blanc','Comme devant le jury')}${ligne('lecon','volant','La leçon en 3D','Ton élève conduit, tu freines à temps')}${n>=0&&n<=3?ligne('fiche','study','À relire la veille','L’essentiel de chaque thème'):ligne('jeu','game','Le jeu du jour',esc(j.nom))}${ligne('parc','parcours','Mon parcours',PARCOURS.resume())}</div>`;
   ROUTE.poser($('.route'),p,themesOk,ts.length);
   if(typeof MAJ!=='undefined')MAJ.montrer();
   $('#go').onclick=()=>lancerSeance(i);$('#moi').onclick=$('#prog').onclick=()=>go('moi');
-  $('#oral').onclick=()=>go('oral');$('#ex').onclick=()=>go('examen');$('#lecon').onclick=()=>MINI.ouvrir('lecon');if($('#jeu'))$('#jeu').onclick=()=>MINI.ouvrir(j.id);if($('#fiche'))$('#fiche').onclick=()=>go('fiche');
+  $('#parc').onclick=()=>go('parcours');$('#oral').onclick=()=>go('oral');$('#ex').onclick=()=>go('examen');$('#lecon').onclick=()=>MINI.ouvrir('lecon');if($('#jeu'))$('#jeu').onclick=()=>MINI.ouvrir(j.id);if($('#fiche'))$('#fiche').onclick=()=>go('fiche');
 }
 
 /* ---------- Progression et réglages ---------- */
@@ -149,6 +150,7 @@ function vMoi(){
   <div class="card"><div class="bilan"><div class="anneau" style="--p:${p}" role="img" aria-label="${p} % des questions maîtrisées"><b>${p} %</b></div><div class="stats"><div class="stat"><b>${acq} / ${D.q.length}</b><span>questions acquises</span></div><div class="stat"><b>${mid}</b><span>en cours</span></div><div class="stat"><b>${themesOk} / ${ts.length}</b><span>thèmes validés</span></div><div class="stat"><b>${signsOk} / ${D.signs.length}</b><span>panneaux reconnus</span></div></div></div>
   <p class="muted" style="margin:14px 0 0">Une question est acquise quand tu la réussis deux jours différents.</p></div>
   ${weak.length?`<h3>À renforcer en premier</h3><div class="liste">${weak.map((x,k)=>ligne('w'+k,'theme',esc(x.th.title.split(/[,:]/)[0]),`${x.a} acquise${x.a>1?'s':''} sur ${x.n}`,'',`data-th="${esc(x.th.code)}"`)).join('')}</div>`:''}
+  ${PRET.html()}
   <h3>Réglages</h3>
   <button class="interr" role="switch" aria-checked="${!S.plat}" id="m-3d"><span><b>Décors en 3D</b>La ville, le garage et le jury. Sans eux, la batterie dure plus longtemps</span><i></i></button>
   <button class="interr" role="switch" aria-checked="${!RECO.E().muet}" id="m-son"><span><b>Sons et voix</b>Les sons des jeux, la voix du jury et celle de l’élève</span><i></i></button>

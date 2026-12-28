@@ -490,3 +490,27 @@
 /* examen à voix haute avec le micro : ce que le jury a compris, les dernières lignes restent visibles */
 .ex-dit{max-height:7.6em;overflow:auto;margin:16px 0 0;overflow-wrap:anywhere}#ex-mm:empty,#ore-m:empty{display:none}#ore-m{margin:0 0 6px}
 .q-moi+.q-moi{margin-top:10px}
+
+/* ---------- Mon parcours : une route, cinq arrêts ---------- */
+.rt{list-style:none;margin:20px 0 18px;padding:0}
+.rt>li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:14px;padding-bottom:16px}
+.rt>li:not(:last-child)::before{content:"";position:absolute;left:14px;top:18px;bottom:-14px;width:16px;background:var(--line)}
+.rt>li:not(:last-child)::after{content:"";position:absolute;left:21px;top:52px;bottom:-10px;width:2px;background:repeating-linear-gradient(var(--card) 0 9px,transparent 9px 18px)}
+.rt>li.ok:not(:last-child)::before{background:var(--eau)}
+.rt-c{position:relative;z-index:1;width:44px;height:44px;margin-top:4px;padding:0;display:grid;place-items:center;border:2px solid var(--muted);border-radius:var(--r2);background:var(--card);color:transparent;cursor:pointer}
+.rt-c svg{width:24px;height:24px}.ici>.rt-c{border-color:var(--corail);border-width:3px}
+.rt-c[aria-checked=true]{background:var(--oui);border-color:var(--oui);color:var(--card)}
+.rt-t{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;border:0;background:none;color:var(--ink);padding:4px 0;font:inherit;cursor:pointer}
+.rt-t b{display:block;font-size:17px;font-weight:600;line-height:1.3}.ici .rt-t b{font-size:20px}
+.rt-t small{display:block;font-size:14px;line-height:1.35;color:var(--muted)}
+.rt-t .ico{width:18px;height:18px;color:var(--muted);transform:rotate(90deg)}.rt-t[aria-expanded=true] .ico{transform:rotate(-90deg)}
+.rt-d{grid-column:2;min-width:0;background:var(--card);border-radius:var(--r);padding:18px;margin-top:6px}
+.rt-d .pts{margin:0 0 16px}.rt-b{display:grid;gap:9px}.rt-b .btn{width:100%}.rt-b .btn.ghost{background:var(--soft)}
+/* ---------- « Suis-je prêt ? » ---------- */
+.pret{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:18px}
+.pret li{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:start}
+.pret span{font-weight:600;line-height:1.3}.pret small{display:block;font-weight:400;font-size:14px;color:var(--muted);line-height:1.35}
+.pret b{text-align:right;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.pret .prog{grid-column:1/-1;position:relative;height:12px;overflow:visible;margin:0}.pret .ok .prog i{background:var(--oui)}
+.pret .prog u{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.pret-t{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);line-height:1.45}
